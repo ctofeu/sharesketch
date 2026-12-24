@@ -1,3 +1,4 @@
+import { useRef, type ChangeEvent } from 'react';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface ShareBarProps {
@@ -6,6 +7,8 @@ interface ShareBarProps {
   onOpenImportJson: () => void;
   onCopyUrl: () => void;
   onOpenQr: () => void;
+  onExportBackup: () => void;
+  onImportBackup: (rawJson: string) => void;
 }
 
 export function ShareBar({
@@ -14,23 +17,67 @@ export function ShareBar({
   onOpenImportJson,
   onCopyUrl,
   onOpenQr,
+  onExportBackup,
+  onImportBackup,
 }: ShareBarProps) {
+  const backupInputRef = useRef<HTMLInputElement>(null);
+
+  const handleBackupFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      onImportBackup(text);
+    } catch {
+      onImportBackup('');
+    }
+  };
+
   return (
     <section className="share-bar" aria-label={ui.shareBarTitle}>
-      <span className="share-bar-title">{ui.shareBarTitle}</span>
-      <div className="share-actions">
-        <button type="button" className="btn" onClick={onExportJson}>
-          {ui.btnExportJson}
-        </button>
-        <button type="button" className="btn" onClick={onOpenImportJson}>
-          {ui.btnImportJson}
-        </button>
-        <button type="button" className="btn btn-primary" onClick={onCopyUrl}>
-          {ui.btnCopyUrl}
-        </button>
-        <button type="button" className="btn" onClick={onOpenQr}>
-          {ui.btnShowQr}
-        </button>
+      <div className="share-row">
+        <span className="share-bar-title">{ui.shareBarTitle}</span>
+        <div className="share-actions">
+          <button type="button" className="btn" onClick={onExportJson}>
+            {ui.btnExportJson}
+          </button>
+          <button type="button" className="btn" onClick={onOpenImportJson}>
+            {ui.btnImportJson}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onCopyUrl}>
+            {ui.btnCopyUrl}
+          </button>
+          <button type="button" className="btn" onClick={onOpenQr}>
+            {ui.btnShowQr}
+          </button>
+        </div>
+      </div>
+
+      <div className="share-backup-row">
+        <span className="hint-text">{ui.backupSectionLabel}</span>
+        <div className="share-actions">
+          <button type="button" className="btn btn-sm" onClick={onExportBackup}>
+            {ui.btnExportBackup}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => backupInputRef.current?.click()}
+          >
+            {ui.btnImportBackup}
+          </button>
+          <input
+            ref={backupInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: 'none' }}
+            aria-label={ui.btnImportBackup}
+            onChange={(e) => {
+              void handleBackupFileChange(e);
+            }}
+          />
+        </div>
       </div>
     </section>
   );

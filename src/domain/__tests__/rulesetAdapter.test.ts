@@ -1,0 +1,92 @@
+import { IDBFactory } from 'fake-indexeddb';
+import { describe, expect, it } from 'vitest';
+import { decodeShareHash, encodeShareUrl, exportScenarioJson } from '../../codec/shareCodec';
+import { createScenarioStore } from '../../storage/scenarioStore';
+import { calculateGenericV1 } from '../engine';
+import {
+  atStubAdapter,
+  genericV1Adapter,
+  getRulesetAdapter,
+  listRulesetAdapters,
+} from '../rulesetAdapter';
+import { createDefaultScenario, DEFAULT_SCENARIO_ID } from '../types';
+
+describe('RulesetAdapter contract & stub registration', () => {
+  it('keeps generic_v1 adapter intact and identical to calculateGenericV1', () => {
+    const payload = createDefaultScenario();
+    const adapter = getRulesetAdapter('generic_v1');
+
+    expect(adapter).toBe(genericV1Adapter);
+    expect(adapter?.supportedCountries).toBe('*');
+    expect(adapter?.calculate(payload)).toEqual(calculateGenericV1(payload));
+    expect(adapter?.warnings(payload).map((w) => w.code)).toContain('generic_non_binding');
+  });
+
+  it('registers at_stub as a non-binding AT placeholder with no legal formulas', () => {
+    const payload = createDefaultScenario();
+    const snapshot = structuredClone(payload);
+    const adapter = getRulesetAdapter('at_stub');
+
+    expect(adapter).toBe(atStubAdapter);
+    expect(adapter?.modelId).toBe('at_stub');
+    expect(adapter?.supportedCountries).toEqual(['AT']);
+    expect(listRulesetAdapters().map((a) => a.modelId)).toEqual(['generic_v1', 'at_stub']);
+
+    // Placeholder delegates math unchanged to generic_v1 and does not mutate input
+    expect(adapter?.calculate(payload)).toEqual(calculateGenericV1(payload));
+    expect(payload).toEqual(snapshot);
+
+    const warnings = adapter?.warnings(payload, { localRegion: 'AT-9' }) ?? [];
+    expect(warnings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'at_stub_placeholder',
+          severity: 'warning',
+          originalTerm: 'Kindesunterhalt / Naturalunterhalt',
+        }),
+        expect.objectContaining({
+          code: 'local_region_not_exported',
+          severity: 'info',
+        }),
+      ]),
+    );
+    expect(getRulesetAdapter('unknown_model')).toBeUndefined();
+  });
+
+  it('keeps optional region (AT-9, DE-BY, CH-ZH) strictly local and excluded from exports', async () => {
+    const store = await createScenarioStore({ indexedDB: new IDBFactory() });
+    const baseUrl = 'https://example.github.io/sharesketch/';
+
+    for (const region of ['AT-9', 'DE-BY', 'CH-ZH']) {
+      const payload = createDefaultScenario();
+      await store.save({
+        id: DEFAULT_SCENARIO_ID,
+        updatedAt: Date.now(),
+        payload,
+        localMeta: {
+          region,
+          countryPeriods: [[region.slice(0, 2)]],
+        },
+      });
+
+      const loaded = await store.load(DEFAULT_SCENARIO_ID);
+      expect(loaded?.localMeta.region).toBe(region);
+
+      const json = exportScenarioJson(loaded!.payload);
+      expect(json).not.toContain(region);
+      expect(json).not.toContain('"region"');
+      expect(json).not.toContain('"lang"');
+
+      const urlRes = encodeShareUrl(loaded!.payload, baseUrl);
+      expect(urlRes.ok).toBe(true);
+      if (urlRes.ok) {
+        const decoded = decodeShareHash(urlRes.url);
+        expect(decoded.ok).toBe(true);
+        if (decoded.ok) {
+          expect('region' in decoded.payload).toBe(false);
+          expect('lang' in decoded.payload).toBe(false);
+        }
+      }
+    }
+  });
+});

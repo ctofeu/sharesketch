@@ -221,3 +221,68 @@ export async function createScenarioStore(options: CreateScenarioStoreOptions = 
     return new InMemoryScenarioStore();
   }
 }
+
+export interface LocalStoreBackup {
+  kind: 'sharesketch_local_backup';
+  schemaVersion: 1;
+  localOnly: true;
+  record: LocalScenarioRecord;
+}
+
+export type ImportStoreBackupResult =
+  | { ok: true; record: LocalScenarioRecord }
+  | { ok: false; error: string };
+
+/**
+ * Exports a local-only IndexedDB record backup (JSON) including `localMeta.region`.
+ * Strictly separated from V1 share payloads (`#s=`, QR, and V1 share JSON).
+ */
+export function exportStoreBackupJson(record: LocalScenarioRecord, pretty = true): string {
+  const sanitized = sanitizeLocalRecord(record);
+  const backup: LocalStoreBackup = {
+    kind: 'sharesketch_local_backup',
+    schemaVersion: 1,
+    localOnly: true,
+    record: sanitized,
+  };
+  return JSON.stringify(backup, null, pretty ? 2 : 0);
+}
+
+/**
+ * Strictly parses and validates a local-only Store Backup JSON string without throwing.
+ */
+export function importStoreBackupJson(raw: string): ImportStoreBackupResult {
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
+    return { ok: false, error: 'Backup JSON input is empty.' };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: 'Backup input is not valid JSON.' };
+  }
+
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return { ok: false, error: 'Backup must be a JSON object.' };
+  }
+
+  const obj = parsed as Record<string, unknown>;
+  if (obj.kind !== 'sharesketch_local_backup' || obj.schemaVersion !== 1 || obj.localOnly !== true) {
+    return { ok: false, error: 'Invalid backup header (expected sharesketch_local_backup v1, localOnly: true).' };
+  }
+
+  if (typeof obj.record !== 'object' || obj.record === null || Array.isArray(obj.record)) {
+    return { ok: false, error: 'Backup record is missing or invalid.' };
+  }
+
+  try {
+    const sanitized = sanitizeLocalRecord(obj.record as LocalScenarioRecord);
+    return { ok: true, record: sanitized };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Backup record failed validation.',
+    };
+  }
+}

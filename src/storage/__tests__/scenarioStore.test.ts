@@ -1,7 +1,8 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
+import { importScenarioJson } from '../../codec/shareCodec';
 import { createDefaultScenario, DEFAULT_SCENARIO_ID, type LocalScenarioRecord } from '../../domain/types';
-import { createScenarioStore } from '../scenarioStore';
+import { createScenarioStore, exportStoreBackupJson, importStoreBackupJson } from '../scenarioStore';
 
 function makeRecord(overrides?: Partial<LocalScenarioRecord>): LocalScenarioRecord {
   return {
@@ -84,5 +85,49 @@ describe('scenarioStore', () => {
     const badRecord = makeRecord();
     (badRecord.payload as unknown as Record<string, unknown>).lang = 'de';
     await expect(store.save(badRecord)).rejects.toThrow();
+  });
+
+  it('roundtrips local-only Store Backup JSON and keeps it rejected by V1 share import', () => {
+    for (const region of ['AT-9', 'DE-BY', 'CH-ZH']) {
+      const record = makeRecord({
+        localMeta: {
+          region,
+          countryPeriods: [
+            ['de', '2026-07', '2026-12'],
+            ['at', '2026-01', '2026-06'],
+          ],
+        },
+      });
+      const backupJson = exportStoreBackupJson(record);
+
+      // Must NOT pass strict V1 share JSON import
+      expect(importScenarioJson(backupJson).ok).toBe(false);
+
+      const imported = importStoreBackupJson(backupJson);
+      expect(imported.ok).toBe(true);
+      if (imported.ok) {
+        expect(imported.record.localMeta.region).toBe(region);
+        expect(imported.record.localMeta.countryPeriods).toEqual([
+          ['AT', '2026-01', '2026-06'],
+          ['DE', '2026-07', '2026-12'],
+        ]);
+        expect('region' in imported.record.payload).toBe(false);
+        expect('lang' in imported.record.payload).toBe(false);
+      }
+    }
+
+    const tampered = JSON.parse(exportStoreBackupJson(makeRecord())) as Record<string, unknown>;
+    ((tampered.record as Record<string, unknown>).payload as Record<string, unknown>).lang = 'en';
+
+    const invalidCases = [
+      '',
+      '{not json',
+      JSON.stringify({ kind: 'wrong', schemaVersion: 1, localOnly: true, record: makeRecord() }),
+      JSON.stringify({ kind: 'sharesketch_local_backup', schemaVersion: 1, localOnly: false, record: makeRecord() }),
+      JSON.stringify(tampered),
+    ];
+    for (const raw of invalidCases) {
+      expect(importStoreBackupJson(raw).ok).toBe(false);
+    }
   });
 });

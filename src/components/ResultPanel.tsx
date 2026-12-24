@@ -5,7 +5,9 @@ import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface ResultPanelProps {
   result: CalculationResult;
+  modelId: string;
   primaryCountry: string | undefined;
+  localRegion?: string;
   showMonthly: boolean;
   onToggleMonthly: (show: boolean) => void;
   locale: Locale;
@@ -14,7 +16,9 @@ interface ResultPanelProps {
 
 export function ResultPanel({
   result,
+  modelId,
   primaryCountry,
+  localRegion,
   showMonthly,
   onToggleMonthly,
   locale,
@@ -140,8 +144,9 @@ export function ResultPanel({
         <strong>{legal.nonBindingDisclaimer}</strong>
         <span>{legal.modelScopeNote}</span>
         <div className="jurisdiction-meta">
-          {ui.jurisdictionLabel}: {jurisdiction.label} · {ui.originalTermLabel}:{' '}
+          {ui.jurisdictionLabel}: {jurisdiction.label} (<code>{modelId}</code>) · {ui.originalTermLabel}:{' '}
           <em>{jurisdiction.originalTerm}</em>
+          {localRegion ? ` · ${ui.localRegionBadgePrefix}: ${localRegion}` : ''}
         </div>
       </div>
     </section>

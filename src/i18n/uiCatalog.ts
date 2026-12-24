@@ -80,6 +80,13 @@ export interface UiCatalog {
   importErrorPrefix: string;
   jurisdictionLabel: string;
   originalTermLabel: string;
+  localRegionBadgePrefix: string;
+  backupSectionLabel: string;
+  btnExportBackup: string;
+  btnImportBackup: string;
+  statusBackupExported: string;
+  statusBackupImported: string;
+  statusBackupInvalid: string;
   privacyFootNote: string;
   calcTitle: string;
   calcPlaceholder: string;
@@ -170,6 +177,13 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     importErrorPrefix: 'Import abgelehnt:',
     jurisdictionLabel: 'Kontext',
     originalTermLabel: 'Originalbegriff',
+    localRegionBadgePrefix: 'Region (nur lokal)',
+    backupSectionLabel: 'Lokales Store-Backup (nur lokal — nicht in #s= / QR)',
+    btnExportBackup: 'Store Backup (JSON)',
+    btnImportBackup: 'Backup laden',
+    statusBackupExported: 'Lokales Store-Backup (JSON) exportiert (inkl. lokaler Region; nicht zum Teilen über #s=/QR).',
+    statusBackupImported: 'Lokales Store-Backup wurde geladen.',
+    statusBackupInvalid: 'Ungültiges lokales Store-Backup.',
     privacyFootNote: 'Client-only · Keine Klarnamen, keine Server-Übertragung · Sprache wird nicht im Share-Payload gespeichert.',
     calcTitle: 'Taschenrechner',
     calcPlaceholder: 'z. B. (48000 * 0,2) - (16800 * 0,57)',
@@ -258,6 +272,13 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     importErrorPrefix: 'Import rejected:',
     jurisdictionLabel: 'Context',
     originalTermLabel: 'Original term',
+    localRegionBadgePrefix: 'Region (local-only)',
+    backupSectionLabel: 'Local Store Backup (local-only — excluded from #s= & QR)',
+    btnExportBackup: 'Store Backup (JSON)',
+    btnImportBackup: 'Load Backup',
+    statusBackupExported: 'Local Store Backup (JSON) exported (includes local region; excluded from #s=/QR).',
+    statusBackupImported: 'Local Store Backup imported.',
+    statusBackupInvalid: 'Invalid local Store Backup.',
     privacyFootNote: 'Client-only · No real names, no server uploads · Language is excluded from the share payload.',
     calcTitle: 'Calculator',
     calcPlaceholder: 'e.g. (48000 * 0.2) - (16800 * 0.57)',

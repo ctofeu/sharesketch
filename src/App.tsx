@@ -12,7 +12,7 @@ import {
   normalizeCountryPeriods,
   normalizeRegionCode,
 } from './domain/countryPeriods';
-import { calculateScenario } from './domain/models';
+import { genericV1Adapter, getRulesetAdapter } from './domain/rulesetAdapter';
 import {
   createDefaultScenario,
   DEFAULT_COUNTRY,
@@ -23,7 +23,13 @@ import {
 } from './domain/types';
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
 import { UI_CATALOG } from './i18n/uiCatalog';
-import { createScenarioStore, type ScenarioStore, type StorageBackend } from './storage/scenarioStore';
+import {
+  createScenarioStore,
+  exportStoreBackupJson,
+  importStoreBackupJson,
+  type ScenarioStore,
+  type StorageBackend,
+} from './storage/scenarioStore';
 
 interface StatusBanner {
   tone: 'info' | 'ok' | 'warn' | 'error';
@@ -161,8 +167,13 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [payload, countryPeriods, localRegion]);
 
-  const result = useMemo(() => calculateScenario(payload), [payload]);
+  const activeAdapter = useMemo(
+    () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
+    [payload.modelId],
+  );
+  const result = useMemo(() => activeAdapter.calculate(payload), [activeAdapter, payload]);
   const primaryCountry = countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
+  const normalizedLocalRegion = normalizeRegionCode(localRegion);
 
   const handleYearChange = (year: number) => {
     setPayload((prev) => ({ ...prev, year }));
@@ -258,13 +269,62 @@ export function App() {
     setBanner({ tone: 'ok', text: ui.statusJsonImported });
   };
 
+  const handleExportStoreBackup = () => {
+    const json = exportStoreBackupJson(
+      {
+        id: DEFAULT_SCENARIO_ID,
+        updatedAt: Date.now(),
+        payload,
+        localMeta: {
+          countryPeriods: normalizeCountryPeriods(countryPeriods),
+          ...(normalizedLocalRegion ? { region: normalizedLocalRegion } : {}),
+        },
+      },
+      true,
+    );
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sharesketch-store-backup-${payload.year}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setBanner({ tone: 'ok', text: ui.statusBackupExported });
+  };
+
+  const handleImportStoreBackup = (rawJson: string) => {
+    const imported = importStoreBackupJson(rawJson);
+    if (!imported.ok) {
+      setBanner({ tone: 'error', text: `${ui.statusBackupInvalid} ${imported.error}` });
+      return;
+    }
+    const { record } = imported;
+    setPayload(record.payload);
+    setCountryPeriods(
+      record.localMeta.countryPeriods.length > 0
+        ? record.localMeta.countryPeriods
+        : expandCountryFromPayload(record.payload, DEFAULT_COUNTRY),
+    );
+    setLocalRegion(record.localMeta.region ?? '');
+    setBanner({ tone: 'ok', text: ui.statusBackupImported });
+  };
+
   return (
     <div className="app-shell">
       <header className="app-header">
         <div className="brand-group">
           <div className="brand-title-row">
             <h1>{ui.appTitle}</h1>
-            <span className="badge badge-model">{ui.modelBadge}</span>
+            <span className="badge badge-model">
+              {activeAdapter.modelId} · {primaryCountry}
+            </span>
+            {normalizedLocalRegion && (
+              <span className="badge badge-local">
+                {ui.localRegionBadgePrefix}: {normalizedLocalRegion}
+              </span>
+            )}
             {storageBackend && (
               <span
                 className={`badge ${
@@ -337,7 +397,9 @@ export function App() {
 
         <ResultPanel
           result={result}
+          modelId={activeAdapter.modelId}
           primaryCountry={primaryCountry}
+          localRegion={normalizedLocalRegion}
           showMonthly={showMonthly}
           onToggleMonthly={setShowMonthly}
           locale={locale}
@@ -353,6 +415,8 @@ export function App() {
           void handleCopyUrl();
         }}
         onOpenQr={() => setIsQrOpen(true)}
+        onExportBackup={handleExportStoreBackup}
+        onImportBackup={handleImportStoreBackup}
       />
 
       <SpartanCalculator payload={payload} showMonthly={showMonthly} ui={ui} />
