@@ -19,7 +19,11 @@ Explizit **nicht** Teil von V1:
 - **Pflichtfelder im Generellen Rechner:**
   - Betrachtungsjahr (z. B. `2026`).
   - Je Elternteil (`parent_a`, `parent_b`): Netto-Gesamtjahresbetrag (`>= 0`), Prozentteil für das Kind (`0..100 %`).
-  - Betreuungsschlüssel (z. B. Slider + numerischer Input, Summe `100 %`, z. B. `57 / 43` oder `50 / 50`).
+  - Betreuungsschlüssel:
+    - Slider (ohne zweiten Verhältnissbalken darunter).
+    - Permanente Verhältnis-/Prozent-Eingabefelder (`parent_a`, `parent_b`) mit symmetrischer Komplement-zu-100-Regel (Eingabe `>= 10` und `<= 100` ergänzt das andere Feld auf `100 - x`; unmittelbare Anpassung des zweiten Feldes unterdrückt die automatische Ergänzung).
+    - Schnellwahl-Presets: `50 / 50`, `2 / 5`, `4 / 3`, `70 / 30`, `100 / 0`, `0 / 100`.
+    - Mausrad-Steuerung (`wheel` mit `passive: false`) auf Zahlenfeldern, Altersgruppen-Auswahl und Slider (bei den Verhältnis-Feldern summenerhaltend).
 - **Visuelle Flussrichtung (Kern-Feature):**
   - Eindeutige Zustände: `parent_a -> parent_b`, `parent_b -> parent_a`, `ausgeglichen (0 €)`.
   - Betrag als Gesamtjahresbetrag (optionaler Toggle auf `÷ 12` nur als sekundäre Anzeige, kein Pflichtfeld).
@@ -28,6 +32,9 @@ Explizit **nicht** Teil von V1:
   - `JSON exportieren` / `JSON importieren`
   - `URL-Link kopieren` (`#s=...`)
   - `QR-Code anzeigen` (inkl. Längenwarnung & Fallback auf JSON)
+- **Spartanischer Taschenrechner (unterhalb der Share/Export-Leiste):**
+  - Einzeilige Texteingabe für Grundrechenarten (`+`, `-`, `*`, `/`) und Klammern mit Ein- und Ausgabe im selben Feld (inkl. Dezimalkomma/`×`/`÷`/`−`, ohne `eval`).
+  - Optionale Checkbox zum Laden der gesamten `generic_v1`-Ergebnis-Rechnung als **ein** Term (inkl. `/ 12` bei aktivem Monats-Toggle).
 
 ## 3. Generelles Rechenmodell (Test-Logik)
 Für ein Kind im Betrachtungsjahr:
@@ -36,7 +43,7 @@ Für ein Kind im Betrachtungsjahr:
 - `totalDemand = contributionA + contributionB`
 - `expectedByCareA = totalDemand * careShareA`
 - `expectedByCareB = totalDemand * careShareB`
-- `deltaA = contributionA - expectedByCareA` (positiv: `parent_a` trägt mehr als Betreuungsanteil -> erhält Ausgleich; negativ: zahlt an `parent_b`).
+- `deltaA = contributionA - expectedByCareA` (positiv: Beitrag von `parent_a` übersteigt Betreuungsanteil -> `parent_a` zahlt an `parent_b`; negativ: `parent_b` zahlt an `parent_a`; `0`: ausgeglichen).
 
 Hinweis im UI: Das Modell dient nur zum Testen von Proportionen und UI/UX; Abweichungen durch Einkommensgefälle, Naturalunterhalt oder Landesrecht sind in V1 nicht abgebildet.
 
@@ -87,6 +94,7 @@ export interface V1ScenarioPayload {
 ## 7. Akzeptanzkriterien & Testfälle
 
 * **Unit-Tests:** Gleiches Einkommen + `50/50` Betreuung -> `0 €`; ungleiches Einkommen + `50/50` -> Ausgleich vom Höherverdiener; `100/0`-Betreuung -> voller Betrag an betreuenden Teil.
+* **Taschenrechner- & Ratio-Tests:** Parser (`+`, `-`, `*`, `/`, Klammern, Komma/Unicode, Fehlerbehandlung ohne `eval`), Szenario-Term entspricht exakt `deltaA` (bzw. `deltaA / 12`), symmetrische Komplement-Regel (`>= 10` mit Unterdrückung beim zweiten Feld) und summenerhaltendes Mausrad-Step.
 * **Roundtrip-Tests:** Eingabe -> URL-Export -> Neuer Tab/Hash-Import -> identisches Ergebnis; ungültiges JSON wird sauber abgelehnt.
 * **UX-Check:** Kontrast, Mobile-Darstellung des QR-Codes, kein Senden von Payloads an Server-Logs, UI-Sprachwechsel ohne Share-Payload-Abhängigkeit.
 
