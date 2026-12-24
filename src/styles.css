@@ -46,12 +46,18 @@ body {
 }
 
 .app-shell {
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
   padding: 16px 20px 32px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.app-shell > * {
+  width: 100%;
+  min-width: 0;
 }
 
 .app-header {
@@ -266,6 +272,7 @@ textarea:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
 
 .panel-heading {
@@ -289,6 +296,7 @@ textarea:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .field label {
@@ -296,9 +304,11 @@ textarea:focus-visible,
   font-weight: 600;
   color: var(--text-muted);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  overflow-wrap: anywhere;
 }
 
 .field input,
@@ -328,6 +338,7 @@ textarea:focus-visible,
   flex-direction: column;
   gap: 10px;
   background: var(--surface-subtle);
+  min-width: 0;
 }
 
 .parent-card.parent-a {
@@ -362,6 +373,7 @@ textarea:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .care-header {
@@ -513,6 +525,7 @@ textarea:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .flow-card.a_to_b {
@@ -540,7 +553,7 @@ textarea:focus-visible,
 
 .flow-diagram {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
 }
@@ -553,6 +566,8 @@ textarea:focus-visible,
   text-align: center;
   font-weight: 700;
   font-size: 0.9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .flow-node.active-payer {
@@ -628,9 +643,15 @@ textarea:focus-visible,
   text-align: left;
 }
 
+.breakdown-table td:first-child {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .breakdown-table td:last-child {
   text-align: right;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .breakdown-table tr.total-row td {
@@ -649,6 +670,7 @@ textarea:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 6px;
+  overflow-wrap: anywhere;
 }
 
 .disclaimer-box strong {
@@ -660,6 +682,7 @@ textarea:focus-visible,
   border-top: 1px dashed rgba(120, 53, 15, 0.35);
   padding-top: 6px;
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 .share-bar {
@@ -795,7 +818,7 @@ textarea:focus-visible,
 
 @media (max-width: 880px) {
   .main-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -806,11 +829,11 @@ textarea:focus-visible,
 
   .parent-grid,
   .field-row-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .period-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .amount-primary {
@@ -823,5 +846,27 @@ textarea:focus-visible,
 
   .share-actions .btn {
     flex: 1 1 45%;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-header,
+  .panel,
+  .share-bar,
+  .calc-bar {
+    padding: 12px;
+  }
+
+  .flow-card {
+    padding: 12px;
+  }
+
+  .flow-diagram {
+    gap: 6px;
+  }
+
+  .flow-node {
+    padding: 6px;
+    font-size: 0.82rem;
   }
 }
