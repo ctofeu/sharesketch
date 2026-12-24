@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { exportScenarioJson } from '../../codec/shareCodec';
+import { createDefaultScenario } from '../../domain/types';
+import { LEGAL_CATALOG, resolveJurisdictionKey } from '../legalCatalog';
+import { detectInitialLocale } from '../locale';
+import { UI_CATALOG } from '../uiCatalog';
+
+describe('i18n catalogs & locale separation', () => {
+  it('keeps UI_CATALOG keys complete across de and en', () => {
+    const deKeys = Object.keys(UI_CATALOG.de).sort();
+    const enKeys = Object.keys(UI_CATALOG.en).sort();
+    expect(enKeys).toEqual(deKeys);
+    for (const key of deKeys) {
+      expect(UI_CATALOG.de[key as keyof typeof UI_CATALOG.de].length).toBeGreaterThan(0);
+      expect(UI_CATALOG.en[key as keyof typeof UI_CATALOG.en].length).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps LEGAL_CATALOG separated with jurisdiction original terms and required disclaimer', () => {
+    expect(LEGAL_CATALOG.de.nonBindingDisclaimer).toContain('unverbindlich');
+    expect(LEGAL_CATALOG.de.nonBindingDisclaimer).toContain('kein Rechtsrat');
+    expect(LEGAL_CATALOG.en.nonBindingDisclaimer.toLowerCase()).toContain('non-binding');
+
+    for (const locale of ['de', 'en'] as const) {
+      for (const key of ['generic', 'AT', 'DE', 'CH'] as const) {
+        expect(LEGAL_CATALOG[locale].jurisdictions[key].originalTerm.length).toBeGreaterThan(0);
+      }
+    }
+
+    expect(resolveJurisdictionKey('AT')).toBe('AT');
+    expect(resolveJurisdictionKey('de')).toBe('DE');
+    expect(resolveJurisdictionKey('CH')).toBe('CH');
+    expect(resolveJurisdictionKey('US')).toBe('generic');
+    expect(resolveJurisdictionKey(undefined)).toBe('generic');
+  });
+
+  it('detects locale from stored preference or browser language, never share payload', () => {
+    expect(detectInitialLocale({ stored: 'en', navigatorLanguages: ['de-AT'] })).toBe('en');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['en-US'] })).toBe('en');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['de-AT'] })).toBe('de');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['fr-FR'] })).toBe('de');
+
+    const json = exportScenarioJson(createDefaultScenario());
+    expect(json).not.toContain('"lang"');
+  });
+});
