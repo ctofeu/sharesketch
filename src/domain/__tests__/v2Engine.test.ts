@@ -404,4 +404,56 @@ describe('calculateScenarioV2', () => {
       pairIds: ['parent_a', 'parent_c'],
     });
   });
+
+  it('calculates multiple independent spousal claims (A<->B and A<->C) with separate net summaries', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: { id: 'child_1', careShareA: 0.5 }, // A: 12000, B: 6000 -> A->B 3000
+      children: [
+        {
+          id: 'child_2',
+          careShareA: 0.5,
+          parentShares: { parent_a: 0.5, parent_c: 0.5 },
+          parentPcts: { parent_a: 10, parent_c: 20 }, // A: 6000, C: 5600 -> A->C 200
+        },
+      ],
+      parents: {
+        a: { netAnnual: 60000, pct: 20 }, // total child contrib 18000 -> postChild 42000
+        b: { netAnnual: 30000, pct: 20 }, // total child contrib 6000 -> postChild 24000
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 28000, pct: 20 }], // total child contrib 5600 -> postChild 22400
+      spousal: {
+        enabled: true,
+        mode: 'manual',
+        manualAnnual: 1200,
+        manualPayer: 'parent_a', // A -> B
+      },
+      extraSpousals: [
+        {
+          enabled: true,
+          mode: 'manual',
+          parentIds: ['parent_a', 'parent_c'],
+          manualAnnual: 1800,
+          manualPayer: 'parent_a', // A -> C
+        },
+      ],
+    };
+
+    const res = calculateScenarioV2(scenario);
+    expect(res.spousalSupport.claims).toHaveLength(2);
+    expect(res.spousalSupport.transfers).toEqual([
+      { from: 'parent_a', to: 'parent_b', category: 'spousal', annualAmount: 1200, monthlyAmount: 100 },
+      { from: 'parent_a', to: 'parent_c', category: 'spousal', annualAmount: 1800, monthlyAmount: 150 },
+    ]);
+    expect(res.parentNetSummaries).toEqual([
+      { direction: 'a_to_b', annualNet: 4200, monthlyNet: 350, informativeOnly: true },
+      {
+        direction: 'a_to_b',
+        annualNet: 2000,
+        monthlyNet: 2000 / 12,
+        informativeOnly: true,
+        pairIds: ['parent_a', 'parent_c'],
+      },
+    ]);
+  });
 });

@@ -13,8 +13,10 @@ import {
 import {
   getAllV2Children,
   getAllV2Parents,
+  getAllV2Spousals,
   MAX_CHILDREN,
   MAX_PARENTS,
+  MAX_SPOUSALS,
   type ChildPayoutMode,
   type SpousalSupportInput,
   type V2CalculationResult,
@@ -52,7 +54,9 @@ interface ScenarioFormProps {
   onPayoutModeChange: (childIndex: number, mode: ChildPayoutMode) => void;
   onAddChild: () => void;
   onRemoveChild: (childIndex: number) => void;
-  onSpousalChange: (spousal: SpousalSupportInput | undefined) => void;
+  onAddSpousal: () => void;
+  onUpdateSpousal: (spousalIndex: number, spousal: SpousalSupportInput) => void;
+  onRemoveSpousal: (spousalIndex: number) => void;
   onCountryPeriodsChange: (periods: CountryPeriod[]) => void;
   onLocalRegionChange: (region: string) => void;
 }
@@ -98,12 +102,15 @@ export function ScenarioForm({
   onPayoutModeChange,
   onAddChild,
   onRemoveChild,
-  onSpousalChange,
+  onAddSpousal,
+  onUpdateSpousal,
+  onRemoveSpousal,
   onCountryPeriodsChange,
   onLocalRegionChange,
 }: ScenarioFormProps) {
   const [yearDraft, setYearDraft] = useState<string>(() => String(payload.year));
   const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
+  const [activeSpousalIndex, setActiveSpousalIndex] = useState<number>(0);
   const [activeTabKind, setActiveTabKind] = useState<'child' | 'spousal'>('child');
   const [expandedInactiveParents, setExpandedInactiveParents] = useState<Record<string, boolean>>({});
   const [ageModeByChild, setAgeModeByChild] = useState<Record<string, 'bracket' | 'birth'>>({});
@@ -112,20 +119,29 @@ export function ScenarioForm({
 
   const allParents = getAllV2Parents(payload);
   const allChildren = getAllV2Children(payload);
+  const allSpousals = getAllV2Spousals(payload);
   const safeChildIndex = Math.min(activeChildIndex, allChildren.length - 1);
+  const safeSpousalIndex =
+    allSpousals.length > 0 ? Math.min(activeSpousalIndex, allSpousals.length - 1) : 0;
   const activeChild = allChildren[safeChildIndex];
   const activeChildResult = result.childSupport.perChild[safeChildIndex];
+  const activeSpousal = allSpousals[safeSpousalIndex];
+  const activeSpousalResult = result.spousalSupport.claims[safeSpousalIndex];
   const hasMultipleChildren = allChildren.length > 1;
+  const hasMultipleSpousals = allSpousals.length > 1;
   const hasExtraParents = allParents.length > 2;
 
-  const spousalEnabled = Boolean(payload.spousal?.enabled);
-  const spousalMode = payload.spousal?.mode ?? 'income_diff_pct';
-  const spousalManualAnnual = payload.spousal?.manualAnnual ?? 0;
-  const spousalDiffPct = payload.spousal?.diffPct ?? 20;
-  const activeSpouseIds = result.spousalSupport.spouseIds;
+  const spousalEnabled = allSpousals.length > 0;
+  const spousalMode = activeSpousal?.mode ?? 'income_diff_pct';
+  const spousalManualAnnual = activeSpousal?.manualAnnual ?? 0;
+  const spousalDiffPct = activeSpousal?.diffPct ?? 20;
+  const activeSpouseIds: readonly [string, string] = activeSpousal?.spouseIds ?? [
+    'parent_a',
+    'parent_b',
+  ];
   const [spouseFirst, spouseSecond] = activeSpouseIds;
   const spousalManualPayer =
-    payload.spousal?.manualPayer === spouseSecond ? spouseSecond : spouseFirst;
+    activeSpousal?.manualPayer === spouseSecond ? spouseSecond : spouseFirst;
   const spouseIdsKey = activeSpouseIds.join('|');
 
   const parsedBirth = activeChild.birth ? parseBirthDate(activeChild.birth) : null;
@@ -150,8 +166,14 @@ export function ScenarioForm({
   }, [activeChildIndex, allChildren.length]);
 
   useEffect(() => {
+    if (activeSpousalIndex > Math.max(0, allSpousals.length - 1)) {
+      setActiveSpousalIndex(Math.max(0, allSpousals.length - 1));
+    }
+  }, [activeSpousalIndex, allSpousals.length]);
+
+  useEffect(() => {
     setExpandedInactiveParents({});
-  }, [safeChildIndex, activeTabKind]);
+  }, [safeChildIndex, safeSpousalIndex, activeTabKind]);
 
   useEffect(() => {
     if (!spousalEnabled && activeTabKind === 'spousal') {
@@ -168,7 +190,7 @@ export function ScenarioForm({
     if (activeTabKind !== 'spousal' || !hasExtraParents) {
       setPendingSingleSpouse(null);
     }
-  }, [activeTabKind, hasExtraParents, spouseIdsKey]);
+  }, [activeTabKind, hasExtraParents, safeSpousalIndex, spouseIdsKey]);
 
   const ageOptions: readonly (AgeBracket | undefined)[] = [undefined, ...AGE_BRACKETS];
 
@@ -305,7 +327,7 @@ export function ScenarioForm({
       min: 0,
       decimals: 0,
     });
-    onSpousalChange(buildSpousalPatch({ mode: 'manual', manualAnnual: next }));
+    onUpdateSpousal(safeSpousalIndex, buildSpousalPatch({ mode: 'manual', manualAnnual: next }));
   }, activeTabKind === 'spousal' && spousalEnabled && spousalMode === 'manual');
 
   const spousalDiffWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
@@ -315,7 +337,10 @@ export function ScenarioForm({
       max: 100,
       decimals: 1,
     });
-    onSpousalChange(buildSpousalPatch({ mode: 'income_diff_pct', diffPct: next }));
+    onUpdateSpousal(
+      safeSpousalIndex,
+      buildSpousalPatch({ mode: 'income_diff_pct', diffPct: next }),
+    );
   }, activeTabKind === 'spousal' && spousalEnabled && spousalMode === 'income_diff_pct');
 
   const isDirectToChild = activeChild.payoutMode === 'direct_to_child';
@@ -396,10 +421,10 @@ export function ScenarioForm({
       if (pendingSingleSpouse) {
         const pair = [pendingSingleSpouse, parentId].sort(compareNaturalId) as [string, string];
         setPendingSingleSpouse(null);
-        onSpousalChange(buildSpousalPatch({}, pair));
+        onUpdateSpousal(safeSpousalIndex, buildSpousalPatch({}, pair));
       } else {
         const pair = [activeSpouseIds[0], parentId].sort(compareNaturalId) as [string, string];
-        onSpousalChange(buildSpousalPatch({}, pair));
+        onUpdateSpousal(safeSpousalIndex, buildSpousalPatch({}, pair));
       }
     } else {
       if (displayedSpouseIds.length <= 1) return;
@@ -510,33 +535,49 @@ export function ScenarioForm({
               )}
             </div>
           ))}
-          {spousalEnabled && (
-            <div
-              className={`tab-item tab-spousal ${activeTabKind === 'spousal' ? 'active' : ''}`}
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTabKind === 'spousal'}
-                className="tab-btn"
-                onClick={() => setActiveTabKind('spousal')}
+          {allSpousals.map((sp, idx) => {
+            const label = hasMultipleSpousals
+              ? `${ui.spousalTabLabel} ${idx + 1}`
+              : ui.spousalTabLabel;
+            return (
+              <div
+                key={sp.id}
+                className={`tab-item tab-spousal ${activeTabKind === 'spousal' && idx === safeSpousalIndex ? 'active' : ''}`}
               >
-                {ui.spousalTabLabel}
-              </button>
-              <button
-                type="button"
-                className="tab-close"
-                aria-label={ui.btnRemoveSpousalTab}
-                title={ui.btnRemoveSpousalTab}
-                onClick={() => {
-                  onSpousalChange(undefined);
-                  setActiveTabKind('child');
-                }}
-              >
-                ×
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTabKind === 'spousal' && idx === safeSpousalIndex}
+                  className="tab-btn"
+                  onClick={() => {
+                    setActiveTabKind('spousal');
+                    setActiveSpousalIndex(idx);
+                  }}
+                >
+                  {label}
+                </button>
+                <button
+                  type="button"
+                  className="tab-close"
+                  aria-label={`${ui.btnRemoveSpousalTab} ${label}`}
+                  title={ui.btnRemoveSpousalTab}
+                  onClick={() => {
+                    onRemoveSpousal(idx);
+                    if (allSpousals.length <= 1) {
+                      setActiveTabKind('child');
+                      setActiveSpousalIndex(0);
+                    } else if (safeSpousalIndex >= allSpousals.length - 1 && safeSpousalIndex > 0) {
+                      setActiveSpousalIndex(safeSpousalIndex - 1);
+                    } else if (idx < safeSpousalIndex && safeSpousalIndex > 0) {
+                      setActiveSpousalIndex(safeSpousalIndex - 1);
+                    }
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })}
           {allChildren.length < MAX_CHILDREN && (
             <button
               type="button"
@@ -550,16 +591,13 @@ export function ScenarioForm({
               {ui.btnAddChild}
             </button>
           )}
-          {!spousalEnabled && (
+          {allSpousals.length < MAX_SPOUSALS && (
             <button
               type="button"
               className="tab-add-btn tab-add-spousal"
               onClick={() => {
-                onSpousalChange({
-                  enabled: true,
-                  mode: 'income_diff_pct',
-                  diffPct: 20,
-                });
+                onAddSpousal();
+                setActiveSpousalIndex(allSpousals.length);
                 setActiveTabKind('spousal');
               }}
             >
@@ -1204,14 +1242,21 @@ export function ScenarioForm({
                 <button
                   type="button"
                   className={`btn btn-sm ${spousalMode === 'income_diff_pct' ? 'btn-primary' : ''}`}
-                  onClick={() => onSpousalChange(buildSpousalPatch({ mode: 'income_diff_pct' }))}
+                  onClick={() =>
+                    onUpdateSpousal(
+                      safeSpousalIndex,
+                      buildSpousalPatch({ mode: 'income_diff_pct' }),
+                    )
+                  }
                 >
                   {ui.spousalModeDiffPct}
                 </button>
                 <button
                   type="button"
                   className={`btn btn-sm ${spousalMode === 'manual' ? 'btn-primary' : ''}`}
-                  onClick={() => onSpousalChange(buildSpousalPatch({ mode: 'manual' }))}
+                  onClick={() =>
+                    onUpdateSpousal(safeSpousalIndex, buildSpousalPatch({ mode: 'manual' }))
+                  }
                 >
                   {ui.spousalModeManual}
                 </button>
@@ -1229,7 +1274,8 @@ export function ScenarioForm({
                       step={100}
                       value={spousalManualAnnual}
                       onChange={(e) =>
-                        onSpousalChange(
+                        onUpdateSpousal(
+                          safeSpousalIndex,
                           buildSpousalPatch({
                             mode: 'manual',
                             manualAnnual: Math.max(0, Number(e.target.value) || 0),
@@ -1244,7 +1290,8 @@ export function ScenarioForm({
                       id="spousal-manual-payer"
                       value={spousalManualPayer}
                       onChange={(e) =>
-                        onSpousalChange(
+                        onUpdateSpousal(
+                          safeSpousalIndex,
                           buildSpousalPatch({
                             mode: 'manual',
                             manualPayer: e.target.value,
@@ -1269,7 +1316,8 @@ export function ScenarioForm({
                     step={0.5}
                     value={spousalDiffPct}
                     onChange={(e) =>
-                      onSpousalChange(
+                      onUpdateSpousal(
+                        safeSpousalIndex,
                         buildSpousalPatch({
                           mode: 'income_diff_pct',
                           diffPct: clamp(Number(e.target.value) || 0, 0, 100),
@@ -1279,9 +1327,9 @@ export function ScenarioForm({
                   />
                   <p className="hint-text">
                     {formatParentName(spouseFirst, locale)}:{' '}
-                    {formatCurrency(result.spousalSupport.postChildBaseA, locale)} ·{' '}
+                    {formatCurrency(activeSpousalResult?.postChildBaseA ?? 0, locale)} ·{' '}
                     {formatParentName(spouseSecond, locale)}:{' '}
-                    {formatCurrency(result.spousalSupport.postChildBaseB, locale)}
+                    {formatCurrency(activeSpousalResult?.postChildBaseB ?? 0, locale)}
                   </p>
                 </div>
               )}

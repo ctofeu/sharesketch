@@ -13,6 +13,7 @@ import { validateV1ScenarioPayload, type ValidationIssue } from './validation';
 import {
   MAX_CHILDREN,
   MAX_PARENTS,
+  MAX_SPOUSALS,
   type ChildPayoutMode,
   type SpousalSupportInput,
   type SpousalSupportMode,
@@ -34,6 +35,7 @@ const ROOT_ALLOWED_KEYS = new Set([
   'parents',
   'extraParents',
   'spousal',
+  'extraSpousals',
 ]);
 const CHILD_ALLOWED_KEYS = new Set([
   'id',
@@ -190,35 +192,44 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
     out.children = payload.children.map(canonicalizeChildBase);
   }
 
-  if (payload.spousal?.enabled) {
-    let normalizedPair: [string, string] | undefined;
-    if (payload.spousal.parentIds && payload.spousal.parentIds.length === 2) {
-      const sorted = [...payload.spousal.parentIds].sort((a, b) =>
-        a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
-      );
-      if (!(sorted[0] === 'parent_a' && sorted[1] === 'parent_b')) {
-        normalizedPair = [sorted[0], sorted[1]];
-      }
-    }
-    if (payload.spousal.mode === 'manual') {
-      out.spousal = {
-        enabled: true,
-        mode: 'manual',
-        ...(normalizedPair ? { parentIds: normalizedPair } : {}),
-        manualAnnual: normalizeZero(payload.spousal.manualAnnual ?? 0),
-        manualPayer: payload.spousal.manualPayer ?? normalizedPair?.[0] ?? 'parent_a',
-      };
-    } else {
-      out.spousal = {
-        enabled: true,
-        mode: 'income_diff_pct',
-        ...(normalizedPair ? { parentIds: normalizedPair } : {}),
-        diffPct: normalizeZero(payload.spousal.diffPct ?? 0),
-      };
-    }
+  const enabledSpousals = [payload.spousal, ...(payload.extraSpousals ?? [])]
+    .filter((s): s is SpousalSupportInput => Boolean(s?.enabled))
+    .map(canonicalizeSpousalEntry);
+  if (enabledSpousals.length > 0) {
+    out.spousal = enabledSpousals[0];
+  }
+  if (enabledSpousals.length > 1) {
+    out.extraSpousals = enabledSpousals.slice(1);
   }
 
   return out;
+}
+
+function canonicalizeSpousalEntry(entry: SpousalSupportInput): SpousalSupportInput {
+  let normalizedPair: [string, string] | undefined;
+  if (entry.parentIds && entry.parentIds.length === 2) {
+    const sorted = [...entry.parentIds].sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
+    );
+    if (!(sorted[0] === 'parent_a' && sorted[1] === 'parent_b')) {
+      normalizedPair = [sorted[0], sorted[1]];
+    }
+  }
+  if (entry.mode === 'manual') {
+    return {
+      enabled: true,
+      mode: 'manual',
+      ...(normalizedPair ? { parentIds: normalizedPair } : {}),
+      manualAnnual: normalizeZero(entry.manualAnnual ?? 0),
+      manualPayer: entry.manualPayer ?? normalizedPair?.[0] ?? 'parent_a',
+    };
+  }
+  return {
+    enabled: true,
+    mode: 'income_diff_pct',
+    ...(normalizedPair ? { parentIds: normalizedPair } : {}),
+    diffPct: normalizeZero(entry.diffPct ?? 0),
+  };
 }
 
 /**
@@ -722,28 +733,29 @@ function validateSpousal(
   input: unknown,
   knownParentIds: ReadonlySet<string>,
   issues: ValidationIssue[],
+  pathPrefix = 'spousal',
 ): SpousalSupportInput | undefined {
   if (!isPlainObject(input)) {
-    issues.push({ path: 'spousal', code: 'invalid_type', message: 'spousal must be an object.' });
+    issues.push({ path: pathPrefix, code: 'invalid_type', message: `${pathPrefix} must be an object.` });
     return undefined;
   }
 
-  checkAllowedKeys(input, SPOUSAL_ALLOWED_KEYS, 'spousal', issues);
+  checkAllowedKeys(input, SPOUSAL_ALLOWED_KEYS, pathPrefix, issues);
 
   if (typeof input.enabled !== 'boolean') {
     issues.push({
-      path: 'spousal.enabled',
+      path: `${pathPrefix}.enabled`,
       code: 'invalid_type',
-      message: 'spousal.enabled must be a boolean.',
+      message: `${pathPrefix}.enabled must be a boolean.`,
     });
     return undefined;
   }
 
   if (typeof input.mode !== 'string' || !SPOUSAL_MODES.has(input.mode as SpousalSupportMode)) {
     issues.push({
-      path: 'spousal.mode',
+      path: `${pathPrefix}.mode`,
       code: 'invalid_spousal_mode',
-      message: 'spousal.mode must be "manual" or "income_diff_pct".',
+      message: `${pathPrefix}.mode must be "manual" or "income_diff_pct".`,
     });
     return undefined;
   }
@@ -765,9 +777,9 @@ function validateSpousal(
       !knownParentIds.has(input.parentIds[1])
     ) {
       issues.push({
-        path: 'spousal.parentIds',
+        path: `${pathPrefix}.parentIds`,
         code: 'invalid_party_pair',
-        message: 'spousal.parentIds must be an array of 2 distinct defined parent IDs.',
+        message: `${pathPrefix}.parentIds must be an array of 2 distinct defined parent IDs.`,
       });
     } else {
       const sorted = [...input.parentIds].sort((a, b) =>
@@ -788,17 +800,17 @@ function validateSpousal(
       input.manualAnnual > MAX_NET_ANNUAL
     ) {
       issues.push({
-        path: 'spousal.manualAnnual',
+        path: `${pathPrefix}.manualAnnual`,
         code: 'invalid_number',
-        message: `spousal.manualAnnual must be a finite number between 0 and ${MAX_NET_ANNUAL}.`,
+        message: `${pathPrefix}.manualAnnual must be a finite number between 0 and ${MAX_NET_ANNUAL}.`,
       });
       ok = false;
     }
     if (typeof input.manualPayer !== 'string' || !allowedPayers.has(input.manualPayer)) {
       issues.push({
-        path: 'spousal.manualPayer',
+        path: `${pathPrefix}.manualPayer`,
         code: 'invalid_party',
-        message: `spousal.manualPayer must be one of ${[...allowedPayers].join(', ')}.`,
+        message: `${pathPrefix}.manualPayer must be one of ${[...allowedPayers].join(', ')}.`,
       });
       ok = false;
     }
@@ -814,9 +826,9 @@ function validateSpousal(
 
   if (!isFiniteNumber(input.diffPct) || input.diffPct < 0 || input.diffPct > 100) {
     issues.push({
-      path: 'spousal.diffPct',
+      path: `${pathPrefix}.diffPct`,
       code: 'invalid_number',
-      message: 'spousal.diffPct must be a finite number between 0 and 100.',
+      message: `${pathPrefix}.diffPct must be a finite number between 0 and 100.`,
     });
     return undefined;
   }
@@ -938,7 +950,35 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
 
   let validatedSpousal: SpousalSupportInput | undefined;
   if (input.spousal !== undefined) {
-    validatedSpousal = validateSpousal(input.spousal, knownParentIds, issues);
+    validatedSpousal = validateSpousal(input.spousal, knownParentIds, issues, 'spousal');
+  }
+
+  let validatedExtraSpousals: SpousalSupportInput[] | undefined;
+  if (input.extraSpousals !== undefined) {
+    if (!Array.isArray(input.extraSpousals)) {
+      issues.push({
+        path: 'extraSpousals',
+        code: 'invalid_type',
+        message: 'extraSpousals must be an array.',
+      });
+    } else if (input.extraSpousals.length > MAX_SPOUSALS - 1) {
+      issues.push({
+        path: 'extraSpousals',
+        code: 'too_many_spousals',
+        message: `Total spousal claims must not exceed ${MAX_SPOUSALS}.`,
+      });
+    } else {
+      validatedExtraSpousals = [];
+      for (let i = 0; i < input.extraSpousals.length; i++) {
+        const entry = validateSpousal(
+          input.extraSpousals[i],
+          knownParentIds,
+          issues,
+          `extraSpousals[${i}]`,
+        );
+        if (entry) validatedExtraSpousals.push(entry);
+      }
+    }
   }
 
   if (issues.length > 0 || !adapter || !validatedChild || !validatedA || !validatedB) {
@@ -959,6 +999,9 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
       },
       ...(extraParents.length > 0 ? { extraParents } : {}),
       ...(validatedSpousal ? { spousal: validatedSpousal } : {}),
+      ...(validatedExtraSpousals && validatedExtraSpousals.length > 0
+        ? { extraSpousals: validatedExtraSpousals }
+        : {}),
     }),
   };
 }
@@ -1045,5 +1088,8 @@ export function stripV2CountryPeriodsForBudget(
       ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
       : {}),
     ...(payload.spousal ? { spousal: { ...payload.spousal } } : {}),
+    ...(payload.extraSpousals && payload.extraSpousals.length > 0
+      ? { extraSpousals: payload.extraSpousals.map((s) => ({ ...s })) }
+      : {}),
   });
 }

@@ -11,6 +11,7 @@ export type SpousalSupportMode = 'manual' | 'income_diff_pct';
 
 export const MAX_CHILDREN = 8;
 export const MAX_PARENTS = 6;
+export const MAX_SPOUSALS = 6;
 
 export interface V2ExtraParent {
   id: string; // e.g. "parent_c"
@@ -77,8 +78,19 @@ export interface V2ScenarioPayload {
   };
   /** Optional additional parents (parent_c..parent_f). Omitted on wire when empty. */
   extraParents?: V2ExtraParent[];
-  /** Omitted on wire when disabled. */
+  /** Primary spousal support claim (omitted on wire when disabled). */
   spousal?: SpousalSupportInput;
+  /** Optional additional spousal support claims (omitted on wire when empty). */
+  extraSpousals?: SpousalSupportInput[];
+}
+
+export interface NormalizedV2Spousal {
+  id: string; // "spousal_1", "spousal_2", ...
+  mode: SpousalSupportMode;
+  spouseIds: readonly [ParentPartyId, ParentPartyId];
+  manualAnnual?: number;
+  manualPayer?: ParentPartyId;
+  diffPct?: number;
 }
 
 export interface NormalizedV2Child {
@@ -220,6 +232,55 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
   return [first, ...extras].sort((a, b) => compareNatural(a.id, b.id));
 }
 
+/**
+ * Returns all enabled spousal support claims (`spousal` + `extraSpousals[]`)
+ * with resolved, naturally sorted 2-parent pairs and sequential IDs (`spousal_1`, `spousal_2`, ...).
+ */
+export function getAllV2Spousals(payload: V2ScenarioPayload): NormalizedV2Spousal[] {
+  const allParents = getAllV2Parents(payload);
+  const parentIds = new Set(allParents.map((p) => p.id));
+  const rawList = [payload.spousal, ...(payload.extraSpousals ?? [])].filter(
+    (s): s is SpousalSupportInput => Boolean(s?.enabled),
+  );
+
+  return rawList.map((entry, idx) => {
+    let spouseIds: [string, string] = ['parent_a', 'parent_b'];
+    if (
+      entry.parentIds &&
+      entry.parentIds.length === 2 &&
+      entry.parentIds[0] !== entry.parentIds[1] &&
+      parentIds.has(entry.parentIds[0]) &&
+      parentIds.has(entry.parentIds[1])
+    ) {
+      const sorted = [...entry.parentIds].sort(compareNatural);
+      spouseIds = [sorted[0], sorted[1]];
+    }
+    const normalized: NormalizedV2Spousal = {
+      id: `spousal_${idx + 1}`,
+      mode: entry.mode,
+      spouseIds,
+    };
+    if (entry.mode === 'manual') {
+      normalized.manualAnnual = entry.manualAnnual ?? 0;
+      normalized.manualPayer =
+        entry.manualPayer === spouseIds[1] ? spouseIds[1] : spouseIds[0];
+    } else {
+      normalized.diffPct = entry.diffPct ?? 0;
+    }
+    return normalized;
+  });
+}
+
+export interface V2SpousalClaimResult {
+  id: string;
+  mode: SpousalSupportMode;
+  spouseIds: readonly [ParentPartyId, ParentPartyId];
+  postChildBaseA: number;
+  postChildBaseB: number;
+  direction: FlowDirection;
+  transfer: DirectedTransfer | null;
+}
+
 export interface DirectedTransfer {
   from: ParentPartyId;
   to: PartyId;
@@ -305,13 +366,17 @@ export interface V2CalculationResult {
     postChildBaseB: number;
     direction: FlowDirection;
     transfer: DirectedTransfer | null;
+    claims: readonly V2SpousalClaimResult[];
+    transfers: readonly DirectedTransfer[];
   };
   transfers: readonly DirectedTransfer[];
   /**
-   * Populated ONLY when `parent_a <-> parent_b` child support AND `spousalSupport.enabled === true`.
-   * Strictly `null` whenever all children use `'direct_to_child'` or when no child involves `parent_a <-> parent_b`.
+   * Populated ONLY when a spouse pair has BOTH a `between_parents` child claim AND spousal support.
+   * Points to `parentNetSummaries[0] ?? null` for backward compatibility.
    */
   parentNetSummary: InformativeParentNetSummary | null;
+  /** All pairwise informative net summaries across active spouse pairs sharing a `between_parents` child. */
+  parentNetSummaries: readonly InformativeParentNetSummary[];
 }
 
 export function createDefaultV2Scenario(): V2ScenarioPayload {

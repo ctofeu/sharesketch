@@ -2,6 +2,7 @@ import { canonicalizeV2Payload } from './v2Migration';
 import {
   getAllV2Children,
   getAllV2Parents,
+  type SpousalSupportInput,
   type V2ChildEntry,
   type V2ExtraParent,
   type V2ScenarioPayload,
@@ -196,6 +197,80 @@ export function removeChildAndRenumber(
       ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
       : {}),
     ...(payload.spousal ? { spousal: { ...payload.spousal } } : {}),
+    ...(payload.extraSpousals && payload.extraSpousals.length > 0
+      ? { extraSpousals: payload.extraSpousals.map((s) => ({ ...s })) }
+      : {}),
+  });
+}
+
+function remapSpousalEntry(
+  entry: SpousalSupportInput,
+  idMap: ReadonlyMap<string, string>,
+  renumberedParents: readonly V2ExtraParent[],
+): SpousalSupportInput {
+  const next: SpousalSupportInput = { ...entry };
+  const oldPair: [string, string] = next.parentIds ?? ['parent_a', 'parent_b'];
+  const mappedPair = oldPair
+    .map((id) => idMap.get(id))
+    .filter((id): id is string => id !== undefined);
+  let finalPair: [string, string];
+  if (mappedPair.length === 2 && mappedPair[0] !== mappedPair[1]) {
+    const sorted = [...mappedPair].sort(compareNatural);
+    finalPair = [sorted[0], sorted[1]];
+  } else if (mappedPair.length === 1) {
+    const survivor = mappedPair[0];
+    const other = renumberedParents.find((p) => p.id !== survivor)?.id ?? renumberedParents[0].id;
+    const sorted = [survivor, other].sort(compareNatural);
+    finalPair = [sorted[0], sorted[1]];
+  } else {
+    finalPair = [renumberedParents[0].id, renumberedParents[1].id];
+  }
+
+  if (finalPair[0] === 'parent_a' && finalPair[1] === 'parent_b') {
+    delete next.parentIds;
+  } else {
+    next.parentIds = finalPair;
+  }
+
+  if (next.mode === 'manual' && next.manualPayer) {
+    const mappedPayer = idMap.get(next.manualPayer);
+    next.manualPayer =
+      mappedPayer === finalPair[0] || mappedPayer === finalPair[1] ? mappedPayer : finalPair[0];
+  }
+  return next;
+}
+
+/**
+ * Removes ANY spousal support claim by 0-based index across `[spousal, ...extraSpousals]`,
+ * promoting remaining claims sequentially back into `spousal` + `extraSpousals`.
+ */
+export function removeSpousalAndRenumber(
+  payload: V2ScenarioPayload,
+  spousalIndex: number,
+): V2ScenarioPayload {
+  const all = [payload.spousal, ...(payload.extraSpousals ?? [])].filter(
+    (s): s is SpousalSupportInput => Boolean(s?.enabled),
+  );
+  if (spousalIndex < 0 || spousalIndex >= all.length) return payload;
+  const remaining = all.filter((_, idx) => idx !== spousalIndex);
+
+  return canonicalizeV2Payload({
+    v: 2,
+    modelId: payload.modelId,
+    year: payload.year,
+    child: { ...payload.child },
+    ...(payload.children && payload.children.length > 0
+      ? { children: payload.children.map((c) => ({ ...c })) }
+      : {}),
+    parents: {
+      a: { ...payload.parents.a },
+      b: { ...payload.parents.b },
+    },
+    ...(payload.extraParents && payload.extraParents.length > 0
+      ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
+      : {}),
+    ...(remaining[0] ? { spousal: { ...remaining[0] } } : {}),
+    ...(remaining.length > 1 ? { extraSpousals: remaining.slice(1).map((s) => ({ ...s })) } : {}),
   });
 }
 
@@ -297,38 +372,10 @@ export function removeParentAndRenumber(
   const nextExtras = remappedChildren.slice(1);
   const nextExtraParents = renumberedParents.slice(2);
 
-  // Remap spousal parentIds and manualPayer if any parent shifted IDs or was removed
-  let nextSpousal = payload.spousal ? { ...payload.spousal } : undefined;
-  if (nextSpousal?.enabled) {
-    const oldPair: [string, string] = nextSpousal.parentIds ?? ['parent_a', 'parent_b'];
-    const mappedPair = oldPair
-      .map((id) => idMap.get(id))
-      .filter((id): id is string => id !== undefined);
-    let finalPair: [string, string];
-    if (mappedPair.length === 2 && mappedPair[0] !== mappedPair[1]) {
-      const sorted = [...mappedPair].sort(compareNatural);
-      finalPair = [sorted[0], sorted[1]];
-    } else if (mappedPair.length === 1) {
-      const survivor = mappedPair[0];
-      const other = renumberedParents.find((p) => p.id !== survivor)?.id ?? renumberedParents[0].id;
-      const sorted = [survivor, other].sort(compareNatural);
-      finalPair = [sorted[0], sorted[1]];
-    } else {
-      finalPair = [renumberedParents[0].id, renumberedParents[1].id];
-    }
-
-    if (finalPair[0] === 'parent_a' && finalPair[1] === 'parent_b') {
-      delete nextSpousal.parentIds;
-    } else {
-      nextSpousal.parentIds = finalPair;
-    }
-
-    if (nextSpousal.mode === 'manual' && nextSpousal.manualPayer) {
-      const mappedPayer = idMap.get(nextSpousal.manualPayer);
-      nextSpousal.manualPayer =
-        mappedPayer === finalPair[0] || mappedPayer === finalPair[1] ? mappedPayer : finalPair[0];
-    }
-  }
+  // Remap all enabled spousal parentIds and manualPayers if any parent shifted IDs or was removed
+  const remappedSpousals = [payload.spousal, ...(payload.extraSpousals ?? [])]
+    .filter((s): s is SpousalSupportInput => Boolean(s?.enabled))
+    .map((entry) => remapSpousalEntry(entry, idMap, renumberedParents));
 
   return canonicalizeV2Payload({
     v: 2,
@@ -347,6 +394,7 @@ export function removeParentAndRenumber(
       },
     },
     ...(nextExtraParents.length > 0 ? { extraParents: nextExtraParents } : {}),
-    ...(nextSpousal ? { spousal: nextSpousal } : {}),
+    ...(remappedSpousals[0] ? { spousal: remappedSpousals[0] } : {}),
+    ...(remappedSpousals.length > 1 ? { extraSpousals: remappedSpousals.slice(1) } : {}),
   });
 }

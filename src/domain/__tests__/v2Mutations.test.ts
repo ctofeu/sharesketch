@@ -5,6 +5,7 @@ import {
   removeChildAndRenumber,
   removeParentAndRenumber,
   removeParentFromChildShares,
+  removeSpousalAndRenumber,
 } from '../v2Mutations';
 import {
   createDefaultV2Scenario,
@@ -145,5 +146,46 @@ describe('v2Mutations', () => {
     // parent_c became parent_b -> spousal pair becomes default ['parent_a', 'parent_b'] (omitted on wire)
     expect(next.spousal?.parentIds).toBeUndefined();
     expect(next.spousal?.manualPayer).toBe('parent_b');
+  });
+
+  it('removes spousal claims by index and remaps extraSpousals on parent removal', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      extraParents: [{ id: 'parent_c', netAnnual: 30000, pct: 10 }],
+      spousal: {
+        enabled: true,
+        mode: 'manual',
+        manualAnnual: 1000,
+        manualPayer: 'parent_a',
+      },
+      extraSpousals: [
+        {
+          enabled: true,
+          mode: 'manual',
+          parentIds: ['parent_a', 'parent_c'],
+          manualAnnual: 2000,
+          manualPayer: 'parent_c',
+        },
+      ],
+    };
+
+    const afterRemoveFirst = removeSpousalAndRenumber(scenario, 0);
+    expect(afterRemoveFirst.spousal).toEqual(scenario.extraSpousals?.[0]);
+    expect(afterRemoveFirst.extraSpousals).toBeUndefined();
+
+    const afterRemoveLast = removeSpousalAndRenumber(afterRemoveFirst, 0);
+    expect(afterRemoveLast.spousal).toBeUndefined();
+    expect(afterRemoveLast.extraSpousals).toBeUndefined();
+
+    const afterRemoveParentB = removeParentAndRenumber(scenario, 'parent_b');
+    expect(afterRemoveParentB.spousal?.parentIds).toBeUndefined();
+    expect(afterRemoveParentB.extraSpousals).toEqual([
+      {
+        enabled: true,
+        mode: 'manual',
+        manualAnnual: 2000,
+        manualPayer: 'parent_b',
+      },
+    ]);
   });
 });

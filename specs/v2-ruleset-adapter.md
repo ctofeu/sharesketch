@@ -243,6 +243,7 @@ Place pure, static TypeScript data modules under `src/domain/rulesets/tables/`:
 
 ### 6.6 Patchwork vs. 3+ Co-Parenting Contract
 - **Patchwork (2 participating parents per child across multiple children):** Supported natively by AT, DE, and CH. Each parent's competing-obligation count (`AT` Konkurrenzabzüge, `DE` Berechtigtenanzahl / Höher- & Herabstufung, `CH` Existenzminimum / Überschussköpfe) derives automatically from all children where that parent participates, plus optional `otherChildObligations`. Pairwise separation (`A↔B`, `A↔C`, `B↔C`) stays strictly preserved.
+- **Multiple spousal support claims (`extraSpousals?: SpousalSupportInput[]`, up to `MAX_SPOUSALS = 6`):** Each claim represents a distinct 2-parent pair (e.g., `A ↔ B` and `A ↔ C` in patchwork). Step 5 AT/DE/CH adapters must count all active spousal claims where parent `p` participates and keep pairwise net summaries strictly separated.
 - **3+ Co-Parenting (`child.parentIds.length >= 3`):** National laws do not define standardized 3-parent tables. For any child with 3+ participating parents, national adapters emit `multi_parent_national_fallback` (`severity: 'warning'`) and fall back cleanly to proportional `generic_v1` multi-parent settlement for that specific child while still computing standard national results for any 2-parent sibling tabs.
 
 ### 6.7 Progressive UI Model Selector & Warnings Panel

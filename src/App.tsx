@@ -25,9 +25,15 @@ import {
 } from './domain/types';
 import { calculateScenarioV2 } from './domain/v2Engine';
 import { migrateV1ToV2 } from './domain/v2Migration';
-import { removeChildAndRenumber, removeParentAndRenumber } from './domain/v2Mutations';
+import {
+  removeChildAndRenumber,
+  removeParentAndRenumber,
+  removeSpousalAndRenumber,
+} from './domain/v2Mutations';
 import {
   createDefaultV2Scenario,
+  getAllV2Parents,
+  getAllV2Spousals,
   nextChildId,
   nextParentId,
   type ChildPayoutMode,
@@ -95,6 +101,9 @@ function withCompactedCountryV2(
       ? { extraParents: base.extraParents }
       : {}),
     ...(base.spousal?.enabled ? { spousal: { ...base.spousal } } : {}),
+    ...(base.extraSpousals && base.extraSpousals.length > 0
+      ? { extraSpousals: base.extraSpousals.map((s) => ({ ...s })) }
+      : {}),
   };
 }
 
@@ -106,7 +115,8 @@ function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null 
     payload.child.parentShares !== undefined ||
     (payload.children?.length ?? 0) > 0 ||
     (payload.extraParents?.length ?? 0) > 0 ||
-    payload.spousal?.enabled
+    payload.spousal?.enabled ||
+    (payload.extraSpousals?.length ?? 0) > 0
   ) {
     return null;
   }
@@ -715,32 +725,77 @@ export function App() {
     }));
   };
 
-  const handleSpousalChange = (spousal: SpousalSupportInput | undefined) => {
+  const handleAddSpousal = () => {
+    commitDraftChange((prev) => {
+      const allParents = getAllV2Parents(prev.payload);
+      const existingPairs = new Set(
+        getAllV2Spousals(prev.payload).map((s) => `${s.spouseIds[0]}|${s.spouseIds[1]}`),
+      );
+      let chosenPair: [string, string] = ['parent_a', 'parent_b'];
+      outer: for (let i = 0; i < allParents.length; i++) {
+        for (let j = i + 1; j < allParents.length; j++) {
+          const key = `${allParents[i].id}|${allParents[j].id}`;
+          if (!existingPairs.has(key)) {
+            chosenPair = [allParents[i].id, allParents[j].id];
+            break outer;
+          }
+        }
+      }
+      const isStandard = chosenPair[0] === 'parent_a' && chosenPair[1] === 'parent_b';
+      const entry: SpousalSupportInput = {
+        enabled: true,
+        mode: 'income_diff_pct',
+        diffPct: 20,
+        ...(!isStandard ? { parentIds: chosenPair } : {}),
+      };
+      if (!prev.payload.spousal?.enabled) {
+        return {
+          ...prev,
+          payload: { ...prev.payload, spousal: entry },
+        };
+      }
+      return {
+        ...prev,
+        payload: {
+          ...prev.payload,
+          extraSpousals: [...(prev.payload.extraSpousals ?? []), entry],
+        },
+      };
+    });
+  };
+
+  const handleUpdateSpousal = (spousalIndex: number, spousal: SpousalSupportInput) => {
     commitDraftChange(
       (prev) => {
-        const next: V2ScenarioPayload = {
-          v: 2,
-          modelId: prev.payload.modelId,
-          year: prev.payload.year,
-          child: { ...prev.payload.child },
-          ...(prev.payload.children && prev.payload.children.length > 0
-            ? { children: prev.payload.children }
-            : {}),
-          parents: {
-            a: { ...prev.payload.parents.a },
-            b: { ...prev.payload.parents.b },
-          },
-          ...(prev.payload.extraParents && prev.payload.extraParents.length > 0
-            ? { extraParents: prev.payload.extraParents }
-            : {}),
-        };
-        if (spousal?.enabled) {
-          next.spousal = { ...spousal };
+        if (spousalIndex === 0) {
+          return {
+            ...prev,
+            payload: {
+              ...prev.payload,
+              spousal: { ...spousal },
+            },
+          };
         }
-        return { ...prev, payload: next };
+        const extras = [...(prev.payload.extraSpousals ?? [])];
+        if (!extras[spousalIndex - 1]) return prev;
+        extras[spousalIndex - 1] = { ...spousal };
+        return {
+          ...prev,
+          payload: {
+            ...prev.payload,
+            extraSpousals: extras,
+          },
+        };
       },
-      spousal?.enabled === draft.payload.spousal?.enabled ? 'spousal:val' : undefined,
+      `spousal:${spousalIndex}`,
     );
+  };
+
+  const handleRemoveSpousal = (spousalIndex: number) => {
+    commitDraftChange((prev) => ({
+      ...prev,
+      payload: removeSpousalAndRenumber(prev.payload, spousalIndex),
+    }));
   };
 
   const handleCountryPeriodsChange = (periods: CountryPeriod[]) => {
@@ -963,7 +1018,9 @@ export function App() {
           onPayoutModeChange={handlePayoutModeChange}
           onAddChild={handleAddChild}
           onRemoveChild={handleRemoveChild}
-          onSpousalChange={handleSpousalChange}
+          onAddSpousal={handleAddSpousal}
+          onUpdateSpousal={handleUpdateSpousal}
+          onRemoveSpousal={handleRemoveSpousal}
           onCountryPeriodsChange={handleCountryPeriodsChange}
           onLocalRegionChange={handleLocalRegionChange}
         />

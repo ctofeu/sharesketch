@@ -3,6 +3,7 @@ import type { FlowDirection, V1ScenarioPayload } from './types';
 import {
   getAllV2Children,
   getAllV2Parents,
+  getAllV2Spousals,
   type DirectedTransfer,
   type InformativeParentNetSummary,
   type ParentPartyId,
@@ -11,6 +12,7 @@ import {
   type V2ChildParentBreakdown,
   type V2ParentTotals,
   type V2ScenarioPayload,
+  type V2SpousalClaimResult,
 } from './v2Types';
 
 const BALANCED_EPSILON = 1e-9;
@@ -385,104 +387,124 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
           ),
         );
 
-  // Stage 2: Optional spousal support (uses post-child income bases across ALL children)
-  const spousalInput = payload.spousal;
-  const spousalEnabled = Boolean(spousalInput?.enabled);
-  const rawSpouseIds = spousalInput?.parentIds;
-  let spouseIds: [string, string] = ['parent_a', 'parent_b'];
-  if (
-    rawSpouseIds &&
-    rawSpouseIds.length === 2 &&
-    rawSpouseIds[0] !== rawSpouseIds[1] &&
-    parentMap.has(rawSpouseIds[0]) &&
-    parentMap.has(rawSpouseIds[1])
-  ) {
-    const sorted = [...rawSpouseIds].sort((a, b) =>
-      a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
-    );
-    spouseIds = [sorted[0], sorted[1]];
-  }
-  const [spouseFirst, spouseSecond] = spouseIds;
-  const isStandardSpousePair = spouseFirst === 'parent_a' && spouseSecond === 'parent_b';
+  // Stage 2: Optional spousal support (0..N claims, each using post-child bases across ALL children)
+  const allSpousals = getAllV2Spousals(payload);
+  const spousalClaims: V2SpousalClaimResult[] = [];
+  const spousalTransfers: DirectedTransfer[] = [];
 
-  const postChildBaseA = parentTotals[spouseFirst]?.postChildBase ?? 0;
-  const postChildBaseB = parentTotals[spouseSecond]?.postChildBase ?? 0;
+  for (const sp of allSpousals) {
+    const [sFirst, sSecond] = sp.spouseIds;
+    const baseFirst = parentTotals[sFirst]?.postChildBase ?? 0;
+    const baseSecond = parentTotals[sSecond]?.postChildBase ?? 0;
 
-  let spousalTransfer: DirectedTransfer | null = null;
-  let spousalDirection: FlowDirection = 'balanced';
+    let transfer: DirectedTransfer | null = null;
+    let direction: FlowDirection = 'balanced';
 
-  if (spousalEnabled && spousalInput) {
-    if (spousalInput.mode === 'manual') {
-      const amount = spousalInput.manualAnnual ?? 0;
+    if (sp.mode === 'manual') {
+      const amount = sp.manualAnnual ?? 0;
       if (!Number.isFinite(amount) || amount < 0) {
         throw new RangeError(`spousal.manualAnnual must be a finite number >= 0, received ${amount}.`);
       }
-      const payer = spousalInput.manualPayer === spouseSecond ? spouseSecond : spouseFirst;
-      const receiver = payer === spouseFirst ? spouseSecond : spouseFirst;
+      const payer = sp.manualPayer === sSecond ? sSecond : sFirst;
+      const receiver = payer === sFirst ? sSecond : sFirst;
       if (amount >= BALANCED_EPSILON) {
-        spousalTransfer = makeTransfer(payer, receiver, 'spousal', amount);
-        spousalDirection = payer === spouseFirst ? 'a_to_b' : 'b_to_a';
+        transfer = makeTransfer(payer, receiver, 'spousal', amount);
+        direction = payer === sFirst ? 'a_to_b' : 'b_to_a';
+        spousalTransfers.push(transfer);
       }
     } else {
-      const pct = spousalInput.diffPct ?? 0;
+      const pct = sp.diffPct ?? 0;
       if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
         throw new RangeError(`spousal.diffPct must be a finite number in [0, 100], received ${pct}.`);
       }
-      const diff = postChildBaseA - postChildBaseB;
+      const diff = baseFirst - baseSecond;
       const annual = Math.abs(diff) * (pct / 100);
       if (annual >= BALANCED_EPSILON) {
-        const payer = diff > 0 ? spouseFirst : spouseSecond;
-        const receiver = payer === spouseFirst ? spouseSecond : spouseFirst;
-        spousalTransfer = makeTransfer(payer, receiver, 'spousal', annual);
-        spousalDirection = payer === spouseFirst ? 'a_to_b' : 'b_to_a';
+        const payer = diff > 0 ? sFirst : sSecond;
+        const receiver = payer === sFirst ? sSecond : sFirst;
+        transfer = makeTransfer(payer, receiver, 'spousal', annual);
+        direction = payer === sFirst ? 'a_to_b' : 'b_to_a';
+        spousalTransfers.push(transfer);
       }
     }
+
+    spousalClaims.push({
+      id: sp.id,
+      mode: sp.mode,
+      spouseIds: sp.spouseIds,
+      postChildBaseA: baseFirst,
+      postChildBaseB: baseSecond,
+      direction,
+      transfer,
+    });
   }
 
   const allTransfers: DirectedTransfer[] = [
     ...childTransfersAll,
-    ...(spousalTransfer ? [spousalTransfer] : []),
+    ...spousalTransfers,
   ];
 
-  // Informative summary ONLY when the same spouse pair has both a between_parents child claim AND spousal support
-  const hasSpousePairChildClaim = perChild.some(
-    (c) =>
-      c.payoutMode === 'between_parents' &&
-      c.parentBreakdown[spouseFirst] !== undefined &&
-      c.parentBreakdown[spouseSecond] !== undefined,
-  );
-  let parentNetSummary: InformativeParentNetSummary | null = null;
-  if (hasSpousePairChildClaim && spousalEnabled) {
-    const pairEntry = pairSignedFlows.get(pairKey(spouseFirst, spouseSecond));
+  // Informative summaries grouped strictly per distinct spouse pair that also shares a between_parents child
+  const spousalByPair = new Map<
+    string,
+    { pair: [string, string]; signedSpousal: number }
+  >();
+  for (const claim of spousalClaims) {
+    const [sFirst, sSecond] = claim.spouseIds;
+    const key = pairKey(sFirst, sSecond);
+    const existing = spousalByPair.get(key) ?? {
+      pair: [sFirst, sSecond],
+      signedSpousal: 0,
+    };
+    if (claim.transfer) {
+      existing.signedSpousal +=
+        claim.transfer.from === existing.pair[0]
+          ? claim.transfer.annualAmount
+          : -claim.transfer.annualAmount;
+    }
+    spousalByPair.set(key, existing);
+  }
+
+  const parentNetSummaries: InformativeParentNetSummary[] = [];
+  for (const [key, entry] of [...spousalByPair.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const [sFirst, sSecond] = entry.pair;
+    const hasSpousePairChildClaim = perChild.some(
+      (c) =>
+        c.payoutMode === 'between_parents' &&
+        c.parentBreakdown[sFirst] !== undefined &&
+        c.parentBreakdown[sSecond] !== undefined,
+    );
+    if (!hasSpousePairChildClaim) continue;
+
+    const pairEntry = pairSignedFlows.get(key);
     const signedChild = pairEntry
-      ? normalizeZero(pairEntry.low === spouseFirst ? pairEntry.signed : -pairEntry.signed)
+      ? normalizeZero(pairEntry.low === sFirst ? pairEntry.signed : -pairEntry.signed)
       : 0;
-    const signedSpousal = spousalTransfer
-      ? spousalTransfer.from === spouseFirst
-        ? spousalTransfer.annualAmount
-        : -spousalTransfer.annualAmount
-      : 0;
-    const signedTotal = signedChild + signedSpousal;
+    const signedTotal = signedChild + entry.signedSpousal;
+    const isStandardPair = sFirst === 'parent_a' && sSecond === 'parent_b';
+
     if (Math.abs(signedTotal) < BALANCED_EPSILON) {
-      parentNetSummary = {
+      parentNetSummaries.push({
         direction: 'balanced',
         annualNet: 0,
         monthlyNet: 0,
         informativeOnly: true,
-        ...(!isStandardSpousePair ? { pairIds: spouseIds } : {}),
-      };
+        ...(!isStandardPair ? { pairIds: [sFirst, sSecond] } : {}),
+      });
     } else {
       const absNet = Math.abs(signedTotal);
-      parentNetSummary = {
+      parentNetSummaries.push({
         direction: signedTotal > 0 ? 'a_to_b' : 'b_to_a',
         annualNet: absNet,
         monthlyNet: absNet / 12,
         informativeOnly: true,
-        ...(!isStandardSpousePair ? { pairIds: spouseIds } : {}),
-      };
+        ...(!isStandardPair ? { pairIds: [sFirst, sSecond] } : {}),
+      });
     }
   }
 
+  const firstSpousal = spousalClaims[0];
+  const spousalEnabled = spousalClaims.length > 0;
   const topPayoutMode = hasDirect && !hasBetweenParents ? 'direct_to_child' : 'between_parents';
 
   return {
@@ -507,14 +529,17 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
     },
     spousalSupport: {
       enabled: spousalEnabled,
-      ...(spousalEnabled && spousalInput ? { mode: spousalInput.mode } : {}),
-      spouseIds,
-      postChildBaseA,
-      postChildBaseB,
-      direction: spousalDirection,
-      transfer: spousalTransfer,
+      ...(firstSpousal ? { mode: firstSpousal.mode } : {}),
+      spouseIds: firstSpousal ? firstSpousal.spouseIds : ['parent_a', 'parent_b'],
+      postChildBaseA: firstSpousal ? firstSpousal.postChildBaseA : parentTotals.parent_a.postChildBase,
+      postChildBaseB: firstSpousal ? firstSpousal.postChildBaseB : parentTotals.parent_b.postChildBase,
+      direction: firstSpousal ? firstSpousal.direction : 'balanced',
+      transfer: firstSpousal ? firstSpousal.transfer : null,
+      claims: spousalClaims,
+      transfers: spousalTransfers,
     },
     transfers: allTransfers,
-    parentNetSummary,
+    parentNetSummary: parentNetSummaries[0] ?? null,
+    parentNetSummaries,
   };
 }

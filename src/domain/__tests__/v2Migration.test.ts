@@ -327,4 +327,55 @@ describe('V2 migration, validation & share codec', () => {
       }).ok,
     ).toBe(false);
   });
+
+  it('roundtrips multiple spousal claims (extraSpousals) and rejects > MAX_SPOUSALS', () => {
+    const multiSpousal: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      extraParents: [{ id: 'parent_c', netAnnual: 30000, pct: 15 }],
+      spousal: {
+        enabled: true,
+        mode: 'manual',
+        manualAnnual: 1200,
+        manualPayer: 'parent_a',
+      },
+      extraSpousals: [
+        {
+          enabled: true,
+          mode: 'income_diff_pct',
+          parentIds: ['parent_c', 'parent_a'], // canonicalizes to ['parent_a', 'parent_c']
+          diffPct: 15,
+        },
+      ],
+    };
+
+    const encoded = encodeShareV2Url(multiSpousal, BASE_URL);
+    expect(encoded.ok).toBe(true);
+    if (!encoded.ok) return;
+
+    const decoded = decodeShareV2Hash(encoded.url);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+
+    expect(decoded.payload.spousal).toEqual(multiSpousal.spousal);
+    expect(decoded.payload.extraSpousals).toEqual([
+      {
+        enabled: true,
+        mode: 'income_diff_pct',
+        parentIds: ['parent_a', 'parent_c'],
+        diffPct: 15,
+      },
+    ]);
+
+    // Reject > 6 total spousal claims
+    const tooMany = {
+      ...createDefaultV2Scenario(),
+      spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 10 },
+      extraSpousals: Array.from({ length: 6 }, () => ({
+        enabled: true,
+        mode: 'income_diff_pct',
+        diffPct: 10,
+      })),
+    };
+    expect(validateV2ScenarioPayload(tooMany).ok).toBe(false);
+  });
 });

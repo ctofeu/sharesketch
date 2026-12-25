@@ -20,7 +20,8 @@ function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null 
     payload.child.parentShares !== undefined ||
     (payload.children?.length ?? 0) > 0 ||
     (payload.extraParents?.length ?? 0) > 0 ||
-    payload.spousal?.enabled
+    payload.spousal?.enabled ||
+    (payload.extraSpousals?.length ?? 0) > 0
   ) {
     return null;
   }

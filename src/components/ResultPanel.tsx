@@ -34,7 +34,7 @@ export function ResultPanel({
   const jurisdictionKey = resolveJurisdictionKey(primaryCountry);
   const jurisdiction = legal.jurisdictions[jurisdictionKey];
 
-  const { childSupport, spousalSupport, parentNetSummary, parentTotals } = result;
+  const { childSupport, spousalSupport, parentNetSummaries, parentTotals } = result;
   const sortedPerChild = [...childSupport.perChild].sort((a, b) =>
     compareNaturalId(a.childId, b.childId),
   );
@@ -78,35 +78,7 @@ export function ResultPanel({
         ? flowBToAText
         : ui.flowBalanced;
 
-  const [spouseFirst, spouseSecond] = spousalSupport.spouseIds;
-  const spouseLabelA = formatParentName(spouseFirst, locale);
-  const spouseLabelB = formatParentName(spouseSecond, locale);
-  const spouseFlowAToB = formatFlowArrow(spouseFirst, spouseSecond, locale);
-  const spouseFlowBToA = formatFlowArrow(spouseSecond, spouseFirst, locale);
-
-  const spousalArrow =
-    spousalSupport.direction === 'a_to_b' ? '→' : spousalSupport.direction === 'b_to_a' ? '←' : '⇌';
-  const spousalSummaryText =
-    spousalSupport.direction === 'a_to_b'
-      ? spouseFlowAToB
-      : spousalSupport.direction === 'b_to_a'
-        ? spouseFlowBToA
-        : ui.flowBalanced;
-
-  const [netFirst, netSecond] = parentNetSummary?.pairIds ?? ['parent_a', 'parent_b'];
-  const netPairLabel = `${formatParentName(netFirst, locale)} ↔ ${formatParentName(netSecond, locale)}`;
-  const netArrow =
-    parentNetSummary?.direction === 'a_to_b'
-      ? '→'
-      : parentNetSummary?.direction === 'b_to_a'
-        ? '←'
-        : '⇌';
-  const netSummaryText =
-    parentNetSummary?.direction === 'a_to_b'
-      ? formatFlowArrow(netFirst, netSecond, locale)
-      : parentNetSummary?.direction === 'b_to_a'
-        ? formatFlowArrow(netSecond, netFirst, locale)
-        : ui.flowBalanced;
+  const hasMultipleSpousals = spousalSupport.claims.length > 1;
 
   return (
     <section className="panel" aria-labelledby="result-heading">
@@ -283,66 +255,93 @@ export function ResultPanel({
         );
       })}
 
-      {spousalSupport.enabled && (
-        <div className="flow-card spousal-card" role="status" aria-live="polite">
-          <span className="flow-label">{ui.spousalFlowTitle}</span>
-
-          <div className="flow-diagram">
-            <div
-              className={`flow-node ${
-                spousalSupport.direction === 'a_to_b'
-                  ? 'active-payer'
-                  : spousalSupport.direction === 'b_to_a'
-                    ? 'active-receiver'
-                    : ''
-              }`}
-            >
-              {spouseLabelA}
-            </div>
-            <div className="flow-arrow" aria-hidden="true">
-              {spousalArrow}
-            </div>
-            <div
-              className={`flow-node ${
-                spousalSupport.direction === 'b_to_a'
-                  ? 'active-payer'
-                  : spousalSupport.direction === 'a_to_b'
-                    ? 'active-receiver'
-                    : ''
-              }`}
-            >
-              {spouseLabelB}
-            </div>
-          </div>
-
-          <div className="flow-summary-text">{spousalSummaryText}</div>
-
-          <div className="amount-block">
-            <div className="amount-primary" style={{ fontSize: '1.55rem' }}>
-              {formatCurrency(spousalSupport.transfer?.annualAmount ?? 0, locale)}
-            </div>
-            {showMonthly && (
-              <div className="amount-secondary">
-                {ui.monthlySecondaryLabel}:{' '}
-                <strong>{formatCurrency(spousalSupport.transfer?.monthlyAmount ?? 0, locale)}</strong>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {parentNetSummary && (
-        <div className="net-summary-box" role="note">
-          <div className="net-summary-header">
-            <strong>{ui.netSummaryTitle.replace('parent_a ↔ parent_b', netPairLabel)}</strong>
-            <span>
-              {netArrow} {netSummaryText}: {formatCurrency(parentNetSummary.annualNet, locale)}
-              {showMonthly ? ` (${formatCurrency(parentNetSummary.monthlyNet, locale)} / mo)` : ''}
+      {spousalSupport.claims.map((claim, idx) => {
+        const [sFirst, sSecond] = claim.spouseIds;
+        const sLabelA = formatParentName(sFirst, locale);
+        const sLabelB = formatParentName(sSecond, locale);
+        const sArrow =
+          claim.direction === 'a_to_b' ? '→' : claim.direction === 'b_to_a' ? '←' : '⇌';
+        const sSummaryText =
+          claim.direction === 'a_to_b'
+            ? formatFlowArrow(sFirst, sSecond, locale)
+            : claim.direction === 'b_to_a'
+              ? formatFlowArrow(sSecond, sFirst, locale)
+              : ui.flowBalanced;
+        return (
+          <div key={claim.id} className="flow-card spousal-card" role="status" aria-live="polite">
+            <span className="flow-label">
+              {hasMultipleSpousals ? `${ui.spousalFlowTitle} #${idx + 1}` : ui.spousalFlowTitle}
             </span>
+
+            <div className="flow-diagram">
+              <div
+                className={`flow-node ${
+                  claim.direction === 'a_to_b'
+                    ? 'active-payer'
+                    : claim.direction === 'b_to_a'
+                      ? 'active-receiver'
+                      : ''
+                }`}
+              >
+                {sLabelA}
+              </div>
+              <div className="flow-arrow" aria-hidden="true">
+                {sArrow}
+              </div>
+              <div
+                className={`flow-node ${
+                  claim.direction === 'b_to_a'
+                    ? 'active-payer'
+                    : claim.direction === 'a_to_b'
+                      ? 'active-receiver'
+                      : ''
+                }`}
+              >
+                {sLabelB}
+              </div>
+            </div>
+
+            <div className="flow-summary-text">{sSummaryText}</div>
+
+            <div className="amount-block">
+              <div className="amount-primary" style={{ fontSize: '1.55rem' }}>
+                {formatCurrency(claim.transfer?.annualAmount ?? 0, locale)}
+              </div>
+              {showMonthly && (
+                <div className="amount-secondary">
+                  {ui.monthlySecondaryLabel}:{' '}
+                  <strong>{formatCurrency(claim.transfer?.monthlyAmount ?? 0, locale)}</strong>
+                </div>
+              )}
+            </div>
           </div>
-          <span className="hint-text">{ui.netSummaryNote}</span>
-        </div>
-      )}
+        );
+      })}
+
+      {parentNetSummaries.map((summary) => {
+        const [nFirst, nSecond] = summary.pairIds ?? ['parent_a', 'parent_b'];
+        const nPairLabel = `${formatParentName(nFirst, locale)} ↔ ${formatParentName(nSecond, locale)}`;
+        const nArrow =
+          summary.direction === 'a_to_b' ? '→' : summary.direction === 'b_to_a' ? '←' : '⇌';
+        const nSummaryText =
+          summary.direction === 'a_to_b'
+            ? formatFlowArrow(nFirst, nSecond, locale)
+            : summary.direction === 'b_to_a'
+              ? formatFlowArrow(nSecond, nFirst, locale)
+              : ui.flowBalanced;
+        return (
+          <div key={`${nFirst}|${nSecond}`} className="net-summary-box" role="note">
+            <div className="net-summary-header">
+              <strong>{ui.netSummaryTitle.replace('parent_a ↔ parent_b', nPairLabel)}</strong>
+              <span>
+                {nArrow} {nSummaryText}: {formatCurrency(summary.annualNet, locale)}
+                {showMonthly ? ` (${formatCurrency(summary.monthlyNet, locale)} / mo)` : ''}
+              </span>
+            </div>
+            <span className="hint-text">{ui.netSummaryNote}</span>
+          </div>
+        );
+      })}
 
       <label className="checkbox-label">
         <input
