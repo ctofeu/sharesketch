@@ -7,6 +7,23 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/fflate/')
+          ) {
+            return 'vendor';
+          }
+          if (id.includes('/src/domain/rulesets/') || id.includes('\\src\\domain\\rulesets\\')) {
+            return 'rulesets';
+          }
+          return undefined;
+        },
+      },
+    },
   },
   test: {
     environment: 'node',

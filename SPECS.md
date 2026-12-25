@@ -25,7 +25,9 @@ Statischer, client-only Ausgleichs- und Szenario-Rechner (**ShareSketch**) für 
   - **CH (`ch_v1`, CHF):** Zweistufige Methode (`BGE 147 III 265`) mit expliziter Aufschlüsselung **`Barunterhalt` vs. `Betreuungsunterhalt` & `Überschussanteil`** (Ergebnisansicht & Druckblatt), `Manko`-Schutz, `Familienzulagen` (Bund + **14 Kantone:** `CH-ZH`, `CH-GE`, `CH-ZG`, `CH-VD`, `CH-BS`, `CH-BE`, `CH-AG`, `CH-LU`, `CH-SG`, `CH-TI`, `CH-BL`, `CH-VS`, `CH-TG`, `CH-FR`), **Schulstufenmodell** (hypothetisches Einkommen) & **Art. 286 Abs. 3 ZGB**.
   - **LI (`li_v1`, CHF):** Prozentmethode (`§ 140 ABGB FL`), Konkurrenzabzüge, `Luxusgrenze`, `Existenzminimum`-Hinweis & **AHV-IV-FAK Familienzulagen** (`290 / 340 CHF/Mo`).
   - **LU (`lu_v1`, EUR):** Bedarfs- und leistungsfähigkeitsproportionale Skizze (`Code civil LU`, keine starre Tabelle), Orientierungs-Selbstbehalt & **CAE *Allocation familiale*** (`299,86 / 323,38 / 358,58 €/Mo`).
-  - **Nationale Ehegattenunterhalts-Skizzen (`at_v1`, `de_v1`, `ch_v1`, `li_v1`, `lu_v1`):** Automatischer Modus passt sich dem Landesmodell an — **AT/LI** `33 %` (Alleinverdiener) / `40 %` gesamt abzgl. Eigeneinkommen, **DE** `45 %` (`9/20`, erwerbstätig) / `50 %` (nicht erwerbstätig) inkl. `Selbstbehalt`-Hinweis, **CH** zweistufig (Existenzminimum + `50/50`-Überschuss mit `Manko`-Schutz), **LU** `33 %` der Differenz nach Kindesunterhalt; Anzeige in Formular, Ergebnisansicht und Druckblatt.
+  - **BE (`be_v1`, EUR):** Einkommensproportionale `Art. 203 CC`-/Methode-Renard-Skizze, Orientierungs-Selbstbehalt & nationales bzw. lokales **Ostbelgien-Kindergeld** (`BE-WLG` / `BE-DG`: `190 / 260 €/Mo`).
+  - **IT (`it_v1`, EUR):** Proportionale `Art. 337-ter CC`-Skizze, Orientierungs-Selbstbehalt, indikativer INPS *Assegno Unico* (`130 / 65 €/Mo`) & lokales **Südtiroler Landeskindergeld (`IT-BZ`)** (`+70 €/Mo`).
+  - **Nationale Ehegattenunterhalts-Skizzen (`at_v1`, `de_v1`, `ch_v1`, `li_v1`, `lu_v1`, `be_v1`, `it_v1`):** Automatischer Modus passt sich dem Landesmodell an — **AT/LI** `33 %` / `40 %`, **DE** `45 %` / `50 %`, **CH** zweistufig (`50/50`-Überschuss + `Manko`), **LU** `33 %`, **BE** `33 %` (max. `1/3` Netto, `Art. 301 CC`), **IT** `30 %`; Anzeige in Formular, Ergebnisansicht und Druckblatt.
   - Alle Warnungen und Hinweise sind zweisprachig lokalisiert (`src/i18n/warningCatalog.ts`).
 - **Privater Brutto-Netto-Rechner (`Brutto→Netto`, rein lokal):** Positionenbasiertes Modell (`employed`, `self_employed`, `childcare_benefit`, `unemployment_benefit`, `other_taxable`, `other_net`; `Brutto`/`Netto`; freie Vielfachheit `0..36`), saubere Übersichtstabelle (Anteil % & Nettobeitrag), getrenntes `localOnly`-Export-/Import-Format (`sharesketch_gross_net_private`), siehe [specs/v2-gross-net-calculator.md](specs/v2-gross-net-calculator.md).
 - **Saubere Währungstrennung & opt-in EZB-Wechselkurse (`EUR`, `CHF`, `USD`, `GBP`):** Dynamische `EUR`/`CHF`-Anzeige, Mismatch-Schutz im Variantenvergleich, Multi-Währungs-Positionen (`EUR`, `CHF`, `USD`, `GBP`) im Brutto-Netto-Rechner mit währungsweiser `fxRatesToEur`-Validierung sowie strikt freiwilligem Abruf von EZB-Tages- und Jahresdurchschnittskursen (`src/services/ecbFxRates.ts`, `api.frankfurter.dev`, `no-referrer`, `credentials: 'omit'`).
@@ -110,6 +112,12 @@ Diese offiziellen Quellen sind auch in der App (Ergebnis-Disclaimer und Dialog �
 | **LU** | Zivilgesetzbuch (`Code civil LU`) | [Legilux — Code civil LU](https://legilux.public.lu/eli/etat/leg/code/civil) |
 | **LU** | Unterhalt / *Pension alimentaire* | [guichet.public.lu — Unterhalt](https://guichet.public.lu/de/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html) |
 | **LU** | Familienzulage (`CAE`) | [CAE — Allocation familiale](https://cae.public.lu/de/allocations/allocation-familiale.html) |
+| **BE** | Unterhaltsbeitrag (`Art. 203 CC`) | [eJustice — Code civil BE](https://www.ejustice.just.fgov.be/) |
+| **BE** | Kindergeld Ostbelgien (`DG`) | [ostbelgienfamilie.be](https://ostbelgienfamilie.be/) |
+| **BE** | Familienzulagen (`Famiwal`) | [famiwal.be](https://www.famiwal.be/) |
+| **IT** | Zivilgesetzbuch (`Codice Civile`) | [Normattiva — Codice Civile](https://www.normattiva.it/) |
+| **IT** | Familienleistung (`Assegno Unico`) | [INPS — Assegno Unico](https://www.inps.it/) |
+| **IT** | Südtiroler Landeskindergeld (`IT-BZ`) | [Provinz Bozen — Familie](https://familia.provincia.bz.it/) |
 
 ## 7. Datenformat & Export/Import
 - **V1-Format (`v: 1`, Abwärtskompatibilität):** Wird weiter exportiert, solange keine V2-only-Features aktiv sind (`generic_v1`, 1 Kind, 2 Eltern, kein `birth`, kein `direct_to_child`, kein `spousal`).

@@ -1,6 +1,6 @@
 import type { Locale } from './locale';
 
-export type JurisdictionKey = 'generic' | 'AT' | 'DE' | 'CH' | 'LI' | 'LU';
+export type JurisdictionKey = 'generic' | 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT';
 
 export interface LegalReferenceLink {
   label: string;
@@ -156,6 +156,44 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
           },
         ],
       },
+      BE: {
+        label: 'Belgien (Code civil BE / Methode Renard)',
+        originalTerm: 'Unterhaltsbeitrag / Contribution alimentaire (Art. 203 CC)',
+        note: 'Unverbindliche BE-Skizze (einkommensproportional nach Methode Renard, Kindergeld Ostbelgien DG bei BE-WLG/BE-DG).',
+        officialLinks: [
+          {
+            label: 'eJustice: Code civil (Art. 203)',
+            url: 'https://www.ejustice.just.fgov.be/',
+          },
+          {
+            label: 'Ostbelgien: Kindergeld (DG)',
+            url: 'https://ostbelgienfamilie.be/',
+          },
+          {
+            label: 'Famiwal: Familienzulagen',
+            url: 'https://www.famiwal.be/',
+          },
+        ],
+      },
+      IT: {
+        label: 'Italien (Codice Civile / Südtirol IT-BZ)',
+        originalTerm: 'Assegno di mantenimento (Art. 337-ter CC)',
+        note: 'Unverbindliche IT-Skizze (keine starre Tabelle, Assegno Unico INPS & lokales Südtiroler Landeskindergeld bei IT-BZ).',
+        officialLinks: [
+          {
+            label: 'Normattiva: Codice Civile',
+            url: 'https://www.normattiva.it/',
+          },
+          {
+            label: 'INPS: Assegno Unico',
+            url: 'https://www.inps.it/',
+          },
+          {
+            label: 'Provinz Bozen: Landeskindergeld',
+            url: 'https://familia.provincia.bz.it/',
+          },
+        ],
+      },
     },
   },
   en: {
@@ -280,6 +318,44 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
           },
         ],
       },
+      BE: {
+        label: 'Belgium (Code civil BE / Methode Renard)',
+        originalTerm: 'Contribution alimentaire (Art. 203 CC)',
+        note: 'Non-binding BE sketch (proportional Renard orientation, local Ostbelgien DG allowance for BE-WLG/BE-DG).',
+        officialLinks: [
+          {
+            label: 'eJustice: Code civil (Art. 203)',
+            url: 'https://www.ejustice.just.fgov.be/',
+          },
+          {
+            label: 'Ostbelgien: Family allowance (DG)',
+            url: 'https://ostbelgienfamilie.be/',
+          },
+          {
+            label: 'Famiwal: Family allowances',
+            url: 'https://www.famiwal.be/',
+          },
+        ],
+      },
+      IT: {
+        label: 'Italy (Codice Civile / South Tyrol IT-BZ)',
+        originalTerm: 'Assegno di mantenimento (Art. 337-ter CC)',
+        note: 'Non-binding IT sketch (no statutory table, INPS Assegno Unico & local South Tyrol Landeskindergeld for IT-BZ).',
+        officialLinks: [
+          {
+            label: 'Normattiva: Codice Civile',
+            url: 'https://www.normattiva.it/',
+          },
+          {
+            label: 'INPS: Assegno Unico',
+            url: 'https://www.inps.it/',
+          },
+          {
+            label: 'South Tyrol: Landeskindergeld',
+            url: 'https://familia.provincia.bz.it/',
+          },
+        ],
+      },
     },
   },
 };
@@ -287,7 +363,15 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
 export function resolveJurisdictionKey(isoCountry: string | undefined): JurisdictionKey {
   if (!isoCountry) return 'generic';
   const upper = isoCountry.trim().toUpperCase();
-  if (upper === 'AT' || upper === 'DE' || upper === 'CH' || upper === 'LI' || upper === 'LU') {
+  if (
+    upper === 'AT' ||
+    upper === 'DE' ||
+    upper === 'CH' ||
+    upper === 'LI' ||
+    upper === 'LU' ||
+    upper === 'BE' ||
+    upper === 'IT'
+  ) {
     return upper;
   }
   return 'generic';

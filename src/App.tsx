@@ -560,9 +560,11 @@ export function App() {
             ? 'DE'
             : payload.modelId === 'ch_v1' || payload.modelId === 'li_v1'
               ? 'CH'
-              : payload.modelId === 'lu_v1'
+              : payload.modelId === 'lu_v1' || payload.modelId === 'be_v1'
                 ? 'DE'
-                : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
+                : payload.modelId === 'it_v1'
+                  ? 'AT'
+                  : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
       const country: GrossNetCountry =
         countryRaw === 'DE' ? 'DE' : countryRaw === 'CH' ? 'CH' : 'AT';
 
@@ -662,7 +664,9 @@ export function App() {
         : modelId === 'at_v1' ||
             modelId === 'at_stub' ||
             modelId === 'de_v1' ||
-            modelId === 'lu_v1'
+            modelId === 'lu_v1' ||
+            modelId === 'be_v1' ||
+            modelId === 'it_v1'
           ? 'EUR'
           : prevIsNational
             ? prevCurrency
@@ -697,7 +701,11 @@ export function App() {
                 ? 'LI'
                 : modelId === 'lu_v1'
                   ? 'LU'
-                  : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+                  : modelId === 'be_v1'
+                    ? 'BE'
+                    : modelId === 'it_v1'
+                      ? 'IT'
+                      : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
       const nextPeriods: CountryPeriod[] =
         prev.countryPeriods.length >= 2
           ? [[nextCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
@@ -1457,6 +1465,8 @@ export function App() {
             <option value="ch_v1">{ui.modelChV1Option}</option>
             <option value="li_v1">{ui.modelLiV1Option}</option>
             <option value="lu_v1">{ui.modelLuV1Option}</option>
+            <option value="be_v1">{ui.modelBeV1Option}</option>
+            <option value="it_v1">{ui.modelItV1Option}</option>
           </select>
           <div className="lang-toggle" role="group" aria-label={ui.languageLabel}>
             <button

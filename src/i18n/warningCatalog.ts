@@ -160,6 +160,30 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
         return 'Vermerk Sonderbedarf (LU / frais extraordinaires): Außerordentliche Kosten werden separat neben dem laufenden Unterhalt aufgeteilt.';
       case 'lu_spousal_sketch_info':
         return 'Skizze Ehegattenunterhalt (LU): 33 % der Einkommensdifferenz nach Kindesunterhalt (ohne individuelle Bedarfsprüfung).';
+      case 'be_renard_info':
+        return 'Hinweis Belgien: Es existiert keine verbindliche Unterhaltstabelle — die Werte folgen einer unverbindlichen Art.-203-CC-/Methode-Renard-Skizze.';
+      case 'be_subsistence_warning':
+        return parent
+          ? `${parent}: Zahlbetrag auf ${str(p, 'pct')} % begrenzt, um den Orientierungs-Selbstbehalt (${str(p, 'floorMonthly')} €/Monat) zu wahren.`
+          : warning.message;
+      case 'be_regional_allowance_local':
+        return `Ostbelgien-Kindergeld (DG, ${str(p, 'region')}) lokal angewandt; geteilte Links ohne Region nutzen den landesweiten Basisbetrag.`;
+      case 'be_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (BE / frais extraordinaires): Außerordentliche Kosten werden separat aufgeteilt (Art. 203bis CC).';
+      case 'be_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (BE, Art. 301 CC): 33 % der Differenz nach Kindesunterhalt, gedeckelt bei 1/3 des Nettoeinkommens.';
+      case 'it_case_by_case_info':
+        return 'Hinweis Italien: Es existiert keine gesetzliche Unterhaltstabelle — die Werte sind eine unverbindliche Art.-337-ter-CC-Proportionsskizze.';
+      case 'it_subsistence_warning':
+        return parent
+          ? `${parent}: Zahlbetrag auf ${str(p, 'pct')} % begrenzt, um den Orientierungs-Selbstbehalt (${str(p, 'floorMonthly')} €/Monat) zu wahren.`
+          : warning.message;
+      case 'it_bz_regional_allowance_local':
+        return `Südtiroler Landeskindergeld (${str(p, 'region')}, +70 €/Monat) lokal angewandt; geteilte Links ohne Region zeigen nur den nationalen Assegno Unico.`;
+      case 'it_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (IT / spese straordinarie): Außerordentliche Kosten werden separat neben dem laufenden Unterhalt aufgeteilt.';
+      case 'it_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (IT): 30 % der Differenz nach Kindesunterhalt (ohne individuelle Dauer-/Selbstständigkeitsfaktoren).';
       default:
         return warning.message;
     }
@@ -299,6 +323,30 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
       return 'Extraordinary expenses note (LU / frais extraordinaires): Extraordinary child costs are split separately from ongoing support.';
     case 'lu_spousal_sketch_info':
       return 'Spousal support sketch (LU): 33% of income difference after child support (individual needs not modeled).';
+    case 'be_renard_info':
+      return 'Belgium note: There is no binding statutory table — figures follow a non-binding Art. 203 CC / Methode Renard orientation.';
+    case 'be_subsistence_warning':
+      return parent
+        ? `${parent}: Outgoing support scaled to ${str(p, 'pct')}% to preserve the indicative subsistence floor (€${str(p, 'floorMonthly')}/mo).`
+        : warning.message;
+    case 'be_regional_allowance_local':
+      return `Ostbelgien (DG) family allowance (${str(p, 'region')}) applied locally; shared links without region use the national base rate.`;
+    case 'be_sonderbedarf_info':
+      return 'Extraordinary costs note (BE / frais extraordinaires): Extraordinary child costs are split separately (Art. 203bis CC).';
+    case 'be_spousal_sketch_info':
+      return 'Spousal support sketch (BE, Art. 301 CC): 33% of post-child income difference, capped at 1/3 of payer net income.';
+    case 'it_case_by_case_info':
+      return 'Italy note: There is no statutory child-support table — figures use a non-binding Art. 337-ter Codice Civile proportional sketch.';
+    case 'it_subsistence_warning':
+      return parent
+        ? `${parent}: Outgoing support scaled to ${str(p, 'pct')}% to preserve the indicative subsistence floor (€${str(p, 'floorMonthly')}/mo).`
+        : warning.message;
+    case 'it_bz_regional_allowance_local':
+      return `South Tyrol Landeskindergeld (${str(p, 'region')}, +€70/mo) applied locally; shared links without region show only national Assegno Unico.`;
+    case 'it_sonderbedarf_info':
+      return 'Extraordinary expenses note (IT / spese straordinarie): Extraordinary child costs are shared separately from ongoing support.';
+    case 'it_spousal_sketch_info':
+      return 'Spousal support sketch (IT): 30% of post-child income difference (individual factors not modeled).';
     default:
       return warning.message;
   }

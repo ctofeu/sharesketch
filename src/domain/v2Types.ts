@@ -366,7 +366,9 @@ export type SpousalSketchCode =
   | 'ch_two_stage'
   | 'li_33'
   | 'li_40'
-  | 'lu_33';
+  | 'lu_33'
+  | 'be_33'
+  | 'it_30';
 
 export interface V2SpousalClaimResult {
   id: string;

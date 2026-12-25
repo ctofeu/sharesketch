@@ -7,8 +7,10 @@ import {
   classifyAtRegelbedarfTier,
   resolveAtTable,
 } from './rulesets/tables/atTables';
+import { resolveBeKindergeldMonthly, resolveBeTable } from './rulesets/tables/beTables';
 import { resolveChFamilienzulageMonthly, resolveChTable } from './rulesets/tables/chTables';
 import { resolveDeTable } from './rulesets/tables/deTables';
+import { resolveItAssegnoUnicoMonthly, resolveItTable } from './rulesets/tables/itTables';
 import {
   classifyLiAgeTier,
   LI_BASE_PCT,
@@ -37,7 +39,10 @@ export type ChildBenefitCode =
   | 'de_kindergeld'
   | 'ch_familienzulage'
   | 'li_familienzulage'
-  | 'lu_allocation_familiale';
+  | 'lu_allocation_familiale'
+  | 'be_kindergeld'
+  | 'it_assegno_unico'
+  | 'it_bz_landeskindergeld';
 
 export interface ChildBenefitItem {
   code: ChildBenefitCode;
@@ -59,7 +64,7 @@ export interface ChildBenefitPoolChildRow {
 }
 
 export interface ChildBenefitsSummary {
-  country: 'AT' | 'DE' | 'CH' | 'LI' | 'LU';
+  country: 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT';
   currency: CurrencyCode;
   items: readonly ChildBenefitItem[];
   totalBenefitsAnnual: number;
@@ -83,16 +88,22 @@ function round2(value: number): number {
   return Object.is(r, -0) ? 0 : r;
 }
 
-function resolveCountry(payload: V2ScenarioPayload): 'AT' | 'DE' | 'CH' | 'LI' | 'LU' {
+function resolveCountry(
+  payload: V2ScenarioPayload,
+): 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' {
   if (payload.modelId === 'at_v1' || payload.modelId === 'at_stub') return 'AT';
   if (payload.modelId === 'de_v1') return 'DE';
   if (payload.modelId === 'ch_v1') return 'CH';
   if (payload.modelId === 'li_v1') return 'LI';
   if (payload.modelId === 'lu_v1') return 'LU';
+  if (payload.modelId === 'be_v1') return 'BE';
+  if (payload.modelId === 'it_v1') return 'IT';
   if (payload.child.c === 'DE') return 'DE';
   if (payload.child.c === 'CH') return 'CH';
   if (payload.child.c === 'LI') return 'LI';
   if (payload.child.c === 'LU') return 'LU';
+  if (payload.child.c === 'BE') return 'BE';
+  if (payload.child.c === 'IT') return 'IT';
   return 'AT';
 }
 
@@ -184,6 +195,8 @@ export function computeChildBenefitsSummary(
   const chTable = resolveChTable(payload.year).table;
   const liTable = resolveLiTable(payload.year).table;
   const luTable = resolveLuTable(payload.year).table;
+  const beTable = resolveBeTable(payload.year).table;
+  const itTable = resolveItTable(payload.year).table;
   const siblingBonusAt =
     atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
 
@@ -289,6 +302,43 @@ export function computeChildBenefitsSummary(
         amountMonthly: round2(luAnnual / 12),
         payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
       });
+    } else if (country === 'BE') {
+      const beAllowance = resolveBeKindergeldMonthly(beTable, i, context?.localRegion);
+      const beAnnual = round2(beAllowance.amountMonthly * 12);
+      childItems.push({
+        code: 'be_kindergeld',
+        childId: child.id,
+        originalTerm: beAllowance.regionalApplied
+          ? 'Kindergeld (Ostbelgien DG)'
+          : 'Kindergeld / Allocations familiales',
+        amountAnnual: beAnnual,
+        amountMonthly: round2(beAnnual / 12),
+        payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+      });
+    } else if (country === 'IT') {
+      const auMonthly = resolveItAssegnoUnicoMonthly(itTable, age);
+      if (auMonthly > 0) {
+        const auAnnual = round2(auMonthly * 12);
+        childItems.push({
+          code: 'it_assegno_unico',
+          childId: child.id,
+          originalTerm: 'Assegno Unico Universale (INPS)',
+          amountAnnual: auAnnual,
+          amountMonthly: round2(auAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+      if (context?.localRegion?.trim().toUpperCase() === 'IT-BZ' && age < 18) {
+        const bzAnnual = round2(itTable.southTyrolLandeskindergeldMonthly * 12);
+        childItems.push({
+          code: 'it_bz_landeskindergeld',
+          childId: child.id,
+          originalTerm: 'Südtiroler Landeskindergeld (IT-BZ)',
+          amountAnnual: bzAnnual,
+          amountMonthly: itTable.southTyrolLandeskindergeldMonthly,
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
     } else {
       const fzMonthly = resolveChFamilienzulageMonthly(
         chTable,

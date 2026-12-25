@@ -513,7 +513,11 @@ export function carryOverNationalToGeneric(
             ? 'LI'
             : payload.modelId === 'lu_v1'
               ? 'LU'
-              : payload.child.c;
+              : payload.modelId === 'be_v1'
+                ? 'BE'
+                : payload.modelId === 'it_v1'
+                  ? 'IT'
+                  : payload.child.c;
 
   const nextChild: V2ScenarioPayload['child'] = {
     ...payload.child,

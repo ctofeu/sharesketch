@@ -1514,7 +1514,11 @@ export function ScenarioForm({
                                 ? ui.spousalSketchLi40
                                 : activeSpousalResult?.sketchCode === 'lu_33'
                                   ? ui.spousalSketchLu33
-                                  : ui.spousalSketchChTwoStage}
+                                  : activeSpousalResult?.sketchCode === 'be_33'
+                                    ? ui.spousalSketchBe33
+                                    : activeSpousalResult?.sketchCode === 'it_30'
+                                      ? ui.spousalSketchIt30
+                                      : ui.spousalSketchChTwoStage}
                   </strong>
                   <p className="hint-text" style={{ margin: '4px 0 0' }}>
                     {formatParentName(spouseFirst, locale)}:{' '}
@@ -1644,7 +1648,11 @@ export function ScenarioForm({
                         ? ui.regionHintLi
                         : period1[0] === 'LU'
                           ? ui.regionHintLu
-                          : ui.regionHintGeneric}
+                          : period1[0] === 'BE'
+                            ? ui.regionHintBe
+                            : period1[0] === 'IT'
+                              ? ui.regionHintIt
+                              : ui.regionHintGeneric}
               </span>
             </div>
           </div>

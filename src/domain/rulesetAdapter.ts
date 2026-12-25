@@ -1,8 +1,10 @@
 import { isValidRegionCode } from './countryPeriods';
 import { calculateGenericV1 } from './engine';
 import { atV1Adapter } from './rulesets/atRuleset';
+import { beV1Adapter } from './rulesets/beRuleset';
 import { chV1Adapter } from './rulesets/chRuleset';
 import { deV1Adapter } from './rulesets/deRuleset';
+import { itV1Adapter } from './rulesets/itRuleset';
 import { liV1Adapter } from './rulesets/liRuleset';
 import { luV1Adapter } from './rulesets/luRuleset';
 import type { CalculationResult, IsoCountry, V1ScenarioPayload } from './types';
@@ -16,7 +18,9 @@ export type RulesetModelId =
   | 'de_v1'
   | 'ch_v1'
   | 'li_v1'
-  | 'lu_v1';
+  | 'lu_v1'
+  | 'be_v1'
+  | 'it_v1';
 
 export interface RulesetWarning {
   code: string;
@@ -295,6 +299,38 @@ export const RULESET_ADAPTERS: Readonly<Record<RulesetModelId, RulesetAdapter>> 
         ctx,
       ),
   },
+  be_v1: {
+    modelId: 'be_v1',
+    supportedCountries: ['BE'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      beV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'be_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
+  it_v1: {
+    modelId: 'it_v1',
+    supportedCountries: ['IT'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      itV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'it_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
 };
 
 export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapter>> = {
@@ -305,6 +341,8 @@ export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapt
   ch_v1: chV1Adapter,
   li_v1: liV1Adapter,
   lu_v1: luV1Adapter,
+  be_v1: beV1Adapter,
+  it_v1: itV1Adapter,
 };
 
 export function getRulesetAdapter(modelId: string): RulesetAdapter | undefined {
