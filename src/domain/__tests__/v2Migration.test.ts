@@ -265,4 +265,66 @@ describe('V2 migration, validation & share codec', () => {
     };
     expect(validateV2ScenarioPayload(tooManyParents).ok).toBe(false);
   });
+
+  it('validates birth dates and spousal.parentIds canonicalization', () => {
+    const valid: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: {
+        id: 'child_1',
+        birth: '2016-07-15',
+        careShareA: 0.5,
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 30000, pct: 15 }],
+      spousal: {
+        enabled: true,
+        mode: 'manual',
+        parentIds: ['parent_c', 'parent_a'], // should canonicalize to ['parent_a', 'parent_c']
+        manualAnnual: 2400,
+        manualPayer: 'parent_c',
+      },
+    };
+
+    const validated = validateV2ScenarioPayload(valid);
+    expect(validated.ok).toBe(true);
+    if (!validated.ok) return;
+    expect(validated.payload.child.birth).toBe('2016-07-15');
+    expect(validated.payload.spousal?.parentIds).toEqual(['parent_a', 'parent_c']);
+
+    // Default pair ['parent_a', 'parent_b'] is omitted on wire
+    const defaultPair = validateV2ScenarioPayload({
+      ...createDefaultV2Scenario(),
+      spousal: {
+        enabled: true,
+        mode: 'income_diff_pct',
+        parentIds: ['parent_b', 'parent_a'],
+        diffPct: 20,
+      },
+    });
+    expect(defaultPair.ok).toBe(true);
+    if (defaultPair.ok) {
+      expect(defaultPair.payload.spousal?.parentIds).toBeUndefined();
+    }
+
+    // Invalid birth date
+    expect(
+      validateV2ScenarioPayload({
+        ...createDefaultV2Scenario(),
+        child: { id: 'child_1', birth: '2021-02-29', careShareA: 0.5 },
+      }).ok,
+    ).toBe(false);
+
+    // Invalid spousal payer outside pair
+    expect(
+      validateV2ScenarioPayload({
+        ...valid,
+        spousal: {
+          enabled: true,
+          mode: 'manual',
+          parentIds: ['parent_a', 'parent_c'],
+          manualAnnual: 1200,
+          manualPayer: 'parent_b',
+        },
+      }).ok,
+    ).toBe(false);
+  });
 });

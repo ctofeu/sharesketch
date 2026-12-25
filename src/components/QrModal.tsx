@@ -15,6 +15,7 @@ interface QrModalProps {
 function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null {
   if (
     payload.modelId !== 'generic_v1' ||
+    payload.child.birth !== undefined ||
     payload.child.payoutMode === 'direct_to_child' ||
     payload.child.parentShares !== undefined ||
     (payload.children?.length ?? 0) > 0 ||

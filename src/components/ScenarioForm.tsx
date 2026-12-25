@@ -1,4 +1,10 @@
 import { useEffect, useState } from 'react';
+import {
+  daysInMonth,
+  deriveAgeInfoForYear,
+  formatBirthDate,
+  parseBirthDate,
+} from '../domain/birthDate';
 import { AGE_BRACKETS, type AgeBracket, type CountryPeriod } from '../domain/types';
 import {
   addParentToChildShares,
@@ -16,7 +22,12 @@ import {
   type V2ScenarioPayload,
 } from '../domain/v2Types';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
-import { formatChildName, formatFlowArrow, formatParentName } from '../i18n/entityLabels';
+import {
+  compareNaturalId,
+  formatChildName,
+  formatFlowArrow,
+  formatParentName,
+} from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { CareShareControl } from './CareShareControl';
@@ -31,6 +42,7 @@ interface ScenarioFormProps {
   ui: UiCatalog;
   onYearChange: (year: number) => void;
   onAgeBracketChange: (childIndex: number, ageBracket: AgeBracket | undefined) => void;
+  onChildBirthChange: (childIndex: number, birth: string | undefined) => void;
   onParentNetChange: (parentId: string, value: number) => void;
   onChildPctChange: (childIndex: number, parentId: string, value: number) => void;
   onCareShareAChange: (childIndex: number, careShareA: number) => void;
@@ -76,6 +88,7 @@ export function ScenarioForm({
   ui,
   onYearChange,
   onAgeBracketChange,
+  onChildBirthChange,
   onParentNetChange,
   onChildPctChange,
   onCareShareAChange,
@@ -91,7 +104,11 @@ export function ScenarioForm({
 }: ScenarioFormProps) {
   const [yearDraft, setYearDraft] = useState<string>(() => String(payload.year));
   const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
+  const [activeTabKind, setActiveTabKind] = useState<'child' | 'spousal'>('child');
   const [expandedInactiveParents, setExpandedInactiveParents] = useState<Record<string, boolean>>({});
+  const [ageModeByChild, setAgeModeByChild] = useState<Record<string, 'bracket' | 'birth'>>({});
+  const [birthYearDraft, setBirthYearDraft] = useState<string>('');
+  const [pendingSingleSpouse, setPendingSingleSpouse] = useState<string | null>(null);
 
   const allParents = getAllV2Parents(payload);
   const allChildren = getAllV2Children(payload);
@@ -100,6 +117,27 @@ export function ScenarioForm({
   const activeChildResult = result.childSupport.perChild[safeChildIndex];
   const hasMultipleChildren = allChildren.length > 1;
   const hasExtraParents = allParents.length > 2;
+
+  const spousalEnabled = Boolean(payload.spousal?.enabled);
+  const spousalMode = payload.spousal?.mode ?? 'income_diff_pct';
+  const spousalManualAnnual = payload.spousal?.manualAnnual ?? 0;
+  const spousalDiffPct = payload.spousal?.diffPct ?? 20;
+  const activeSpouseIds = result.spousalSupport.spouseIds;
+  const [spouseFirst, spouseSecond] = activeSpouseIds;
+  const spousalManualPayer =
+    payload.spousal?.manualPayer === spouseSecond ? spouseSecond : spouseFirst;
+  const spouseIdsKey = activeSpouseIds.join('|');
+
+  const parsedBirth = activeChild.birth ? parseBirthDate(activeChild.birth) : null;
+  const activeAgeMode: 'bracket' | 'birth' =
+    ageModeByChild[activeChild.id] ?? (activeChild.birth ? 'birth' : 'bracket');
+  const birthAgeInfo = activeChild.birth
+    ? deriveAgeInfoForYear(activeChild.birth, payload.year)
+    : null;
+  const maxBirthDay =
+    parsedBirth && parsedBirth.month !== undefined
+      ? daysInMonth(parsedBirth.year, parsedBirth.month)
+      : 0;
 
   useEffect(() => {
     setYearDraft(String(payload.year));
@@ -113,7 +151,24 @@ export function ScenarioForm({
 
   useEffect(() => {
     setExpandedInactiveParents({});
-  }, [safeChildIndex]);
+  }, [safeChildIndex, activeTabKind]);
+
+  useEffect(() => {
+    if (!spousalEnabled && activeTabKind === 'spousal') {
+      setActiveTabKind('child');
+    }
+  }, [spousalEnabled, activeTabKind]);
+
+  useEffect(() => {
+    setBirthYearDraft(parsedBirth ? String(parsedBirth.year) : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChild.id, parsedBirth?.year]);
+
+  useEffect(() => {
+    if (activeTabKind !== 'spousal' || !hasExtraParents) {
+      setPendingSingleSpouse(null);
+    }
+  }, [activeTabKind, hasExtraParents, spouseIdsKey]);
 
   const ageOptions: readonly (AgeBracket | undefined)[] = [undefined, ...AGE_BRACKETS];
 
@@ -178,11 +233,71 @@ export function ScenarioForm({
     onChildPctChange(safeChildIndex, 'parent_b', next);
   });
 
-  const spousalEnabled = Boolean(payload.spousal?.enabled);
-  const spousalMode = payload.spousal?.mode ?? 'income_diff_pct';
-  const spousalManualAnnual = payload.spousal?.manualAnnual ?? 0;
-  const spousalManualPayer: 'parent_a' | 'parent_b' = payload.spousal?.manualPayer ?? 'parent_a';
-  const spousalDiffPct = payload.spousal?.diffPct ?? 20;
+  const birthYearWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
+    const baseYear = parsedBirth?.year ?? payload.year - 10;
+    const nextYear = applyWheelStep(baseYear, deltaSteps, {
+      step: 1,
+      min: 1900,
+      max: 2200,
+      decimals: 0,
+    });
+    const formatted = formatBirthDate({
+      year: nextYear,
+      month: parsedBirth?.month,
+      day: parsedBirth?.day,
+    });
+    setBirthYearDraft(String(nextYear));
+    if (formatted) onChildBirthChange(safeChildIndex, formatted);
+  }, activeTabKind === 'child' && activeAgeMode === 'birth');
+
+  const birthMonthWheelRef = useWheelStep<HTMLSelectElement>((deltaSteps) => {
+    if (!parsedBirth) return;
+    const cur = parsedBirth.month ?? 0;
+    const next = applyWheelStep(cur, deltaSteps, { step: 1, min: 0, max: 12, decimals: 0 });
+    const formatted = formatBirthDate({
+      year: parsedBirth.year,
+      month: next === 0 ? null : next,
+      day: next === 0 ? null : parsedBirth.day,
+    });
+    if (formatted) onChildBirthChange(safeChildIndex, formatted);
+  }, activeTabKind === 'child' && activeAgeMode === 'birth' && parsedBirth !== null);
+
+  const birthDayWheelRef = useWheelStep<HTMLSelectElement>((deltaSteps) => {
+    if (!parsedBirth || parsedBirth.month === undefined) return;
+    const cur = parsedBirth.day ?? 0;
+    const next = applyWheelStep(cur, deltaSteps, { step: 1, min: 0, max: maxBirthDay, decimals: 0 });
+    const formatted = formatBirthDate({
+      year: parsedBirth.year,
+      month: parsedBirth.month,
+      day: next === 0 ? null : next,
+    });
+    if (formatted) onChildBirthChange(safeChildIndex, formatted);
+  }, activeTabKind === 'child' && activeAgeMode === 'birth' && maxBirthDay > 0);
+
+  const buildSpousalPatch = (
+    override: Partial<SpousalSupportInput>,
+    nextPair?: readonly [string, string],
+  ): SpousalSupportInput => {
+    const rawPair = nextPair ?? activeSpouseIds;
+    const sorted = [...rawPair].sort(compareNaturalId);
+    const pair: [string, string] = [sorted[0], sorted[1]];
+    const isStandard = pair[0] === 'parent_a' && pair[1] === 'parent_b';
+    const nextMode = override.mode ?? spousalMode;
+    const base: SpousalSupportInput = {
+      enabled: true,
+      mode: nextMode,
+      ...(!isStandard ? { parentIds: pair } : {}),
+    };
+    if (nextMode === 'manual') {
+      const candidatePayer = override.manualPayer ?? spousalManualPayer;
+      base.manualAnnual = override.manualAnnual ?? spousalManualAnnual;
+      base.manualPayer =
+        candidatePayer === pair[0] || candidatePayer === pair[1] ? candidatePayer : pair[0];
+    } else {
+      base.diffPct = override.diffPct ?? spousalDiffPct;
+    }
+    return base;
+  };
 
   const spousalManualWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
     const next = applyWheelStep(spousalManualAnnual, deltaSteps, {
@@ -190,13 +305,8 @@ export function ScenarioForm({
       min: 0,
       decimals: 0,
     });
-    onSpousalChange({
-      enabled: true,
-      mode: 'manual',
-      manualAnnual: next,
-      manualPayer: spousalManualPayer,
-    });
-  }, spousalEnabled && spousalMode === 'manual');
+    onSpousalChange(buildSpousalPatch({ mode: 'manual', manualAnnual: next }));
+  }, activeTabKind === 'spousal' && spousalEnabled && spousalMode === 'manual');
 
   const spousalDiffWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
     const next = applyWheelStep(spousalDiffPct, deltaSteps, {
@@ -205,12 +315,8 @@ export function ScenarioForm({
       max: 100,
       decimals: 1,
     });
-    onSpousalChange({
-      enabled: true,
-      mode: 'income_diff_pct',
-      diffPct: next,
-    });
-  }, spousalEnabled && spousalMode === 'income_diff_pct');
+    onSpousalChange(buildSpousalPatch({ mode: 'income_diff_pct', diffPct: next }));
+  }, activeTabKind === 'spousal' && spousalEnabled && spousalMode === 'income_diff_pct');
 
   const isDirectToChild = activeChild.payoutMode === 'direct_to_child';
   const isStandardAB =
@@ -279,6 +385,32 @@ export function ScenarioForm({
     }));
   };
 
+  const displayedSpouseIds: readonly string[] = pendingSingleSpouse
+    ? [pendingSingleSpouse]
+    : activeSpouseIds;
+
+  const handleToggleSpouseParticipation = (parentId: string, included: boolean) => {
+    if (!hasExtraParents) return;
+    if (included) {
+      if (displayedSpouseIds.includes(parentId)) return;
+      if (pendingSingleSpouse) {
+        const pair = [pendingSingleSpouse, parentId].sort(compareNaturalId) as [string, string];
+        setPendingSingleSpouse(null);
+        onSpousalChange(buildSpousalPatch({}, pair));
+      } else {
+        const pair = [activeSpouseIds[0], parentId].sort(compareNaturalId) as [string, string];
+        onSpousalChange(buildSpousalPatch({}, pair));
+      }
+    } else {
+      if (displayedSpouseIds.length <= 1) return;
+      const remaining = displayedSpouseIds.find((id) => id !== parentId);
+      if (remaining) {
+        setPendingSingleSpouse(remaining);
+        setExpandedInactiveParents((prev) => ({ ...prev, [parentId]: false }));
+      }
+    }
+  };
+
   const parentAIncluded = activeChild.parentIds.includes('parent_a');
   const parentBIncluded = activeChild.parentIds.includes('parent_b');
   const isParentACollapsed = hasExtraParents && !parentAIncluded && !expandedInactiveParents.parent_a;
@@ -288,14 +420,45 @@ export function ScenarioForm({
       ? `${name}: ${collapsed ? 'einblenden' : 'einklappen'}`
       : `${name}: ${collapsed ? 'expand' : 'collapse'}`;
   const activeChildLabel = formatChildName(activeChild.id, locale);
-  const flowAToBLabel = formatFlowArrow('parent_a', 'parent_b', locale);
-  const flowBToALabel = formatFlowArrow('parent_b', 'parent_a', locale);
+  const spouseFlowAToBLabel = formatFlowArrow(spouseFirst, spouseSecond, locale);
+  const spouseFlowBToALabel = formatFlowArrow(spouseSecond, spouseFirst, locale);
 
   return (
     <section className="panel" aria-labelledby="inputs-heading">
       <div className="panel-heading" style={{ flexWrap: 'wrap' }}>
-        <h2 id="inputs-heading" style={{ margin: 0, fontSize: '1rem' }}>
-          {ui.sectionInputs}
+        <h2 id="inputs-heading" className="panel-heading-inline">
+          <span>{ui.sectionInputsBase} (</span>
+          <input
+            ref={yearWheelRef}
+            id="scenario-year"
+            className="heading-year-input"
+            type="number"
+            min={1900}
+            max={2200}
+            step={1}
+            aria-label={ui.yearLabel}
+            value={yearDraft}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setYearDraft(raw);
+              if (raw.trim() === '') return;
+              const num = Number(raw);
+              if (Number.isInteger(num) && num >= 1900 && num <= 2200) {
+                onYearChange(num);
+              }
+            }}
+            onBlur={() => {
+              const num = Number(yearDraft);
+              if (yearDraft.trim() === '' || !Number.isFinite(num)) {
+                setYearDraft(String(payload.year));
+                return;
+              }
+              const clamped = Math.round(clamp(num, 1900, 2200));
+              onYearChange(clamped);
+              setYearDraft(String(clamped));
+            }}
+          />
+          <span>)</span>
         </h2>
         <div className="header-actions" style={{ gap: 6 }}>
           {allParents.length < MAX_PARENTS && (
@@ -306,51 +469,22 @@ export function ScenarioForm({
         </div>
       </div>
 
-      <div className="field">
-        <label htmlFor="scenario-year">{ui.yearLabel}</label>
-        <input
-          ref={yearWheelRef}
-          id="scenario-year"
-          type="number"
-          min={1900}
-          max={2200}
-          step={1}
-          value={yearDraft}
-          onChange={(e) => {
-            const raw = e.target.value;
-            setYearDraft(raw);
-            if (raw.trim() === '') return;
-            const num = Number(raw);
-            if (Number.isInteger(num) && num >= 1900 && num <= 2200) {
-              onYearChange(num);
-            }
-          }}
-          onBlur={() => {
-            const num = Number(yearDraft);
-            if (yearDraft.trim() === '' || !Number.isFinite(num)) {
-              setYearDraft(String(payload.year));
-              return;
-            }
-            const clamped = Math.round(clamp(num, 1900, 2200));
-            onYearChange(clamped);
-            setYearDraft(String(clamped));
-          }}
-        />
-      </div>
-
       <div className="child-tabs-section">
         <div className="tab-strip" role="tablist" aria-label={ui.childCountBadge}>
           {allChildren.map((child, idx) => (
             <div
               key={child.id}
-              className={`tab-item ${idx === safeChildIndex ? 'active' : ''}`}
+              className={`tab-item ${activeTabKind === 'child' && idx === safeChildIndex ? 'active' : ''}`}
             >
               <button
                 type="button"
                 role="tab"
-                aria-selected={idx === safeChildIndex}
+                aria-selected={activeTabKind === 'child' && idx === safeChildIndex}
                 className="tab-btn"
-                onClick={() => setActiveChildIndex(idx)}
+                onClick={() => {
+                  setActiveTabKind('child');
+                  setActiveChildIndex(idx);
+                }}
               >
                 {formatChildName(child.id, locale)}
                 {child.ageBracket ? ` (${child.ageBracket})` : ''}
@@ -376,6 +510,33 @@ export function ScenarioForm({
               )}
             </div>
           ))}
+          {spousalEnabled && (
+            <div
+              className={`tab-item tab-spousal ${activeTabKind === 'spousal' ? 'active' : ''}`}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTabKind === 'spousal'}
+                className="tab-btn"
+                onClick={() => setActiveTabKind('spousal')}
+              >
+                {ui.spousalTabLabel}
+              </button>
+              <button
+                type="button"
+                className="tab-close"
+                aria-label={ui.btnRemoveSpousalTab}
+                title={ui.btnRemoveSpousalTab}
+                onClick={() => {
+                  onSpousalChange(undefined);
+                  setActiveTabKind('child');
+                }}
+              >
+                ×
+              </button>
+            </div>
+          )}
           {allChildren.length < MAX_CHILDREN && (
             <button
               type="button"
@@ -383,37 +544,217 @@ export function ScenarioForm({
               onClick={() => {
                 onAddChild();
                 setActiveChildIndex(allChildren.length);
+                setActiveTabKind('child');
               }}
             >
               {ui.btnAddChild}
             </button>
           )}
+          {!spousalEnabled && (
+            <button
+              type="button"
+              className="tab-add-btn tab-add-spousal"
+              onClick={() => {
+                onSpousalChange({
+                  enabled: true,
+                  mode: 'income_diff_pct',
+                  diffPct: 20,
+                });
+                setActiveTabKind('spousal');
+              }}
+            >
+              {ui.btnAddSpousalTab}
+            </button>
+          )}
         </div>
 
         <div className="child-tab-panel" role="tabpanel">
-          <div className="field">
-            <label htmlFor="child-age-bracket">
-              {hasMultipleChildren ? `${ui.ageBracketLabel} (${activeChildLabel})` : ui.ageBracketLabel}
-            </label>
-            <select
-              ref={ageWheelRef}
-              id="child-age-bracket"
-              value={activeChild.ageBracket ?? ''}
-              onChange={(e) => {
-                const val = e.target.value;
-                onAgeBracketChange(safeChildIndex, val ? (val as AgeBracket) : undefined);
-              }}
-            >
-              <option value="">{ui.ageBracketNone}</option>
-              {AGE_BRACKETS.map((bracket) => (
-                <option key={bracket} value={bracket}>
-                  {bracket}
-                </option>
-              ))}
-            </select>
-          </div>
+          {activeTabKind === 'child' ? (
+            <>
+              <div className="field">
+                <div className="age-field-header">
+                  <label htmlFor={activeAgeMode === 'bracket' ? 'child-age-bracket' : 'child-birth-year'}>
+                    {hasMultipleChildren
+                      ? `${activeAgeMode === 'bracket' ? ui.ageBracketLabel : ui.ageModeBirth} (${activeChildLabel})`
+                      : activeAgeMode === 'bracket'
+                        ? ui.ageBracketLabel
+                        : ui.ageModeBirth}
+                  </label>
+                  <div className="segmented-toggle" role="group" aria-label={ui.ageBracketLabel}>
+                    <button
+                      type="button"
+                      className={activeAgeMode === 'bracket' ? 'active' : ''}
+                      aria-pressed={activeAgeMode === 'bracket'}
+                      onClick={() => {
+                        setAgeModeByChild((prev) => ({ ...prev, [activeChild.id]: 'bracket' }));
+                        if (activeChild.birth !== undefined) {
+                          onChildBirthChange(safeChildIndex, undefined);
+                        }
+                      }}
+                    >
+                      {ui.ageModeBracket}
+                    </button>
+                    <button
+                      type="button"
+                      className={activeAgeMode === 'birth' ? 'active' : ''}
+                      aria-pressed={activeAgeMode === 'birth'}
+                      onClick={() => {
+                        setAgeModeByChild((prev) => ({ ...prev, [activeChild.id]: 'birth' }));
+                      }}
+                    >
+                      {ui.ageModeBirth}
+                    </button>
+                  </div>
+                </div>
 
-          <div className="parent-grid">
+                {activeAgeMode === 'bracket' ? (
+                  <select
+                    ref={ageWheelRef}
+                    id="child-age-bracket"
+                    value={activeChild.ageBracket ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      onAgeBracketChange(safeChildIndex, val ? (val as AgeBracket) : undefined);
+                    }}
+                  >
+                    <option value="">{ui.ageBracketNone}</option>
+                    {AGE_BRACKETS.map((bracket) => (
+                      <option key={bracket} value={bracket}>
+                        {bracket}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <div className="birth-date-grid">
+                      <div className="field">
+                        <label htmlFor="child-birth-year">{ui.birthYearLabel}</label>
+                        <input
+                          ref={birthYearWheelRef}
+                          id="child-birth-year"
+                          type="number"
+                          min={1900}
+                          max={2200}
+                          step={1}
+                          placeholder={String(payload.year - 10)}
+                          value={birthYearDraft}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setBirthYearDraft(raw);
+                            if (raw.trim() === '') {
+                              onChildBirthChange(safeChildIndex, undefined);
+                              return;
+                            }
+                            const num = Number(raw);
+                            if (Number.isInteger(num) && num >= 1900 && num <= 2200) {
+                              const formatted = formatBirthDate({
+                                year: num,
+                                month: parsedBirth?.month,
+                                day: parsedBirth?.day,
+                              });
+                              if (formatted) onChildBirthChange(safeChildIndex, formatted);
+                            }
+                          }}
+                          onBlur={() => {
+                            if (birthYearDraft.trim() === '') {
+                              onChildBirthChange(safeChildIndex, undefined);
+                              return;
+                            }
+                            const num = Number(birthYearDraft);
+                            if (!Number.isFinite(num)) {
+                              setBirthYearDraft(parsedBirth ? String(parsedBirth.year) : '');
+                              return;
+                            }
+                            const clamped = Math.round(clamp(num, 1900, 2200));
+                            setBirthYearDraft(String(clamped));
+                            const formatted = formatBirthDate({
+                              year: clamped,
+                              month: parsedBirth?.month,
+                              day: parsedBirth?.day,
+                            });
+                            if (formatted) onChildBirthChange(safeChildIndex, formatted);
+                          }}
+                        />
+                      </div>
+
+                      <div className="field">
+                        <label htmlFor="child-birth-month">{ui.birthMonthLabel}</label>
+                        <select
+                          ref={birthMonthWheelRef}
+                          id="child-birth-month"
+                          disabled={!parsedBirth}
+                          value={parsedBirth?.month ?? ''}
+                          onChange={(e) => {
+                            if (!parsedBirth) return;
+                            const val = e.target.value;
+                            const month = val ? Number(val) : null;
+                            const formatted = formatBirthDate({
+                              year: parsedBirth.year,
+                              month,
+                              day: month ? parsedBirth.day : null,
+                            });
+                            if (formatted) onChildBirthChange(safeChildIndex, formatted);
+                          }}
+                        >
+                          <option value="">{ui.birthOptionalNone}</option>
+                          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                            <option key={m} value={m}>
+                              {String(m).padStart(2, '0')}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="field">
+                        <label htmlFor="child-birth-day">{ui.birthDayLabel}</label>
+                        <select
+                          ref={birthDayWheelRef}
+                          id="child-birth-day"
+                          disabled={!parsedBirth || parsedBirth.month === undefined}
+                          value={parsedBirth?.day ?? ''}
+                          onChange={(e) => {
+                            if (!parsedBirth || parsedBirth.month === undefined) return;
+                            const val = e.target.value;
+                            const formatted = formatBirthDate({
+                              year: parsedBirth.year,
+                              month: parsedBirth.month,
+                              day: val ? Number(val) : null,
+                            });
+                            if (formatted) onChildBirthChange(safeChildIndex, formatted);
+                          }}
+                        >
+                          <option value="">{ui.birthOptionalNone}</option>
+                          {Array.from({ length: maxBirthDay }, (_, i) => i + 1).map((d) => (
+                            <option key={d} value={d}>
+                              {String(d).padStart(2, '0')}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {birthAgeInfo && (
+                      <div className="birth-derived-row">
+                        <span className="badge badge-model">
+                          {birthAgeInfo.crossesBracketMidYear
+                            ? `${birthAgeInfo.ageAtYearStart}→${birthAgeInfo.ageAtYearEnd} ${ui.birthDerivedAgeUnit} (${birthAgeInfo.bracketAtYearStart} → ${birthAgeInfo.bracketAtYearEnd})`
+                            : `${birthAgeInfo.ageAtYearEnd} ${ui.birthDerivedAgeUnit} (${birthAgeInfo.bracketAtYearEnd})`}
+                        </span>
+                        {birthAgeInfo.crossesBracketMidYear && birthAgeInfo.switchMonth !== undefined && (
+                          <span className="badge badge-local">
+                            {ui.birthMidYearSwitch}: {String(birthAgeInfo.switchMonth).padStart(2, '0')}/{payload.year}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {parsedBirth?.month !== undefined && (
+                      <p className="hint-text">{ui.birthPrivacyHint}</p>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="parent-grid">
         <div
           className={`parent-card parent-a ${hasExtraParents && !parentAIncluded ? 'inactive-parent' : ''} ${isParentACollapsed ? 'collapsed-parent' : ''}`}
         >
@@ -756,65 +1097,121 @@ export function ScenarioForm({
           ui={ui}
         />
       )}
-        </div>
-      </div>
-
-      <details className="country-details spousal-details">
-        <summary>
-          <span>{ui.spousalSectionTitle}</span>
-          {spousalEnabled && (
-            <span className="badge badge-model" style={{ marginLeft: 8 }}>
-              {ui.spousalActiveBadge}
-            </span>
-          )}
-        </summary>
-        <div className="country-details-body">
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={spousalEnabled}
-              onChange={(e) => {
-                if (e.target.checked) {
-                  onSpousalChange({
-                    enabled: true,
-                    mode: 'income_diff_pct',
-                    diffPct: 20,
-                  });
-                } else {
-                  onSpousalChange(undefined);
-                }
-              }}
-            />
-            {ui.spousalEnableToggle}
-          </label>
-
-          {spousalEnabled && (
+            </>
+          ) : (
             <>
+              <div className="parent-grid">
+                {allParents.map((p) => {
+                  const isIncluded = displayedSpouseIds.includes(p.id);
+                  const isCollapsed = hasExtraParents && !isIncluded && !expandedInactiveParents[p.id];
+                  const pLabel = formatParentName(p.id, locale);
+                  const pTotals = result.parentTotals[p.id];
+                  const cardTone =
+                    p.id === 'parent_a'
+                      ? 'parent-a'
+                      : p.id === 'parent_b'
+                        ? 'parent-b'
+                        : 'parent-extra';
+                  return (
+                    <div
+                      key={p.id}
+                      className={`parent-card ${cardTone} ${hasExtraParents && !isIncluded ? 'inactive-parent' : ''} ${isCollapsed ? 'collapsed-parent' : ''}`}
+                    >
+                      <div className="parent-card-title-row">
+                        <label className="parent-card-heading-label">
+                          {hasExtraParents && (
+                            <input
+                              type="checkbox"
+                              checked={isIncluded}
+                              disabled={isIncluded && displayedSpouseIds.length <= 1}
+                              aria-label={`${ui.spousalTabLabel}: ${pLabel}`}
+                              onChange={(e) =>
+                                handleToggleSpouseParticipation(p.id, e.target.checked)
+                              }
+                            />
+                          )}
+                          <h3 className="parent-card-title">{pLabel}</h3>
+                        </label>
+                        {hasExtraParents && (
+                          <div className="parent-card-actions">
+                            {!isIncluded && (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                aria-expanded={!isCollapsed}
+                                aria-label={collapseToggleLabel(isCollapsed, pLabel)}
+                                title={collapseToggleLabel(isCollapsed, pLabel)}
+                                onClick={() => toggleInactiveParentExpanded(p.id)}
+                              >
+                                {isCollapsed ? '▸' : '▾'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              aria-label={`${ui.btnRemoveParent} ${pLabel}`}
+                              title={ui.btnRemoveParent}
+                              onClick={() => onRemoveParent(p.id)}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {isCollapsed ? (
+                        <div className="parent-collapsed-meta">
+                          <span>{formatCurrency(p.netAnnual, locale)}</span>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="field">
+                            <label htmlFor={`spousal-${p.id}-net`}>{ui.netAnnualLabel}</label>
+                            <input
+                              id={`spousal-${p.id}-net`}
+                              type="number"
+                              min={0}
+                              step={100}
+                              value={p.netAnnual}
+                              onChange={(e) =>
+                                onParentNetChange(p.id, Math.max(0, Number(e.target.value) || 0))
+                              }
+                            />
+                          </div>
+                          <div className="parent-card-preview">
+                            <span>{ui.spousalChildDeductionLabel}</span>
+                            <strong>
+                              {formatCurrency(pTotals?.totalChildContribution ?? 0, locale)}
+                            </strong>
+                          </div>
+                          <div className="parent-card-preview">
+                            <span>{ui.spousalPostChildBaseLabel}</span>
+                            <strong>{formatCurrency(pTotals?.postChildBase ?? 0, locale)}</strong>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {pendingSingleSpouse && (
+                <div className="direct-child-notice" role="note">
+                  {ui.spousalSelectSecondHint}
+                </div>
+              )}
+
               <div className="spousal-mode-row" role="group" aria-label={ui.spousalModeLabel}>
                 <button
                   type="button"
                   className={`btn btn-sm ${spousalMode === 'income_diff_pct' ? 'btn-primary' : ''}`}
-                  onClick={() =>
-                    onSpousalChange({
-                      enabled: true,
-                      mode: 'income_diff_pct',
-                      diffPct: spousalDiffPct,
-                    })
-                  }
+                  onClick={() => onSpousalChange(buildSpousalPatch({ mode: 'income_diff_pct' }))}
                 >
                   {ui.spousalModeDiffPct}
                 </button>
                 <button
                   type="button"
                   className={`btn btn-sm ${spousalMode === 'manual' ? 'btn-primary' : ''}`}
-                  onClick={() =>
-                    onSpousalChange({
-                      enabled: true,
-                      mode: 'manual',
-                      manualAnnual: spousalManualAnnual,
-                      manualPayer: spousalManualPayer,
-                    })
-                  }
+                  onClick={() => onSpousalChange(buildSpousalPatch({ mode: 'manual' }))}
                 >
                   {ui.spousalModeManual}
                 </button>
@@ -832,12 +1229,12 @@ export function ScenarioForm({
                       step={100}
                       value={spousalManualAnnual}
                       onChange={(e) =>
-                        onSpousalChange({
-                          enabled: true,
-                          mode: 'manual',
-                          manualAnnual: Math.max(0, Number(e.target.value) || 0),
-                          manualPayer: spousalManualPayer,
-                        })
+                        onSpousalChange(
+                          buildSpousalPatch({
+                            mode: 'manual',
+                            manualAnnual: Math.max(0, Number(e.target.value) || 0),
+                          }),
+                        )
                       }
                     />
                   </div>
@@ -847,16 +1244,16 @@ export function ScenarioForm({
                       id="spousal-manual-payer"
                       value={spousalManualPayer}
                       onChange={(e) =>
-                        onSpousalChange({
-                          enabled: true,
-                          mode: 'manual',
-                          manualAnnual: spousalManualAnnual,
-                          manualPayer: e.target.value as 'parent_a' | 'parent_b',
-                        })
+                        onSpousalChange(
+                          buildSpousalPatch({
+                            mode: 'manual',
+                            manualPayer: e.target.value,
+                          }),
+                        )
                       }
                     >
-                      <option value="parent_a">{flowAToBLabel}</option>
-                      <option value="parent_b">{flowBToALabel}</option>
+                      <option value={spouseFirst}>{spouseFlowAToBLabel}</option>
+                      <option value={spouseSecond}>{spouseFlowBToALabel}</option>
                     </select>
                   </div>
                 </div>
@@ -872,16 +1269,19 @@ export function ScenarioForm({
                     step={0.5}
                     value={spousalDiffPct}
                     onChange={(e) =>
-                      onSpousalChange({
-                        enabled: true,
-                        mode: 'income_diff_pct',
-                        diffPct: clamp(Number(e.target.value) || 0, 0, 100),
-                      })
+                      onSpousalChange(
+                        buildSpousalPatch({
+                          mode: 'income_diff_pct',
+                          diffPct: clamp(Number(e.target.value) || 0, 0, 100),
+                        }),
+                      )
                     }
                   />
                   <p className="hint-text">
-                    {formatParentName('parent_a', locale)}: {formatCurrency(result.spousalSupport.postChildBaseA, locale)} ·{' '}
-                    {formatParentName('parent_b', locale)}: {formatCurrency(result.spousalSupport.postChildBaseB, locale)}
+                    {formatParentName(spouseFirst, locale)}:{' '}
+                    {formatCurrency(result.spousalSupport.postChildBaseA, locale)} ·{' '}
+                    {formatParentName(spouseSecond, locale)}:{' '}
+                    {formatCurrency(result.spousalSupport.postChildBaseB, locale)}
                   </p>
                 </div>
               )}
@@ -890,7 +1290,7 @@ export function ScenarioForm({
             </>
           )}
         </div>
-      </details>
+      </div>
 
       <details className="country-details">
         <summary>{ui.countrySectionTitle}</summary>

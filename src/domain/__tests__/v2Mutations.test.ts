@@ -121,4 +121,29 @@ describe('v2Mutations', () => {
     expect(next.child.careShareA).toBeCloseTo(2 / 3, 3);
     expect(next.spousal?.manualPayer).toBe('parent_a'); // remapped from parent_b
   });
+
+  it('preserves birth and remaps spousal.parentIds when removing a parent', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: {
+        id: 'child_1',
+        birth: '2018-04',
+        careShareA: 0.5,
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 30000, pct: 10 }],
+      spousal: {
+        enabled: true,
+        mode: 'manual',
+        parentIds: ['parent_a', 'parent_c'],
+        manualAnnual: 1800,
+        manualPayer: 'parent_c',
+      },
+    };
+
+    const next = removeParentAndRenumber(scenario, 'parent_b');
+    expect(next.child.birth).toBe('2018-04');
+    // parent_c became parent_b -> spousal pair becomes default ['parent_a', 'parent_b'] (omitted on wire)
+    expect(next.spousal?.parentIds).toBeUndefined();
+    expect(next.spousal?.manualPayer).toBe('parent_b');
+  });
 });

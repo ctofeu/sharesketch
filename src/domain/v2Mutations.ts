@@ -143,7 +143,8 @@ export function removeChildAndRenumber(
   const nextChild: V2ScenarioPayload['child'] = {
     id: 'child_1',
     careShareA: first.parentShares.parent_a ?? first.careShareA,
-    ...(first.ageBracket !== undefined ? { ageBracket: first.ageBracket } : {}),
+    ...(first.birth === undefined && first.ageBracket !== undefined ? { ageBracket: first.ageBracket } : {}),
+    ...(first.birth !== undefined ? { birth: first.birth } : {}),
     ...(first.payoutMode === 'direct_to_child' ? { payoutMode: 'direct_to_child' } : {}),
     ...(first.parentIds.length !== 2 ||
     !first.parentIds.includes('parent_a') ||
@@ -171,7 +172,8 @@ export function removeChildAndRenumber(
       careShareA: c.parentShares.parent_a ?? c.careShareA,
       pctA: c.pctA,
       pctB: c.pctB,
-      ...(c.ageBracket !== undefined ? { ageBracket: c.ageBracket } : {}),
+      ...(c.birth === undefined && c.ageBracket !== undefined ? { ageBracket: c.ageBracket } : {}),
+      ...(c.birth !== undefined ? { birth: c.birth } : {}),
       ...(c.payoutMode === 'direct_to_child' ? { payoutMode: 'direct_to_child' } : {}),
       ...(!isStandardAB ? { parentShares: { ...c.parentShares } } : {}),
       ...(Object.keys(extraPcts).length > 0 ? { parentPcts: extraPcts } : {}),
@@ -269,7 +271,8 @@ export function removeParentAndRenumber(
       careShareA: finalShares.parent_a ?? child.careShareA,
       pctA: mappedPcts.parent_a ?? renumberedParents[0].pct,
       pctB: mappedPcts.parent_b ?? renumberedParents[1].pct,
-      ...(child.ageBracket !== undefined ? { ageBracket: child.ageBracket } : {}),
+      ...(child.birth === undefined && child.ageBracket !== undefined ? { ageBracket: child.ageBracket } : {}),
+      ...(child.birth !== undefined ? { birth: child.birth } : {}),
       ...(child.payoutMode === 'direct_to_child' ? { payoutMode: 'direct_to_child' as const } : {}),
       ...(!isStandardAB ? { parentShares: finalShares } : {}),
       ...(Object.keys(extraPcts).length > 0 ? { parentPcts: extraPcts } : {}),
@@ -283,6 +286,7 @@ export function removeParentAndRenumber(
     id: firstChild.id,
     careShareA: firstChild.careShareA,
     ...(firstChild.ageBracket !== undefined ? { ageBracket: firstChild.ageBracket } : {}),
+    ...(firstChild.birth !== undefined ? { birth: firstChild.birth } : {}),
     ...(firstChild.payoutMode === 'direct_to_child' ? { payoutMode: 'direct_to_child' } : {}),
     ...(firstChild.parentShares ? { parentShares: firstChild.parentShares } : {}),
     ...(firstChild.parentPcts ? { parentPcts: firstChild.parentPcts } : {}),
@@ -293,11 +297,37 @@ export function removeParentAndRenumber(
   const nextExtras = remappedChildren.slice(1);
   const nextExtraParents = renumberedParents.slice(2);
 
-  // Remap spousal manualPayer if the removed parent shifted IDs
+  // Remap spousal parentIds and manualPayer if any parent shifted IDs or was removed
   let nextSpousal = payload.spousal ? { ...payload.spousal } : undefined;
-  if (nextSpousal?.enabled && nextSpousal.mode === 'manual' && nextSpousal.manualPayer) {
-    const mapped = idMap.get(nextSpousal.manualPayer);
-    nextSpousal.manualPayer = mapped === 'parent_b' ? 'parent_b' : 'parent_a';
+  if (nextSpousal?.enabled) {
+    const oldPair: [string, string] = nextSpousal.parentIds ?? ['parent_a', 'parent_b'];
+    const mappedPair = oldPair
+      .map((id) => idMap.get(id))
+      .filter((id): id is string => id !== undefined);
+    let finalPair: [string, string];
+    if (mappedPair.length === 2 && mappedPair[0] !== mappedPair[1]) {
+      const sorted = [...mappedPair].sort(compareNatural);
+      finalPair = [sorted[0], sorted[1]];
+    } else if (mappedPair.length === 1) {
+      const survivor = mappedPair[0];
+      const other = renumberedParents.find((p) => p.id !== survivor)?.id ?? renumberedParents[0].id;
+      const sorted = [survivor, other].sort(compareNatural);
+      finalPair = [sorted[0], sorted[1]];
+    } else {
+      finalPair = [renumberedParents[0].id, renumberedParents[1].id];
+    }
+
+    if (finalPair[0] === 'parent_a' && finalPair[1] === 'parent_b') {
+      delete nextSpousal.parentIds;
+    } else {
+      nextSpousal.parentIds = finalPair;
+    }
+
+    if (nextSpousal.mode === 'manual' && nextSpousal.manualPayer) {
+      const mappedPayer = idMap.get(nextSpousal.manualPayer);
+      nextSpousal.manualPayer =
+        mappedPayer === finalPair[0] || mappedPayer === finalPair[1] ? mappedPayer : finalPair[0];
+    }
   }
 
   return canonicalizeV2Payload({

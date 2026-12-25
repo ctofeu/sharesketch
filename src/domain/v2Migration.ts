@@ -1,3 +1,4 @@
+import { parseBirthDate } from './birthDate';
 import { isValidIsoCountry, isValidYearMonth } from './countryPeriods';
 import { getRulesetAdapter, type RulesetModelId } from './rulesetAdapter';
 import {
@@ -37,6 +38,7 @@ const ROOT_ALLOWED_KEYS = new Set([
 const CHILD_ALLOWED_KEYS = new Set([
   'id',
   'ageBracket',
+  'birth',
   'careShareA',
   'payoutMode',
   'parentShares',
@@ -47,6 +49,7 @@ const CHILD_ALLOWED_KEYS = new Set([
 const EXTRA_CHILD_ALLOWED_KEYS = new Set([
   'id',
   'ageBracket',
+  'birth',
   'careShareA',
   'payoutMode',
   'pctA',
@@ -59,10 +62,9 @@ const EXTRA_CHILD_ALLOWED_KEYS = new Set([
 const PARENTS_ALLOWED_KEYS = new Set(['a', 'b']);
 const PARENT_ALLOWED_KEYS = new Set(['netAnnual', 'pct']);
 const EXTRA_PARENT_ALLOWED_KEYS = new Set(['id', 'netAnnual', 'pct']);
-const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'manualAnnual', 'manualPayer', 'diffPct']);
+const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'parentIds', 'manualAnnual', 'manualPayer', 'diffPct']);
 const PAYOUT_MODES = new Set<ChildPayoutMode>(['between_parents', 'direct_to_child']);
 const SPOUSAL_MODES = new Set<SpousalSupportMode>(['manual', 'income_diff_pct']);
-const SPOUSAL_PAYERS = new Set(['parent_a', 'parent_b']);
 const ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
 
 const MIN_YEAR = 1900;
@@ -120,6 +122,7 @@ function canonicalizeChildBase<T extends V2ChildEntry>(entry: T): T {
         : normalizeZero(entry.careShareA),
   };
   if (entry.ageBracket !== undefined) out.ageBracket = entry.ageBracket;
+  if (entry.birth !== undefined) out.birth = entry.birth;
   if (entry.payoutMode === 'direct_to_child') out.payoutMode = 'direct_to_child';
   if (entry.pctA !== undefined) out.pctA = normalizeZero(entry.pctA);
   if (entry.pctB !== undefined) out.pctB = normalizeZero(entry.pctB);
@@ -188,17 +191,28 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
   }
 
   if (payload.spousal?.enabled) {
+    let normalizedPair: [string, string] | undefined;
+    if (payload.spousal.parentIds && payload.spousal.parentIds.length === 2) {
+      const sorted = [...payload.spousal.parentIds].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
+      );
+      if (!(sorted[0] === 'parent_a' && sorted[1] === 'parent_b')) {
+        normalizedPair = [sorted[0], sorted[1]];
+      }
+    }
     if (payload.spousal.mode === 'manual') {
       out.spousal = {
         enabled: true,
         mode: 'manual',
+        ...(normalizedPair ? { parentIds: normalizedPair } : {}),
         manualAnnual: normalizeZero(payload.spousal.manualAnnual ?? 0),
-        manualPayer: payload.spousal.manualPayer ?? 'parent_a',
+        manualPayer: payload.spousal.manualPayer ?? normalizedPair?.[0] ?? 'parent_a',
       };
     } else {
       out.spousal = {
         enabled: true,
         mode: 'income_diff_pct',
+        ...(normalizedPair ? { parentIds: normalizedPair } : {}),
         diffPct: normalizeZero(payload.spousal.diffPct ?? 0),
       };
     }
@@ -592,6 +606,19 @@ function validateChildEntry(
     }
   }
 
+  let birth: string | undefined;
+  if (input.birth !== undefined) {
+    if (typeof input.birth === 'string' && parseBirthDate(input.birth) !== null) {
+      birth = input.birth.trim();
+    } else {
+      issues.push({
+        path: `${path}.birth`,
+        code: 'invalid_birth_date',
+        message: `${path}.birth must be a valid YYYY, YYYY-MM, or YYYY-MM-DD date.`,
+      });
+    }
+  }
+
   let payoutMode: ChildPayoutMode | undefined;
   if (input.payoutMode !== undefined) {
     if (
@@ -680,6 +707,7 @@ function validateChildEntry(
     careShareA: normalizeZero(careShareA as number),
   };
   if (ageBracket !== undefined) validated.ageBracket = ageBracket;
+  if (birth !== undefined) validated.birth = birth;
   if (payoutMode !== undefined) validated.payoutMode = payoutMode;
   if (pctA !== undefined) validated.pctA = pctA;
   if (pctB !== undefined) validated.pctB = pctB;
@@ -692,6 +720,7 @@ function validateChildEntry(
 
 function validateSpousal(
   input: unknown,
+  knownParentIds: ReadonlySet<string>,
   issues: ValidationIssue[],
 ): SpousalSupportInput | undefined {
   if (!isPlainObject(input)) {
@@ -724,6 +753,33 @@ function validateSpousal(
     return undefined;
   }
 
+  let parentIds: [string, string] | undefined;
+  if (input.parentIds !== undefined) {
+    if (
+      !Array.isArray(input.parentIds) ||
+      input.parentIds.length !== 2 ||
+      typeof input.parentIds[0] !== 'string' ||
+      typeof input.parentIds[1] !== 'string' ||
+      input.parentIds[0] === input.parentIds[1] ||
+      !knownParentIds.has(input.parentIds[0]) ||
+      !knownParentIds.has(input.parentIds[1])
+    ) {
+      issues.push({
+        path: 'spousal.parentIds',
+        code: 'invalid_party_pair',
+        message: 'spousal.parentIds must be an array of 2 distinct defined parent IDs.',
+      });
+    } else {
+      const sorted = [...input.parentIds].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
+      );
+      if (!(sorted[0] === 'parent_a' && sorted[1] === 'parent_b')) {
+        parentIds = [sorted[0], sorted[1]];
+      }
+    }
+  }
+  const allowedPayers = new Set<string>(parentIds ?? ['parent_a', 'parent_b']);
+
   if (mode === 'manual') {
     let ok = true;
     if (
@@ -738,11 +794,11 @@ function validateSpousal(
       });
       ok = false;
     }
-    if (typeof input.manualPayer !== 'string' || !SPOUSAL_PAYERS.has(input.manualPayer)) {
+    if (typeof input.manualPayer !== 'string' || !allowedPayers.has(input.manualPayer)) {
       issues.push({
         path: 'spousal.manualPayer',
         code: 'invalid_party',
-        message: 'spousal.manualPayer must be "parent_a" or "parent_b".',
+        message: `spousal.manualPayer must be one of ${[...allowedPayers].join(', ')}.`,
       });
       ok = false;
     }
@@ -750,8 +806,9 @@ function validateSpousal(
     return {
       enabled: true,
       mode: 'manual',
+      ...(parentIds ? { parentIds } : {}),
       manualAnnual: normalizeZero(input.manualAnnual as number),
-      manualPayer: input.manualPayer as 'parent_a' | 'parent_b',
+      manualPayer: input.manualPayer as string,
     };
   }
 
@@ -767,6 +824,7 @@ function validateSpousal(
   return {
     enabled: true,
     mode: 'income_diff_pct',
+    ...(parentIds ? { parentIds } : {}),
     diffPct: normalizeZero(input.diffPct as number),
   };
 }
@@ -880,7 +938,7 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
 
   let validatedSpousal: SpousalSupportInput | undefined;
   if (input.spousal !== undefined) {
-    validatedSpousal = validateSpousal(input.spousal, issues);
+    validatedSpousal = validateSpousal(input.spousal, knownParentIds, issues);
   }
 
   if (issues.length > 0 || !adapter || !validatedChild || !validatedA || !validatedB) {
@@ -946,6 +1004,7 @@ export function stripV2CountryPeriodsForBudget(
     careShareA: payload.child.careShareA,
   };
   if (payload.child.ageBracket !== undefined) child.ageBracket = payload.child.ageBracket;
+  if (payload.child.birth !== undefined) child.birth = payload.child.birth;
   if (payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
   if (payload.child.parentShares) child.parentShares = { ...payload.child.parentShares };
   if (payload.child.parentPcts) child.parentPcts = { ...payload.child.parentPcts };
@@ -960,6 +1019,7 @@ export function stripV2CountryPeriodsForBudget(
       careShareA: entry.careShareA,
     };
     if (entry.ageBracket !== undefined) stripped.ageBracket = entry.ageBracket;
+    if (entry.birth !== undefined) stripped.birth = entry.birth;
     if (entry.payoutMode === 'direct_to_child') stripped.payoutMode = 'direct_to_child';
     if (entry.pctA !== undefined) stripped.pctA = entry.pctA;
     if (entry.pctB !== undefined) stripped.pctB = entry.pctB;

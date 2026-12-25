@@ -349,4 +349,59 @@ describe('calculateScenarioV2', () => {
         res.parentTotals.parent_c.netCashFlow,
     ).toBe(0);
   });
+
+  it('supports arbitrary spouse pair (parent_a <-> parent_c) and avoids cross-pair netting', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: { id: 'child_1', careShareA: 0.5 }, // only A <-> B
+      parents: {
+        a: { netAnnual: 60000, pct: 20 }, // contrib 12000 -> postChildBase 48000
+        b: { netAnnual: 30000, pct: 20 }, // contrib 6000 -> postChildBase 24000
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 28000, pct: 0 }], // postChildBase 28000
+      spousal: {
+        enabled: true,
+        mode: 'income_diff_pct',
+        parentIds: ['parent_a', 'parent_c'],
+        diffPct: 25, // 25% of (48000 - 28000) = 5000 A -> C
+      },
+    };
+
+    const res = calculateScenarioV2(scenario);
+    expect(res.spousalSupport.spouseIds).toEqual(['parent_a', 'parent_c']);
+    expect(res.spousalSupport.postChildBaseA).toBe(48000);
+    expect(res.spousalSupport.postChildBaseB).toBe(28000);
+    expect(res.spousalSupport.transfer).toEqual({
+      from: 'parent_a',
+      to: 'parent_c',
+      category: 'spousal',
+      annualAmount: 5000,
+      monthlyAmount: 5000 / 12,
+    });
+    // No child claim between A and C -> parentNetSummary MUST be null
+    expect(res.parentNetSummary).toBeNull();
+
+    // Add a between_parents child shared by A and C -> informative summary now uses pairIds ['parent_a', 'parent_c']
+    const withACChild: V2ScenarioPayload = {
+      ...scenario,
+      children: [
+        {
+          id: 'child_2',
+          careShareA: 0.5,
+          parentShares: { parent_a: 0.5, parent_c: 0.5 },
+          parentPcts: { parent_a: 10, parent_c: 20 }, // A: 6000, C: 5600 -> total 11600, exp 5800 -> A->C 200
+        },
+      ],
+    };
+    const res2 = calculateScenarioV2(withACChild);
+    // A postChildBase = 60000 - 12000 - 6000 = 42000; C postChildBase = 28000 - 5600 = 22400
+    // spousal = 25% * (42000 - 22400) = 4900 (A->C); child A->C = 200 => net 5100 (A->C)
+    expect(res2.parentNetSummary).toEqual({
+      direction: 'a_to_b',
+      annualNet: 5100,
+      monthlyNet: 425,
+      informativeOnly: true,
+      pairIds: ['parent_a', 'parent_c'],
+    });
+  });
 });

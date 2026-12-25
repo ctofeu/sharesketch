@@ -78,15 +78,23 @@ export function ResultPanel({
         ? flowBToAText
         : ui.flowBalanced;
 
+  const [spouseFirst, spouseSecond] = spousalSupport.spouseIds;
+  const spouseLabelA = formatParentName(spouseFirst, locale);
+  const spouseLabelB = formatParentName(spouseSecond, locale);
+  const spouseFlowAToB = formatFlowArrow(spouseFirst, spouseSecond, locale);
+  const spouseFlowBToA = formatFlowArrow(spouseSecond, spouseFirst, locale);
+
   const spousalArrow =
     spousalSupport.direction === 'a_to_b' ? '→' : spousalSupport.direction === 'b_to_a' ? '←' : '⇌';
   const spousalSummaryText =
     spousalSupport.direction === 'a_to_b'
-      ? flowAToBText
+      ? spouseFlowAToB
       : spousalSupport.direction === 'b_to_a'
-        ? flowBToAText
+        ? spouseFlowBToA
         : ui.flowBalanced;
 
+  const [netFirst, netSecond] = parentNetSummary?.pairIds ?? ['parent_a', 'parent_b'];
+  const netPairLabel = `${formatParentName(netFirst, locale)} ↔ ${formatParentName(netSecond, locale)}`;
   const netArrow =
     parentNetSummary?.direction === 'a_to_b'
       ? '→'
@@ -95,9 +103,9 @@ export function ResultPanel({
         : '⇌';
   const netSummaryText =
     parentNetSummary?.direction === 'a_to_b'
-      ? flowAToBText
+      ? formatFlowArrow(netFirst, netSecond, locale)
       : parentNetSummary?.direction === 'b_to_a'
-        ? flowBToAText
+        ? formatFlowArrow(netSecond, netFirst, locale)
         : ui.flowBalanced;
 
   return (
@@ -289,7 +297,7 @@ export function ResultPanel({
                     : ''
               }`}
             >
-              {labelA}
+              {spouseLabelA}
             </div>
             <div className="flow-arrow" aria-hidden="true">
               {spousalArrow}
@@ -303,7 +311,7 @@ export function ResultPanel({
                     : ''
               }`}
             >
-              {labelB}
+              {spouseLabelB}
             </div>
           </div>
 
@@ -326,7 +334,7 @@ export function ResultPanel({
       {parentNetSummary && (
         <div className="net-summary-box" role="note">
           <div className="net-summary-header">
-            <strong>{ui.netSummaryTitle.replace('parent_a ↔ parent_b', `${labelA} ↔ ${labelB}`)}</strong>
+            <strong>{ui.netSummaryTitle.replace('parent_a ↔ parent_b', netPairLabel)}</strong>
             <span>
               {netArrow} {netSummaryText}: {formatCurrency(parentNetSummary.annualNet, locale)}
               {showMonthly ? ` (${formatCurrency(parentNetSummary.monthlyNet, locale)} / mo)` : ''}

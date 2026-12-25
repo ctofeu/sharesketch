@@ -148,6 +148,22 @@ export interface UiCatalog {
   cashReceivesPrefix: string;
   breakdownTotalDemandMulti: string;
   breakdownInKindSuffix: string;
+  sectionInputsBase: string;
+  ageModeBracket: string;
+  ageModeBirth: string;
+  birthYearLabel: string;
+  birthMonthLabel: string;
+  birthDayLabel: string;
+  birthOptionalNone: string;
+  birthDerivedAgeUnit: string;
+  birthMidYearSwitch: string;
+  birthPrivacyHint: string;
+  spousalTabLabel: string;
+  btnAddSpousalTab: string;
+  btnRemoveSpousalTab: string;
+  spousalSelectSecondHint: string;
+  spousalChildDeductionLabel: string;
+  spousalPostChildBaseLabel: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -299,6 +315,24 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     cashReceivesPrefix: 'erhält',
     breakdownTotalDemandMulti: 'Gesamtbedarf (alle Beiträge)',
     breakdownInKindSuffix: 'inkl. Betreuung',
+    sectionInputsBase: 'Eingaben',
+    ageModeBracket: 'Altersgruppe',
+    ageModeBirth: 'Geburtsdatum',
+    birthYearLabel: 'Jahr',
+    birthMonthLabel: 'Monat (opt.)',
+    birthDayLabel: 'Tag (opt.)',
+    birthOptionalNone: '–',
+    birthDerivedAgeUnit: 'J.',
+    birthMidYearSwitch: 'Wechsel im Jahr',
+    birthPrivacyHint:
+      'Hinweis: Geburtsdaten werden im Share-Link mitübertragen; für maximale Datensparsamkeit genügt Altersgruppe oder Geburtsjahr.',
+    spousalTabLabel: 'Ehegattenunterhalt',
+    btnAddSpousalTab: '+ Ehegattenunterhalt',
+    btnRemoveSpousalTab: 'Ehegattenunterhalt entfernen',
+    spousalSelectSecondHint:
+      'Bitte ein zweites Elternteil für den Ehegattenunterhalt auswählen.',
+    spousalChildDeductionLabel: 'Abzug Kindesunterhalt',
+    spousalPostChildBaseLabel: 'Basis nach Kindesunterhalt',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -448,5 +482,22 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     cashReceivesPrefix: 'receives',
     breakdownTotalDemandMulti: 'Total demand (all contributions)',
     breakdownInKindSuffix: 'incl. care',
+    sectionInputsBase: 'Inputs',
+    ageModeBracket: 'Age bracket',
+    ageModeBirth: 'Birth date',
+    birthYearLabel: 'Year',
+    birthMonthLabel: 'Month (opt.)',
+    birthDayLabel: 'Day (opt.)',
+    birthOptionalNone: '–',
+    birthDerivedAgeUnit: 'yrs',
+    birthMidYearSwitch: 'Mid-year change',
+    birthPrivacyHint:
+      'Note: Birth dates are included in share links; for maximum privacy, use age bracket or birth year only.',
+    spousalTabLabel: 'Spousal support',
+    btnAddSpousalTab: '+ Spousal support',
+    btnRemoveSpousalTab: 'Remove spousal support',
+    spousalSelectSecondHint: 'Please select a second parent for spousal support.',
+    spousalChildDeductionLabel: 'Child support deduction',
+    spousalPostChildBaseLabel: 'Post-child base',
   },
 };

@@ -75,6 +75,7 @@ function withCompactedCountryV2(
     careShareA: base.child.careShareA,
   };
   if (base.child.ageBracket !== undefined) child.ageBracket = base.child.ageBracket;
+  if (base.child.birth !== undefined) child.birth = base.child.birth;
   if (base.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
   if (base.child.parentShares) child.parentShares = { ...base.child.parentShares };
   if (base.child.parentPcts) child.parentPcts = { ...base.child.parentPcts };
@@ -100,6 +101,7 @@ function withCompactedCountryV2(
 function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null {
   if (
     payload.modelId !== 'generic_v1' ||
+    payload.child.birth !== undefined ||
     payload.child.payoutMode === 'direct_to_child' ||
     payload.child.parentShares !== undefined ||
     (payload.children?.length ?? 0) > 0 ||
@@ -461,11 +463,49 @@ export function App() {
       const target = extras[childIndex - 1];
       if (!target) return prev;
       const updated: V2ChildEntry = { ...target };
+      delete updated.birth;
       if (ageBracket !== undefined) updated.ageBracket = ageBracket;
       else delete updated.ageBracket;
       extras[childIndex - 1] = updated;
       return { ...prev, payload: { ...prev.payload, children: extras } };
     });
+  };
+
+  const handleChildBirthChange = (childIndex: number, birth: string | undefined) => {
+    commitDraftChange(
+      (prev) => {
+        if (childIndex === 0) {
+          const child: V2ScenarioPayload['child'] = {
+            id: prev.payload.child.id,
+            careShareA: prev.payload.child.careShareA,
+          };
+          if (birth !== undefined) {
+            child.birth = birth;
+          } else if (prev.payload.child.ageBracket !== undefined) {
+            child.ageBracket = prev.payload.child.ageBracket;
+          }
+          if (prev.payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
+          if (prev.payload.child.parentShares) child.parentShares = { ...prev.payload.child.parentShares };
+          if (prev.payload.child.parentPcts) child.parentPcts = { ...prev.payload.child.parentPcts };
+          if (prev.payload.child.c !== undefined) child.c = prev.payload.child.c;
+          if (prev.payload.child.cp !== undefined) child.cp = prev.payload.child.cp;
+          return { ...prev, payload: { ...prev.payload, child } };
+        }
+        const extras = [...(prev.payload.children ?? [])];
+        const target = extras[childIndex - 1];
+        if (!target) return prev;
+        const updated: V2ChildEntry = { ...target };
+        if (birth !== undefined) {
+          updated.birth = birth;
+          delete updated.ageBracket;
+        } else {
+          delete updated.birth;
+        }
+        extras[childIndex - 1] = updated;
+        return { ...prev, payload: { ...prev.payload, children: extras } };
+      },
+      `birth:${childIndex}`,
+    );
   };
 
   const handleParentNetChange = (parentId: string, value: number) => {
@@ -630,6 +670,7 @@ export function App() {
           careShareA: prev.payload.child.careShareA,
         };
         if (prev.payload.child.ageBracket !== undefined) child.ageBracket = prev.payload.child.ageBracket;
+        if (prev.payload.child.birth !== undefined) child.birth = prev.payload.child.birth;
         if (mode === 'direct_to_child') child.payoutMode = 'direct_to_child';
         if (prev.payload.child.parentShares) child.parentShares = { ...prev.payload.child.parentShares };
         if (prev.payload.child.parentPcts) child.parentPcts = { ...prev.payload.child.parentPcts };
@@ -912,6 +953,7 @@ export function App() {
           ui={ui}
           onYearChange={handleYearChange}
           onAgeBracketChange={handleAgeBracketChange}
+          onChildBirthChange={handleChildBirthChange}
           onParentNetChange={handleParentNetChange}
           onChildPctChange={handleChildPctChange}
           onCareShareAChange={handleCareShareAChange}

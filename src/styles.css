@@ -286,6 +286,81 @@ textarea:focus-visible,
   gap: 8px;
 }
 
+.panel-heading-inline {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.heading-year-input {
+  width: 4.5em;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.age-field-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.age-field-header label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.segmented-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.segmented-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.segmented-toggle button.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.birth-date-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.birth-derived-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
 .field-row-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -696,6 +771,17 @@ textarea:focus-visible,
   border-bottom: 1px solid var(--surface);
   box-shadow: inset 0 2.5px 0 var(--primary);
   z-index: 1;
+}
+
+.tab-item.tab-spousal.active {
+  color: var(--accent-b);
+  box-shadow: inset 0 2.5px 0 var(--accent-b);
+}
+
+.tab-add-btn.tab-add-spousal:hover {
+  background: var(--accent-b-soft);
+  border-color: var(--accent-b);
+  color: var(--accent-b);
 }
 
 .tab-btn {
@@ -1221,6 +1307,10 @@ textarea:focus-visible,
 
   .period-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .birth-date-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .amount-primary {

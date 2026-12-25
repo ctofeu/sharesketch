@@ -1,3 +1,4 @@
+import { deriveAgeInfoForYear } from './birthDate';
 import type { RulesetModelId } from './rulesetAdapter';
 import type { AgeBracket, CountryPeriod, FlowDirection, IsoCountry, ParentInput } from './types';
 
@@ -21,14 +22,21 @@ export interface SpousalSupportInput {
   enabled: boolean;
   /** Generic V2 sketch mode; national rules differ significantly. */
   mode: SpousalSupportMode;
+  /**
+   * Optional participating spouse pair (exactly 2 distinct parent IDs, sorted naturally).
+   * Omitted on wire when standard `['parent_a', 'parent_b']`.
+   */
+  parentIds?: [ParentPartyId, ParentPartyId];
   manualAnnual?: number; // >= 0 when mode === 'manual'
-  manualPayer?: 'parent_a' | 'parent_b'; // required when mode === 'manual'
+  manualPayer?: ParentPartyId; // must be one of parentIds (defaults to first spouse)
   diffPct?: number; // 0..100 when mode === 'income_diff_pct'
 }
 
 export interface V2ChildEntry {
   id: string; // pseudonymized ID, e.g. "child_2"
   ageBracket?: AgeBracket;
+  /** Optional birth date (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`). */
+  birth?: string;
   careShareA: number; // 0..1 (fallback for standard 2-parent mode; inactive when direct_to_child)
   payoutMode?: ChildPayoutMode; // omitted on wire when 'between_parents'
   pctA?: number; // 0..100, optional override (defaults to parents.a.pct)
@@ -52,6 +60,8 @@ export interface V2ScenarioPayload {
   child: {
     id: string; // pseudonymized ID, e.g. "child_1"
     ageBracket?: AgeBracket;
+    /** Optional birth date (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`). */
+    birth?: string;
     careShareA: number; // 0..1 (inactive when payoutMode === 'direct_to_child')
     payoutMode?: ChildPayoutMode; // omitted on wire when 'between_parents'
     parentShares?: Record<string, number>;
@@ -74,6 +84,7 @@ export interface V2ScenarioPayload {
 export interface NormalizedV2Child {
   id: string;
   ageBracket?: AgeBracket;
+  birth?: string;
   careShareA: number;
   payoutMode: ChildPayoutMode;
   pctA: number;
@@ -163,6 +174,11 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
   const allParents = getAllV2Parents(payload);
 
   const firstResolved = resolveChildParents(payload.child, allParents);
+  const firstAgeBracket =
+    payload.child.ageBracket ??
+    (payload.child.birth !== undefined
+      ? deriveAgeInfoForYear(payload.child.birth, payload.year)?.bracketAtYearEnd
+      : undefined);
   const first: NormalizedV2Child = {
     id: payload.child.id,
     careShareA: payload.child.careShareA,
@@ -172,13 +188,19 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
     parentIds: firstResolved.parentIds,
     parentShares: firstResolved.parentShares,
     parentPcts: firstResolved.parentPcts,
-    ...(payload.child.ageBracket !== undefined ? { ageBracket: payload.child.ageBracket } : {}),
+    ...(firstAgeBracket !== undefined ? { ageBracket: firstAgeBracket } : {}),
+    ...(payload.child.birth !== undefined ? { birth: payload.child.birth } : {}),
     ...(payload.child.c !== undefined ? { c: payload.child.c } : {}),
     ...(payload.child.cp !== undefined ? { cp: payload.child.cp } : {}),
   };
 
   const extras: NormalizedV2Child[] = (payload.children ?? []).map((entry) => {
     const resolved = resolveChildParents(entry, allParents);
+    const derivedBracket =
+      entry.ageBracket ??
+      (entry.birth !== undefined
+        ? deriveAgeInfoForYear(entry.birth, payload.year)?.bracketAtYearEnd
+        : undefined);
     return {
       id: entry.id,
       careShareA: entry.careShareA,
@@ -188,7 +210,8 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
       parentIds: resolved.parentIds,
       parentShares: resolved.parentShares,
       parentPcts: resolved.parentPcts,
-      ...(entry.ageBracket !== undefined ? { ageBracket: entry.ageBracket } : {}),
+      ...(derivedBracket !== undefined ? { ageBracket: derivedBracket } : {}),
+      ...(entry.birth !== undefined ? { birth: entry.birth } : {}),
       ...(entry.c !== undefined ? { c: entry.c } : {}),
       ...(entry.cp !== undefined ? { cp: entry.cp } : {}),
     };
@@ -211,6 +234,8 @@ export interface InformativeParentNetSummary {
   annualNet: number;
   monthlyNet: number;
   informativeOnly: true;
+  /** Only populated when the spouse pair is NOT the default `['parent_a', 'parent_b']`. */
+  pairIds?: readonly [ParentPartyId, ParentPartyId];
 }
 
 export interface V2ChildParentBreakdown {
@@ -275,6 +300,7 @@ export interface V2CalculationResult {
   spousalSupport: {
     enabled: boolean;
     mode?: SpousalSupportMode;
+    spouseIds: readonly [ParentPartyId, ParentPartyId];
     postChildBaseA: number;
     postChildBaseB: number;
     direction: FlowDirection;
