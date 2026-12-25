@@ -1,4 +1,5 @@
 export type ThemePreference = 'system' | 'light' | 'dark';
+export type EffectiveTheme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'sharesketch.theme';
 
@@ -21,6 +22,14 @@ export function writeStoredTheme(theme: ThemePreference): void {
   }
 }
 
+export function resolveEffectiveTheme(pref: ThemePreference): EffectiveTheme {
+  if (pref === 'light' || pref === 'dark') return pref;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return 'light';
+}
+
 export function applyThemeToDocument(theme: ThemePreference): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -31,8 +40,6 @@ export function applyThemeToDocument(theme: ThemePreference): void {
   }
 }
 
-export function nextThemePreference(current: ThemePreference): ThemePreference {
-  if (current === 'system') return 'light';
-  if (current === 'light') return 'dark';
-  return 'system';
+export function toggleThemePreference(current: ThemePreference): EffectiveTheme {
+  return resolveEffectiveTheme(current) === 'dark' ? 'light' : 'dark';
 }

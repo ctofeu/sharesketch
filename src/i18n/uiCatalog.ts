@@ -394,7 +394,6 @@ export interface UiCatalog {
   specialNeedsTotalsLabel: string;
   skipToMainLabel: string;
   themeToggleLabel: string;
-  themeSystem: string;
   themeLight: string;
   themeDark: string;
 }
@@ -796,7 +795,6 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     specialNeedsTotalsLabel: 'Summe je Elternteil',
     skipToMainLabel: 'Zum Hauptinhalt springen',
     themeToggleLabel: 'Darstellung wechseln',
-    themeSystem: 'Auto',
     themeLight: 'Hell',
     themeDark: 'Dunkel',
   },
@@ -1195,7 +1193,6 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     specialNeedsTotalsLabel: 'Totals per parent',
     skipToMainLabel: 'Skip to main content',
     themeToggleLabel: 'Switch theme',
-    themeSystem: 'Auto',
     themeLight: 'Light',
     themeDark: 'Dark',
   },

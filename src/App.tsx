@@ -90,9 +90,11 @@ import {
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
 import {
   applyThemeToDocument,
-  nextThemePreference,
   readStoredTheme,
+  resolveEffectiveTheme,
+  toggleThemePreference,
   writeStoredTheme,
+  type EffectiveTheme,
   type ThemePreference,
 } from './i18n/theme';
 import { UI_CATALOG } from './i18n/uiCatalog';
@@ -193,11 +195,26 @@ function getBaseUrlWithoutHash(): string {
 export function App() {
   const [locale, setLocale] = useState<Locale>(() => detectInitialLocale());
   const [theme, setTheme] = useState<ThemePreference>(() => readStoredTheme());
+  const [effectiveTheme, setEffectiveTheme] = useState<EffectiveTheme>(() =>
+    resolveEffectiveTheme(readStoredTheme()),
+  );
   const ui = UI_CATALOG[locale];
 
   useEffect(() => {
     applyThemeToDocument(theme);
-    writeStoredTheme(theme);
+    setEffectiveTheme(resolveEffectiveTheme(theme));
+    if (theme !== 'system') {
+      writeStoredTheme(theme);
+    }
+    if (theme === 'system' && typeof window.matchMedia === 'function') {
+      const mql = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = (e: MediaQueryListEvent) => {
+        setEffectiveTheme(e.matches ? 'dark' : 'light');
+      };
+      mql.addEventListener('change', onChange);
+      return () => mql.removeEventListener('change', onChange);
+    }
+    return undefined;
   }, [theme]);
 
   const initialPayload = useMemo(() => createDefaultV2Scenario(), []);
@@ -1452,20 +1469,13 @@ export function App() {
             type="button"
             className="btn btn-sm"
             aria-label={`${ui.themeToggleLabel}: ${
-              theme === 'system'
-                ? ui.themeSystem
-                : theme === 'light'
-                  ? ui.themeLight
-                  : ui.themeDark
+              effectiveTheme === 'dark' ? ui.themeDark : ui.themeLight
             }`}
+            aria-pressed={effectiveTheme === 'dark'}
             title={ui.themeToggleLabel}
-            onClick={() => setTheme((cur) => nextThemePreference(cur))}
+            onClick={() => setTheme((cur) => toggleThemePreference(cur))}
           >
-            {theme === 'system'
-              ? `◐ ${ui.themeSystem}`
-              : theme === 'light'
-                ? `☀ ${ui.themeLight}`
-                : `☾ ${ui.themeDark}`}
+            {effectiveTheme === 'dark' ? `☾ ${ui.themeDark}` : `☀ ${ui.themeLight}`}
           </button>
           <button type="button" className="btn btn-sm" onClick={handleReset}>
             {ui.resetButton}

@@ -34,7 +34,7 @@ Client-only scenario and compensation sketch calculator for income shares, care 
   - Optional `specialNeedsAnnual` field inside each child's details panel (supported in all models, V2 share payloads, and partial imports).
   - Splits extraordinary/additional annual costs proportionally by participating parents' net income (equal fallback if all incomes are `0`), strictly separate from ongoing child support, shown in both the result panel and A4 print sheet.
 - **Dark Mode, Keyboard Accessibility & Offline-PWA:**
-  - System/manual theme toggle (`Auto` / `Hell` / `Dunkel`, stored locally via `src/i18n/theme.ts`), skip-to-main-content link, clear `:focus-visible` outlines, crisp white-backed QR codes in Dark Mode, and forced light styling for `@media print`.
+  - System/manual theme toggle (`Hell` / `Dunkel`, defaults to system `prefers-color-scheme`, stored locally via `src/i18n/theme.ts`), skip-to-main-content link, clear `:focus-visible` outlines, crisp white-backed QR codes in Dark Mode, and forced light styling for `@media print`.
   - Lightweight relative-path Web App Manifest (`public/manifest.webmanifest`, `public/icon.svg`) and production-only static offline Service Worker (`public/sw.js`) that caches strictly same-origin assets and ignores cross-origin requests such as `api.frankfurter.dev`.
 - **Private per-parent Gross-to-Net calculator (`Brutto→Netto`, local-only):**
   - Opt-in modal per parent (`IndexedDB` object store `gross_net_private`, `DB_VERSION = 2`) supporting flexible income **positions** (employed, self-employed, childcare benefit, unemployment benefit, other taxable/net) with `Brutto`/`Netto` toggle and arbitrary multipliers (`14`, `12`, `6`, `4.5`, `1`, etc.).
