@@ -379,6 +379,24 @@ textarea:focus-visible,
   opacity: 0.62;
 }
 
+.parent-card.collapsed-parent {
+  gap: 4px;
+  padding: 8px 12px;
+  align-self: start;
+}
+
+.parent-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.parent-collapsed-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .multi-care-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));

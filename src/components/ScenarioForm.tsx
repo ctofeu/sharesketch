@@ -73,6 +73,7 @@ export function ScenarioForm({
 }: ScenarioFormProps) {
   const [yearDraft, setYearDraft] = useState<string>(() => String(payload.year));
   const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
+  const [expandedInactiveParents, setExpandedInactiveParents] = useState<Record<string, boolean>>({});
 
   const allParents = getAllV2Parents(payload);
   const allChildren = getAllV2Children(payload);
@@ -91,6 +92,10 @@ export function ScenarioForm({
       setActiveChildIndex(Math.max(0, allChildren.length - 1));
     }
   }, [activeChildIndex, allChildren.length]);
+
+  useEffect(() => {
+    setExpandedInactiveParents({});
+  }, [safeChildIndex]);
 
   const ageOptions: readonly (AgeBracket | undefined)[] = [undefined, ...AGE_BRACKETS];
 
@@ -243,13 +248,27 @@ export function ScenarioForm({
     } else {
       const next = removeParentFromChildShares(activeChild.parentShares, parentId);
       if (next) {
+        setExpandedInactiveParents((prev) => ({ ...prev, [parentId]: false }));
         onChildParentSharesChange(safeChildIndex, next);
       }
     }
   };
 
+  const toggleInactiveParentExpanded = (parentId: string) => {
+    setExpandedInactiveParents((prev) => ({
+      ...prev,
+      [parentId]: !prev[parentId],
+    }));
+  };
+
   const parentAIncluded = activeChild.parentIds.includes('parent_a');
   const parentBIncluded = activeChild.parentIds.includes('parent_b');
+  const isParentACollapsed = hasExtraParents && !parentAIncluded && !expandedInactiveParents.parent_a;
+  const isParentBCollapsed = hasExtraParents && !parentBIncluded && !expandedInactiveParents.parent_b;
+  const collapseToggleLabel = (collapsed: boolean, name: string) =>
+    locale === 'de'
+      ? `${name}: ${collapsed ? 'einblenden' : 'einklappen'}`
+      : `${name}: ${collapsed ? 'expand' : 'collapse'}`;
   const activeChildLabel = formatChildName(activeChild.id, locale);
   const flowAToBLabel = formatFlowArrow('parent_a', 'parent_b', locale);
   const flowBToALabel = formatFlowArrow('parent_b', 'parent_a', locale);
@@ -379,7 +398,9 @@ export function ScenarioForm({
       </div>
 
       <div className="parent-grid">
-        <div className={`parent-card parent-a ${hasExtraParents && !parentAIncluded ? 'inactive-parent' : ''}`}>
+        <div
+          className={`parent-card parent-a ${hasExtraParents && !parentAIncluded ? 'inactive-parent' : ''} ${isParentACollapsed ? 'collapsed-parent' : ''}`}
+        >
           <div className="parent-card-title-row">
             <label className="parent-card-heading-label">
               {hasExtraParents && (
@@ -394,60 +415,91 @@ export function ScenarioForm({
               <h3 className="parent-card-title">{formatParentName('parent_a', locale)}</h3>
             </label>
             {hasExtraParents && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                aria-label={`${ui.btnRemoveParent} ${formatParentName('parent_a', locale)}`}
-                title={ui.btnRemoveParent}
-                onClick={() => onRemoveParent('parent_a')}
-              >
-                ×
-              </button>
+              <div className="parent-card-actions">
+                {!parentAIncluded && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-expanded={!isParentACollapsed}
+                    aria-label={collapseToggleLabel(isParentACollapsed, formatParentName('parent_a', locale))}
+                    title={collapseToggleLabel(isParentACollapsed, formatParentName('parent_a', locale))}
+                    onClick={() => toggleInactiveParentExpanded('parent_a')}
+                  >
+                    {isParentACollapsed ? '▸' : '▾'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-label={`${ui.btnRemoveParent} ${formatParentName('parent_a', locale)}`}
+                  title={ui.btnRemoveParent}
+                  onClick={() => onRemoveParent('parent_a')}
+                >
+                  ×
+                </button>
+              </div>
             )}
           </div>
-          <div className="field">
-            <label htmlFor="parent-a-net">{ui.netAnnualLabel}</label>
-            <input
-              ref={parentANetWheelRef}
-              id="parent-a-net"
-              type="number"
-              min={0}
-              step={100}
-              value={payload.parents.a.netAnnual}
-              onChange={(e) => onParentNetChange('parent_a', Math.max(0, Number(e.target.value) || 0))}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="parent-a-pct">
-              {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-            </label>
-            <input
-              ref={parentAPctWheelRef}
-              id="parent-a-pct"
-              type="number"
-              min={0}
-              max={100}
-              step={0.5}
-              value={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
-              disabled={!parentAIncluded}
-              onChange={(e) =>
-                onChildPctChange(safeChildIndex, 'parent_a', clamp(Number(e.target.value) || 0, 0, 100))
-              }
-            />
-          </div>
-          <div className="parent-card-preview">
-            <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-            <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0, locale)}</strong>
-          </div>
-          {hasMultipleChildren && (
-            <div className="parent-card-preview">
-              <span>{ui.totalContributionPreview}</span>
-              <strong>{formatCurrency(result.parentTotals.parent_a?.totalChildContribution ?? 0, locale)}</strong>
+          {isParentACollapsed ? (
+            <div className="parent-collapsed-meta">
+              <span>{formatCurrency(payload.parents.a.netAnnual, locale)}</span>
+              {hasMultipleChildren && (
+                <span>
+                  {' · '}
+                  {ui.totalContributionPreview}:{' '}
+                  {formatCurrency(result.parentTotals.parent_a?.totalChildContribution ?? 0, locale)}
+                </span>
+              )}
             </div>
+          ) : (
+            <>
+              <div className="field">
+                <label htmlFor="parent-a-net">{ui.netAnnualLabel}</label>
+                <input
+                  ref={parentANetWheelRef}
+                  id="parent-a-net"
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={payload.parents.a.netAnnual}
+                  onChange={(e) => onParentNetChange('parent_a', Math.max(0, Number(e.target.value) || 0))}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="parent-a-pct">
+                  {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
+                </label>
+                <input
+                  ref={parentAPctWheelRef}
+                  id="parent-a-pct"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  value={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
+                  disabled={!parentAIncluded}
+                  onChange={(e) =>
+                    onChildPctChange(safeChildIndex, 'parent_a', clamp(Number(e.target.value) || 0, 0, 100))
+                  }
+                />
+              </div>
+              <div className="parent-card-preview">
+                <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
+                <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0, locale)}</strong>
+              </div>
+              {hasMultipleChildren && (
+                <div className="parent-card-preview">
+                  <span>{ui.totalContributionPreview}</span>
+                  <strong>{formatCurrency(result.parentTotals.parent_a?.totalChildContribution ?? 0, locale)}</strong>
+                </div>
+              )}
+            </>
           )}
         </div>
 
-        <div className={`parent-card parent-b ${hasExtraParents && !parentBIncluded ? 'inactive-parent' : ''}`}>
+        <div
+          className={`parent-card parent-b ${hasExtraParents && !parentBIncluded ? 'inactive-parent' : ''} ${isParentBCollapsed ? 'collapsed-parent' : ''}`}
+        >
           <div className="parent-card-title-row">
             <label className="parent-card-heading-label">
               {hasExtraParents && (
@@ -462,64 +514,97 @@ export function ScenarioForm({
               <h3 className="parent-card-title">{formatParentName('parent_b', locale)}</h3>
             </label>
             {hasExtraParents && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                aria-label={`${ui.btnRemoveParent} ${formatParentName('parent_b', locale)}`}
-                title={ui.btnRemoveParent}
-                onClick={() => onRemoveParent('parent_b')}
-              >
-                ×
-              </button>
+              <div className="parent-card-actions">
+                {!parentBIncluded && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-expanded={!isParentBCollapsed}
+                    aria-label={collapseToggleLabel(isParentBCollapsed, formatParentName('parent_b', locale))}
+                    title={collapseToggleLabel(isParentBCollapsed, formatParentName('parent_b', locale))}
+                    onClick={() => toggleInactiveParentExpanded('parent_b')}
+                  >
+                    {isParentBCollapsed ? '▸' : '▾'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-label={`${ui.btnRemoveParent} ${formatParentName('parent_b', locale)}`}
+                  title={ui.btnRemoveParent}
+                  onClick={() => onRemoveParent('parent_b')}
+                >
+                  ×
+                </button>
+              </div>
             )}
           </div>
-          <div className="field">
-            <label htmlFor="parent-b-net">{ui.netAnnualLabel}</label>
-            <input
-              ref={parentBNetWheelRef}
-              id="parent-b-net"
-              type="number"
-              min={0}
-              step={100}
-              value={payload.parents.b.netAnnual}
-              onChange={(e) => onParentNetChange('parent_b', Math.max(0, Number(e.target.value) || 0))}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="parent-b-pct">
-              {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-            </label>
-            <input
-              ref={parentBPctWheelRef}
-              id="parent-b-pct"
-              type="number"
-              min={0}
-              max={100}
-              step={0.5}
-              value={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
-              disabled={!parentBIncluded}
-              onChange={(e) =>
-                onChildPctChange(safeChildIndex, 'parent_b', clamp(Number(e.target.value) || 0, 0, 100))
-              }
-            />
-          </div>
-          <div className="parent-card-preview">
-            <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-            <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0, locale)}</strong>
-          </div>
-          {hasMultipleChildren && (
-            <div className="parent-card-preview">
-              <span>{ui.totalContributionPreview}</span>
-              <strong>{formatCurrency(result.parentTotals.parent_b?.totalChildContribution ?? 0, locale)}</strong>
+          {isParentBCollapsed ? (
+            <div className="parent-collapsed-meta">
+              <span>{formatCurrency(payload.parents.b.netAnnual, locale)}</span>
+              {hasMultipleChildren && (
+                <span>
+                  {' · '}
+                  {ui.totalContributionPreview}:{' '}
+                  {formatCurrency(result.parentTotals.parent_b?.totalChildContribution ?? 0, locale)}
+                </span>
+              )}
             </div>
+          ) : (
+            <>
+              <div className="field">
+                <label htmlFor="parent-b-net">{ui.netAnnualLabel}</label>
+                <input
+                  ref={parentBNetWheelRef}
+                  id="parent-b-net"
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={payload.parents.b.netAnnual}
+                  onChange={(e) => onParentNetChange('parent_b', Math.max(0, Number(e.target.value) || 0))}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="parent-b-pct">
+                  {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
+                </label>
+                <input
+                  ref={parentBPctWheelRef}
+                  id="parent-b-pct"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  value={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
+                  disabled={!parentBIncluded}
+                  onChange={(e) =>
+                    onChildPctChange(safeChildIndex, 'parent_b', clamp(Number(e.target.value) || 0, 0, 100))
+                  }
+                />
+              </div>
+              <div className="parent-card-preview">
+                <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
+                <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0, locale)}</strong>
+              </div>
+              {hasMultipleChildren && (
+                <div className="parent-card-preview">
+                  <span>{ui.totalContributionPreview}</span>
+                  <strong>{formatCurrency(result.parentTotals.parent_b?.totalChildContribution ?? 0, locale)}</strong>
+                </div>
+              )}
+            </>
           )}
         </div>
 
         {(payload.extraParents ?? []).map((ep) => {
           const isIncluded = activeChild.parentIds.includes(ep.id);
+          const isCollapsed = !isIncluded && !expandedInactiveParents[ep.id];
           const epLabel = formatParentName(ep.id, locale);
           return (
-            <div key={ep.id} className={`parent-card parent-extra ${!isIncluded ? 'inactive-parent' : ''}`}>
+            <div
+              key={ep.id}
+              className={`parent-card parent-extra ${!isIncluded ? 'inactive-parent' : ''} ${isCollapsed ? 'collapsed-parent' : ''}`}
+            >
               <div className="parent-card-title-row">
                 <label className="parent-card-heading-label">
                   <input
@@ -531,53 +616,82 @@ export function ScenarioForm({
                   />
                   <h3 className="parent-card-title">{epLabel}</h3>
                 </label>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  aria-label={`${ui.btnRemoveParent} ${epLabel}`}
-                  title={ui.btnRemoveParent}
-                  onClick={() => onRemoveParent(ep.id)}
-                >
-                  ×
-                </button>
-              </div>
-              <div className="field">
-                <label htmlFor={`${ep.id}-net`}>{ui.netAnnualLabel}</label>
-                <input
-                  id={`${ep.id}-net`}
-                  type="number"
-                  min={0}
-                  step={100}
-                  value={ep.netAnnual}
-                  onChange={(e) => onParentNetChange(ep.id, Math.max(0, Number(e.target.value) || 0))}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor={`${ep.id}-pct`}>
-                  {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-                </label>
-                <input
-                  id={`${ep.id}-pct`}
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={activeChild.parentPcts[ep.id] ?? ep.pct}
-                  disabled={!isIncluded}
-                  onChange={(e) =>
-                    onChildPctChange(safeChildIndex, ep.id, clamp(Number(e.target.value) || 0, 0, 100))
-                  }
-                />
-              </div>
-              <div className="parent-card-preview">
-                <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-                <strong>{formatCurrency(activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0, locale)}</strong>
-              </div>
-              {hasMultipleChildren && (
-                <div className="parent-card-preview">
-                  <span>{ui.totalContributionPreview}</span>
-                  <strong>{formatCurrency(result.parentTotals[ep.id]?.totalChildContribution ?? 0, locale)}</strong>
+                <div className="parent-card-actions">
+                  {!isIncluded && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-expanded={!isCollapsed}
+                      aria-label={collapseToggleLabel(isCollapsed, epLabel)}
+                      title={collapseToggleLabel(isCollapsed, epLabel)}
+                      onClick={() => toggleInactiveParentExpanded(ep.id)}
+                    >
+                      {isCollapsed ? '▸' : '▾'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-label={`${ui.btnRemoveParent} ${epLabel}`}
+                    title={ui.btnRemoveParent}
+                    onClick={() => onRemoveParent(ep.id)}
+                  >
+                    ×
+                  </button>
                 </div>
+              </div>
+              {isCollapsed ? (
+                <div className="parent-collapsed-meta">
+                  <span>{formatCurrency(ep.netAnnual, locale)}</span>
+                  {hasMultipleChildren && (
+                    <span>
+                      {' · '}
+                      {ui.totalContributionPreview}:{' '}
+                      {formatCurrency(result.parentTotals[ep.id]?.totalChildContribution ?? 0, locale)}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="field">
+                    <label htmlFor={`${ep.id}-net`}>{ui.netAnnualLabel}</label>
+                    <input
+                      id={`${ep.id}-net`}
+                      type="number"
+                      min={0}
+                      step={100}
+                      value={ep.netAnnual}
+                      onChange={(e) => onParentNetChange(ep.id, Math.max(0, Number(e.target.value) || 0))}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`${ep.id}-pct`}>
+                      {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
+                    </label>
+                    <input
+                      id={`${ep.id}-pct`}
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.5}
+                      value={activeChild.parentPcts[ep.id] ?? ep.pct}
+                      disabled={!isIncluded}
+                      onChange={(e) =>
+                        onChildPctChange(safeChildIndex, ep.id, clamp(Number(e.target.value) || 0, 0, 100))
+                      }
+                    />
+                  </div>
+                  <div className="parent-card-preview">
+                    <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
+                    <strong>{formatCurrency(activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0, locale)}</strong>
+                  </div>
+                  {hasMultipleChildren && (
+                    <div className="parent-card-preview">
+                      <span>{ui.totalContributionPreview}</span>
+                      <strong>{formatCurrency(result.parentTotals[ep.id]?.totalChildContribution ?? 0, locale)}</strong>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           );
