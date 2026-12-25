@@ -40,7 +40,6 @@ import {
 } from './domain/v2Mutations';
 import {
   createDefaultGrossNetInput,
-  currencyForCountry,
   type GrossNetCountry,
   type GrossNetInput,
   type GrossNetScenarioContext,
@@ -549,7 +548,7 @@ export function App() {
         parentId,
         country,
         year: payload.year,
-        currency: currencyForCountry(country),
+        currency: activeCurrency,
         ...(normalizedLocalRegion ? { localRegion: normalizedLocalRegion } : {}),
         childrenUnder18Count,
         children18PlusCount,
@@ -557,7 +556,7 @@ export function App() {
         isCashPayerAnyChild,
       };
     },
-    [activeSlotId, countryPeriods, normalizedLocalRegion, payload, v2Result.parentTotals],
+    [activeCurrency, activeSlotId, countryPeriods, normalizedLocalRegion, payload, v2Result.parentTotals],
   );
 
   const handleOpenGrossNet = useCallback(
@@ -609,6 +608,15 @@ export function App() {
   };
 
   const handleModelChange = (modelId: RulesetModelId) => {
+    const prevCurrency = activeCurrency;
+    const nextCurrency: CurrencyCode =
+      modelId === 'ch_v1'
+        ? 'CHF'
+        : modelId === 'at_v1' || modelId === 'at_stub' || modelId === 'de_v1'
+          ? 'EUR'
+          : (countryPeriods[0]?.[0] === 'CH' ? 'CHF' : 'EUR');
+    const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
+
     commitDraftChange((prev) => {
       const nextCountry =
         modelId === 'at_v1' || modelId === 'at_stub'
@@ -633,6 +641,34 @@ export function App() {
         payload: withCompactedCountryV2(nextPayload, nextPeriods),
       };
     });
+
+    if (prevCurrency !== nextCurrency && hasNonZeroIncome) {
+      setBanner({
+        tone: 'warn',
+        text: `${ui.currencySwitchWarnPrefix} (${prevCurrency} → ${nextCurrency}). ${ui.currencySwitchWarnSuffix}`,
+      });
+    }
+  };
+
+  const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
+    if (payload.modelId !== 'generic_v1') return;
+    const prevCurrency = activeCurrency;
+    const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
+    commitDraftChange((prev) => {
+      const nextPayload: V2ScenarioPayload = { ...prev.payload };
+      if (nextCurrency === 'EUR' && (prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY) !== 'CH') {
+        delete nextPayload.currency;
+      } else {
+        nextPayload.currency = nextCurrency;
+      }
+      return { ...prev, payload: nextPayload };
+    });
+    if (prevCurrency !== nextCurrency && hasNonZeroIncome) {
+      setBanner({
+        tone: 'warn',
+        text: `${ui.currencySwitchWarnPrefix} (${prevCurrency} → ${nextCurrency}). ${ui.currencySwitchWarnSuffix}`,
+      });
+    }
   };
 
   const handleParentExtraChange = (
@@ -1374,6 +1410,7 @@ export function App() {
           onRemoveSpousal={handleRemoveSpousal}
           onCountryPeriodsChange={handleCountryPeriodsChange}
           onLocalRegionChange={handleLocalRegionChange}
+          onCurrencyChange={handleCurrencyChange}
           savedGrossNetParentIds={savedGrossNetParentIds}
           onOpenGrossNet={(pid) => {
             void handleOpenGrossNet(pid);

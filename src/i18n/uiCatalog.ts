@@ -320,6 +320,20 @@ export interface UiCatalog {
   gnOverviewTotalLabel: string;
   gnActualNetInline: string;
   gnBtnApplyNet: string;
+  compareCurrencyMismatchPrefix: string;
+  compareCurrencyMismatchSuffix: string;
+  scenarioCurrencyLabel: string;
+  countryLockedHint: string;
+  regionHintAt: string;
+  regionHintDe: string;
+  regionHintCh: string;
+  regionHintGeneric: string;
+  midYearSwitchExplanation: string;
+  gnFxRateLabel: string;
+  gnConvertToScenarioLabel: string;
+  gnBtnApplyConvertedLabel: string;
+  currencySwitchWarnPrefix: string;
+  currencySwitchWarnSuffix: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -338,17 +352,17 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     ageBracketNone: 'Keine Angabe',
     parentALabel: 'Elternteil A (parent_a)',
     parentBLabel: 'Elternteil B (parent_b)',
-    netAnnualLabel: 'Netto-Gesamtjahresbetrag (€)',
+    netAnnualLabel: 'Netto-Gesamtjahresbetrag',
     pctLabel: 'Prozentteil für Kind (%)',
     contributionPreview: 'Rechnerischer Beitrag',
     careShareLabel: 'Betreuungsschlüssel (Summe 100 %)',
     careSharePresets: 'Schnellwahl',
     careShareFieldA: 'parent_a (Anteil / %)',
     careShareFieldB: 'parent_b (Anteil / %)',
-    countrySectionTitle: 'Land & Zeitraum (vorbereitet)',
-    countrySectionHint: 'ISO-2-Landescode; Regionscode bleibt ausschließlich lokal.',
+    countrySectionTitle: 'Land, Region & Landeswechsel',
+    countrySectionHint: 'Steuert die passende Währung, regionale Richtwerte und optionale Umzüge im Betrachtungsjahr.',
     primaryCountryLabel: 'Land (ISO-2)',
-    midYearSwitchToggle: 'Unterjähriger Landeswechsel (cp)',
+    midYearSwitchToggle: 'Unterjähriger Landeswechsel (optional, cp)',
     period1Label: 'Zeitraum 1',
     period2Label: 'Zeitraum 2',
     fromMonthLabel: 'Von (JJJJ-MM)',
@@ -357,7 +371,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     regionLocalBadge: 'Nur lokal',
     regionLocalPlaceholder: 'AT-9',
     flowTitle: 'Flussrichtung',
-    flowBalanced: 'Ausgeglichen (0 €)',
+    flowBalanced: 'Ausgeglichen',
     flowAToB: 'parent_a → parent_b',
     flowBToA: 'parent_b → parent_a',
     annualAmountLabel: 'Ausgleich (Gesamtjahresbetrag)',
@@ -428,7 +442,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalModeLabel: 'Berechnungsart',
     spousalModeManual: 'Fester Jahresbetrag',
     spousalModeDiffPct: 'Einkommensdifferenz (%)',
-    spousalManualAmountLabel: 'Jahresbetrag (€)',
+    spousalManualAmountLabel: 'Jahresbetrag',
     spousalManualPayerLabel: 'Zahlungsrichtung',
     spousalDiffPctLabel: 'Anteil an Nettodifferenz nach Kindesunterhalt (%)',
     spousalDisclaimerNote: 'Unverbindliche Skizze — Ehegattenunterhalt folgt je nach Land (AT/DE/CH) stark unterschiedlichen Regeln.',
@@ -645,6 +659,20 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnOverviewTotalLabel: 'Gesamt (unterhaltsrelevant)',
     gnActualNetInline: 'Kontonetto (zum Vergleich)',
     gnBtnApplyNet: 'Netto übernehmen',
+    compareCurrencyMismatchPrefix: 'Unterschiedliche Währungen',
+    compareCurrencyMismatchSuffix: '— Differenzen werden nicht verrechnet.',
+    scenarioCurrencyLabel: 'Währung',
+    countryLockedHint: 'Fest an das gewählte Rechenmodell oben gekoppelt. Zum Ändern oben das Rechenmodell wechseln.',
+    regionHintAt: 'Rein informativ (AT-1 bis AT-9) — österreichische Unterhaltssätze gelten bundesweit.',
+    regionHintDe: 'Steuert lokal regionale Hinweise (z. B. DE-SN Pflegeversicherung, DE-BY/DE-BW Kirchensteuer).',
+    regionHintCh: 'Steuert lokal kantonale Familienzulagen & Steuersatz-Schätzung (z. B. CH-ZH, CH-GE).',
+    regionHintGeneric: 'Optionaler lokaler Regionscode (ISO-3166-2), wird nie geteilt.',
+    midYearSwitchExplanation: 'Dokumentiert einen Wohnsitzwechsel im Jahr (z. B. Umzug AT → DE ab Juli) als Hinweis im geteilten Szenario. Die Berechnung nutzt aktuell das oben gewählte Hauptmodell.',
+    gnFxRateLabel: 'Wechselkurs (1 CHF =)',
+    gnConvertToScenarioLabel: 'Übernahme in Szenario-Währung',
+    gnBtnApplyConvertedLabel: 'In {currency} übernehmen',
+    currencySwitchWarnPrefix: 'Währung gewechselt',
+    currencySwitchWarnSuffix: 'Bestehende Beträge wurden nicht automatisch umgerechnet — bitte Werte prüfen.',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -661,17 +689,17 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     ageBracketNone: 'Unspecified',
     parentALabel: 'Parent A (parent_a)',
     parentBLabel: 'Parent B (parent_b)',
-    netAnnualLabel: 'Net Annual Total (€)',
+    netAnnualLabel: 'Net Annual Total',
     pctLabel: 'Child Percentage (%)',
     contributionPreview: 'Calculated contribution',
     careShareLabel: 'Care Share Split (Total 100%)',
     careSharePresets: 'Presets',
     careShareFieldA: 'parent_a (Share / %)',
     careShareFieldB: 'parent_b (Share / %)',
-    countrySectionTitle: 'Country & Period (Prepared)',
-    countrySectionHint: 'ISO-2 country code; region code stays strictly local.',
+    countrySectionTitle: 'Country, Region & Relocation',
+    countrySectionHint: 'Controls active currency, local regional hints, and optional mid-year moves.',
     primaryCountryLabel: 'Country (ISO-2)',
-    midYearSwitchToggle: 'Mid-year country change (cp)',
+    midYearSwitchToggle: 'Mid-year country change (optional, cp)',
     period1Label: 'Period 1',
     period2Label: 'Period 2',
     fromMonthLabel: 'From (YYYY-MM)',
@@ -680,7 +708,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     regionLocalBadge: 'Local only',
     regionLocalPlaceholder: 'AT-9',
     flowTitle: 'Flow Direction',
-    flowBalanced: 'Balanced (0 €)',
+    flowBalanced: 'Balanced',
     flowAToB: 'parent_a → parent_b',
     flowBToA: 'parent_b → parent_a',
     annualAmountLabel: 'Annual Compensation Total',
@@ -751,7 +779,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalModeLabel: 'Calculation mode',
     spousalModeManual: 'Fixed annual amount',
     spousalModeDiffPct: 'Income difference (%)',
-    spousalManualAmountLabel: 'Annual amount (€)',
+    spousalManualAmountLabel: 'Annual amount',
     spousalManualPayerLabel: 'Payment direction',
     spousalDiffPctLabel: 'Share of post-child net difference (%)',
     spousalDisclaimerNote: 'Non-binding sketch — spousal support rules vary widely across jurisdictions (AT/DE/CH).',
@@ -967,5 +995,19 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnOverviewTotalLabel: 'Total (maintenance-relevant)',
     gnActualNetInline: 'Take-home net (for reference)',
     gnBtnApplyNet: 'Apply net',
+    compareCurrencyMismatchPrefix: 'Different currencies',
+    compareCurrencyMismatchSuffix: '— deltas are not subtracted across currencies.',
+    scenarioCurrencyLabel: 'Currency',
+    countryLockedHint: 'Locked to the ruleset model selected at the top. Switch the model above to change it.',
+    regionHintAt: 'Informational only (AT-1 to AT-9) — Austrian child-support rates apply federally.',
+    regionHintDe: 'Controls local regional hints (e.g. DE-SN care insurance, DE-BY/DE-BW church tax).',
+    regionHintCh: 'Controls local cantonal family allowances & tax estimate (e.g. CH-ZH, CH-GE).',
+    regionHintGeneric: 'Optional local region code (ISO-3166-2), never shared.',
+    midYearSwitchExplanation: 'Records a mid-year move (e.g. AT → DE from July) as a note in the shared scenario. Calculations currently use the main model above.',
+    gnFxRateLabel: 'Exchange rate (1 CHF =)',
+    gnConvertToScenarioLabel: 'Apply in scenario currency',
+    gnBtnApplyConvertedLabel: 'Apply in {currency}',
+    currencySwitchWarnPrefix: 'Currency changed',
+    currencySwitchWarnSuffix: 'Existing amounts were not auto-converted — please review values.',
   },
 };

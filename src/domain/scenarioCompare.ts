@@ -1,9 +1,17 @@
-import { calculateScenarioV2 } from './v2Engine';
-import { getAllV2Children, type V2CalculationResult, type V2ScenarioPayload } from './v2Types';
+import { calculateScenarioWithAdapter } from './rulesetAdapter';
+import {
+  getAllV2Children,
+  type CurrencyCode,
+  type V2CalculationResult,
+  type V2ScenarioPayload,
+} from './v2Types';
 
 export interface ScenarioComparisonResult {
   base: V2CalculationResult;
   other: V2CalculationResult;
+  baseCurrency: CurrencyCode;
+  otherCurrency: CurrencyCode;
+  currencyMismatch: boolean;
   childCountBase: number;
   childCountOther: number;
   contributionADiff: number; // other - base
@@ -27,18 +35,23 @@ function signedSpousal(result: V2CalculationResult): number {
 
 /**
  * Pure side-by-side comparison helper for two V2 scenario payloads.
- * Diffs are reported as `other - base`.
+ * Uses each scenario's active ruleset adapter and flags currency mismatches
+ * so EUR and CHF amounts are never silently subtracted from one another.
  */
 export function compareScenariosV2(
   basePayload: V2ScenarioPayload,
   otherPayload: V2ScenarioPayload,
 ): ScenarioComparisonResult {
-  const base = calculateScenarioV2(basePayload);
-  const other = calculateScenarioV2(otherPayload);
+  const base = calculateScenarioWithAdapter(basePayload);
+  const other = calculateScenarioWithAdapter(otherPayload);
+  const currencyMismatch = base.currency !== other.currency;
 
   return {
     base,
     other,
+    baseCurrency: base.currency,
+    otherCurrency: other.currency,
+    currencyMismatch,
     childCountBase: getAllV2Children(basePayload).length,
     childCountOther: getAllV2Children(otherPayload).length,
     contributionADiff: normalizeZero(

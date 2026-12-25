@@ -77,6 +77,7 @@ interface ScenarioFormProps {
   onRemoveSpousal: (spousalIndex: number) => void;
   onCountryPeriodsChange: (periods: CountryPeriod[]) => void;
   onLocalRegionChange: (region: string) => void;
+  onCurrencyChange?: (currency: CurrencyCode) => void;
   savedGrossNetParentIds?: ReadonlySet<string>;
   onOpenGrossNet?: (parentId: string) => void;
 }
@@ -131,6 +132,7 @@ export function ScenarioForm({
   onRemoveSpousal,
   onCountryPeriodsChange,
   onLocalRegionChange,
+  onCurrencyChange,
   savedGrossNetParentIds,
   onOpenGrossNet,
 }: ScenarioFormProps) {
@@ -181,7 +183,9 @@ export function ScenarioForm({
 
   const renderNetFieldHeader = (htmlFor: string, parentId: string) => (
     <div className="net-field-header">
-      <label htmlFor={htmlFor}>{ui.netAnnualLabel}</label>
+      <label htmlFor={htmlFor}>
+        {ui.netAnnualLabel} ({currency})
+      </label>
       {onOpenGrossNet && (
         <button
           type="button"
@@ -218,7 +222,9 @@ export function ScenarioForm({
         )}
         {payload.modelId === 'ch_v1' && (
           <div className="field">
-            <label htmlFor={`${pid}-living`}>{ui.livingCostAnnualLabel}</label>
+            <label htmlFor={`${pid}-living`}>
+              {ui.livingCostAnnualLabel} ({currency})
+            </label>
             <WheelNumberInput
               id={`${pid}-living`}
               min={0}
@@ -1224,7 +1230,9 @@ export function ScenarioForm({
           <div className="country-details-body">
             <div className="field-row-2">
               <div className="field">
-                <label htmlFor="child-own-income">{ui.childOwnIncomeLabel}</label>
+                <label htmlFor="child-own-income">
+                  {ui.childOwnIncomeLabel} ({currency})
+                </label>
                 <WheelNumberInput
                   id="child-own-income"
                   min={0}
@@ -1237,7 +1245,9 @@ export function ScenarioForm({
                 />
               </div>
               <div className="field">
-                <label htmlFor="child-care-cost">{ui.childcareCostLabel}</label>
+                <label htmlFor="child-care-cost">
+                  {ui.childcareCostLabel} ({currency})
+                </label>
                 <WheelNumberInput
                   id="child-care-cost"
                   min={0}
@@ -1402,7 +1412,9 @@ export function ScenarioForm({
               {spousalMode === 'manual' ? (
                 <div className="field-row-2">
                   <div className="field">
-                    <label htmlFor="spousal-manual-amount">{ui.spousalManualAmountLabel}</label>
+                    <label htmlFor="spousal-manual-amount">
+                      {ui.spousalManualAmountLabel} ({currency})
+                    </label>
                     <input
                       ref={spousalManualWheelRef}
                       id="spousal-manual-amount"
@@ -1485,14 +1497,33 @@ export function ScenarioForm({
           <div className="field-row-2">
             <div className="field">
               <label htmlFor="country-primary">{ui.primaryCountryLabel}</label>
-              <input
-                id="country-primary"
-                type="text"
-                maxLength={2}
-                value={period1[0]}
-                placeholder="AT"
-                onChange={(e) => handlePrimaryCountryChange(e.target.value)}
-              />
+              {isNationalModel ? (
+                <div className="static-value-box">
+                  {period1[0]} · {currency}
+                </div>
+              ) : (
+                <div className="gn-country-currency-pair">
+                  <input
+                    id="country-primary"
+                    type="text"
+                    maxLength={2}
+                    value={period1[0]}
+                    placeholder="AT"
+                    onChange={(e) => handlePrimaryCountryChange(e.target.value)}
+                  />
+                  {onCurrencyChange && (
+                    <select
+                      aria-label={ui.scenarioCurrencyLabel}
+                      value={currency}
+                      onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
+                    >
+                      <option value="EUR">EUR</option>
+                      <option value="CHF">CHF</option>
+                    </select>
+                  )}
+                </div>
+              )}
+              {isNationalModel && <span className="hint-text">{ui.countryLockedHint}</span>}
             </div>
 
             <div className="field">
@@ -1508,6 +1539,15 @@ export function ScenarioForm({
                 placeholder={ui.regionLocalPlaceholder}
                 onChange={(e) => onLocalRegionChange(e.target.value.toUpperCase())}
               />
+              <span className="hint-text">
+                {period1[0] === 'AT'
+                  ? ui.regionHintAt
+                  : period1[0] === 'DE'
+                    ? ui.regionHintDe
+                    : period1[0] === 'CH'
+                      ? ui.regionHintCh
+                      : ui.regionHintGeneric}
+              </span>
             </div>
           </div>
 
@@ -1519,6 +1559,7 @@ export function ScenarioForm({
             />
             {ui.midYearSwitchToggle}
           </label>
+          <p className="hint-text" style={{ margin: 0 }}>{ui.midYearSwitchExplanation}</p>
 
           {hasMidYearSwitch && (
             <>

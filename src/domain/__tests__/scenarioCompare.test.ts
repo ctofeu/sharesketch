@@ -60,5 +60,34 @@ describe('compareScenariosV2', () => {
     expect(cmp.contributionBDiff).toBe(3600);
     expect(cmp.totalDemandDiff).toBe(8400);
     expect(cmp.spousalSignedDiff).toBe(2400);
+    expect(cmp.currencyMismatch).toBe(false);
+  });
+
+  it('flags currencyMismatch when comparing EUR (at_v1) against CHF (ch_v1)', () => {
+    const atPayload: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'at_v1',
+      year: 2026,
+      child: { id: 'child_1', ageBracket: '10-18', careShareA: 0, c: 'AT' },
+      parents: {
+        a: { netAnnual: 48000, pct: 0 },
+        b: { netAnnual: 24000, pct: 0 },
+      },
+    };
+    const chPayload: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', ageBracket: '10-18', careShareA: 0, c: 'CH' },
+      parents: {
+        a: { netAnnual: 84000, pct: 0 },
+        b: { netAnnual: 48000, pct: 0 },
+      },
+    };
+
+    const cmp = compareScenariosV2(atPayload, chPayload);
+    expect(cmp.baseCurrency).toBe('EUR');
+    expect(cmp.otherCurrency).toBe('CHF');
+    expect(cmp.currencyMismatch).toBe(true);
   });
 });

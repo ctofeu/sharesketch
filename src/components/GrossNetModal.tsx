@@ -5,18 +5,22 @@ import {
 } from '../domain/grossNet/codec';
 import { calculateGrossNet } from '../domain/grossNet/engine';
 import {
+  convertCurrencyAmount,
   createGrossNetPosition,
+  currencyForCountry,
   defaultAtReliefs,
   defaultChReliefs,
   defaultDeReliefs,
   defaultPositionConfig,
   MAX_GROSS_NET_POSITIONS,
+  resolveChfToEurRate,
   type AtFamilienbonusMode,
   type ChAgeBand,
   type DeTaxClass,
   type DeWorkExpensesMode,
   type GrossNetAmountBasis,
   type GrossNetCountry,
+  type GrossNetCurrency,
   type GrossNetInput,
   type GrossNetPosition,
   type GrossNetPositionKind,
@@ -99,6 +103,26 @@ export function GrossNetModal({
     [input, context.localRegion],
   );
   const fmt = (amount: number) => formatCurrency(amount, locale, result.currency);
+  const fmtScenario = (amount: number) => formatCurrency(amount, locale, context.currency);
+  const fxRate = resolveChfToEurRate(input.chfToEurRate);
+  const calcCurrency = currencyForCountry(input.country);
+  const hasMixedPositionCurrencies = input.positions.some(
+    (p) => (p.currency ?? calcCurrency) !== calcCurrency,
+  );
+  const needsScenarioConversion = result.currency !== context.currency;
+  const showFxControl = hasMixedPositionCurrencies || needsScenarioConversion;
+  const convertedMaintenanceNet = convertCurrencyAmount(
+    result.maintenanceNetAnnual,
+    result.currency,
+    context.currency,
+    fxRate,
+  );
+  const convertedActualNet = convertCurrencyAmount(
+    result.actualNetAnnual,
+    result.currency,
+    context.currency,
+    fxRate,
+  );
   const parentLabel = formatParentName(context.parentId, locale);
 
   const updateInput = (updater: (prev: GrossNetInput) => GrossNetInput) => {
@@ -264,6 +288,7 @@ export function GrossNetModal({
           <div className="gn-positions-list">
             {input.positions.map((pos) => {
               const isFixedNet = pos.kind === 'other_net';
+              const posCurrency: GrossNetCurrency = pos.currency ?? calcCurrency;
               const rawYear = pos.amount * pos.multiplier;
               return (
                 <div key={pos.id} className="gn-position-row">
@@ -312,6 +337,20 @@ export function GrossNetModal({
                       value={pos.amount}
                       onValueChange={(next) => updatePosition(pos.id, { amount: next })}
                     />
+                    <select
+                      className="gn-pos-currency"
+                      aria-label={ui.scenarioCurrencyLabel}
+                      value={posCurrency}
+                      onChange={(e) => {
+                        const nextCur = e.target.value as GrossNetCurrency;
+                        updatePosition(pos.id, {
+                          currency: nextCur === calcCurrency ? undefined : nextCur,
+                        });
+                      }}
+                    >
+                      <option value="EUR">EUR</option>
+                      <option value="CHF">CHF</option>
+                    </select>
                   </div>
 
                   <span className="gn-times" aria-hidden="true">×</span>
@@ -330,7 +369,7 @@ export function GrossNetModal({
                     />
                   </div>
 
-                  <span className="gn-raw-year">{fmt(rawYear)}</span>
+                  <span className="gn-raw-year">{formatCurrency(rawYear, locale, posCurrency)}</span>
 
                   <button
                     type="button"
@@ -365,6 +404,27 @@ export function GrossNetModal({
               <button type="button" className="btn btn-sm" onClick={() => handleAddPosition('other_net')}>
                 + {ui.gnKindOtherNet}
               </button>
+            </div>
+          )}
+
+          {showFxControl && (
+            <div className="gn-fx-row">
+              <label htmlFor="gn-fx-rate">{ui.gnFxRateLabel}</label>
+              <WheelNumberInput
+                id="gn-fx-rate"
+                min={0.1}
+                max={10}
+                step={0.01}
+                decimals={4}
+                value={fxRate}
+                onValueChange={(next) =>
+                  updateInput((prev) => ({
+                    ...prev,
+                    chfToEurRate: Math.min(10, Math.max(0.1, next)),
+                  }))
+                }
+              />
+              <span>EUR</span>
             </div>
           )}
         </section>
@@ -417,6 +477,14 @@ export function GrossNetModal({
             <p className="gn-actual-note">
               {ui.gnActualNetInline}: <strong>{fmt(result.actualNetAnnual)}</strong> {ui.grossNetPerYearSuffix}{' '}
               ({fmt(result.actualNetMonthly)} {ui.grossNetPerMonthSuffix})
+            </p>
+          )}
+
+          {needsScenarioConversion && (
+            <p className="gn-fx-convert-note">
+              {ui.gnConvertToScenarioLabel} ({context.currency}):{' '}
+              <strong>{fmt(result.maintenanceNetAnnual)}</strong> →{' '}
+              <strong>{fmtScenario(convertedMaintenanceNet)}</strong>
             </p>
           )}
 
@@ -948,10 +1016,12 @@ export function GrossNetModal({
                 className="btn btn-sm"
                 onClick={() => {
                   dirtyRef.current = false;
-                  onApplyNet(Math.round(result.actualNetAnnual), input);
+                  onApplyNet(Math.round(convertedActualNet), input);
                 }}
               >
-                {ui.grossNetBtnApplyActual}
+                {needsScenarioConversion
+                  ? `${ui.grossNetBtnApplyActual} (${context.currency})`
+                  : ui.grossNetBtnApplyActual}
               </button>
             )}
             <button
@@ -959,10 +1029,12 @@ export function GrossNetModal({
               className="btn btn-primary"
               onClick={() => {
                 dirtyRef.current = false;
-                onApplyNet(Math.round(result.maintenanceNetAnnual), input);
+                onApplyNet(Math.round(convertedMaintenanceNet), input);
               }}
             >
-              {ui.gnBtnApplyNet}
+              {needsScenarioConversion
+                ? ui.gnBtnApplyConvertedLabel.replace('{currency}', context.currency)
+                : ui.gnBtnApplyNet}
             </button>
             <button type="button" className="btn" onClick={handleClose}>
               {ui.qrClose}

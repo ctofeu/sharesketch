@@ -1860,6 +1860,55 @@ textarea:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
+.gn-country-currency-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px;
+  gap: 6px;
+}
+
+.gn-amount-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px;
+  gap: 4px;
+}
+
+.gn-pos-currency {
+  padding: 4px 4px;
+  font-size: 0.76rem;
+}
+
+.gn-fx-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+  font-size: 0.8rem;
+}
+
+.gn-fx-row input {
+  width: 90px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.gn-fx-convert-note {
+  margin: 2px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: #fff7e6;
+  border: 1px solid #f0d599;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .gn-disclaimer-line {
   margin: 0;
   font-size: 0.75rem;

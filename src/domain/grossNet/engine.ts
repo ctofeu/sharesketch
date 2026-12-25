@@ -7,10 +7,13 @@ import {
   type DeGrossNetTable,
 } from './tables';
 import {
+  convertCurrencyAmount,
   currencyForCountry,
+  resolveChfToEurRate,
   type AtGrossNetReliefs,
   type ChGrossNetReliefs,
   type DeGrossNetReliefs,
+  type GrossNetCurrency,
   type GrossNetInput,
   type GrossNetPosition,
   type GrossNetPositionResult,
@@ -34,6 +37,8 @@ function clampNonNeg(value: number | undefined): number {
 
 interface PositionWork {
   pos: GrossNetPosition;
+  posCurrency: GrossNetCurrency;
+  unitAmountCalc: number;
   rawAnnual: number;
   isDirectNet: boolean;
   sv: number;
@@ -44,13 +49,22 @@ interface PositionWork {
   workExpenses: number;
 }
 
-function initWork(pos: GrossNetPosition): PositionWork {
+function initWork(
+  pos: GrossNetPosition,
+  calcCurrency: GrossNetCurrency,
+  fxRate: number,
+): PositionWork {
   const amount = clampNonNeg(pos.amount);
   const multiplier = clampNonNeg(pos.multiplier);
-  const rawAnnual = round2(amount * multiplier);
+  const posCurrency: GrossNetCurrency = pos.currency ?? calcCurrency;
+  const rawOriginalAnnual = round2(amount * multiplier);
+  const rawAnnual = convertCurrencyAmount(rawOriginalAnnual, posCurrency, calcCurrency, fxRate);
+  const unitAmountCalc = convertCurrencyAmount(amount, posCurrency, calcCurrency, fxRate);
   const isDirectNet = pos.basis === 'net' || pos.kind === 'other_net';
   return {
     pos,
+    posCurrency,
+    unitAmountCalc,
     rawAnnual,
     isDirectNet,
     sv: 0,
@@ -60,6 +74,23 @@ function initWork(pos: GrossNetPosition): PositionWork {
     regularTax: 0,
     workExpenses: 0,
   };
+}
+
+function maybeWarnMixedCurrency(
+  works: PositionWork[],
+  calcCurrency: GrossNetCurrency,
+  fxRate: number,
+  warnings: RulesetWarning[],
+): void {
+  const hasMixed = works.some((w) => w.posCurrency !== calcCurrency && w.rawAnnual > 0);
+  if (hasMixed) {
+    warnings.push({
+      code: 'gross_net_fx_applied',
+      severity: 'info',
+      message: `Mixed position currencies were converted into ${calcCurrency} using 1 CHF = ${fxRate} EUR.`,
+      originalTerm: 'Wechselkurs',
+    });
+  }
 }
 
 function finalizePositions(
@@ -82,6 +113,7 @@ function finalizePositions(
     basis: w.pos.basis,
     amount: clampNonNeg(w.pos.amount),
     multiplier: clampNonNeg(w.pos.multiplier),
+    currency: w.posCurrency,
     rawAnnual: w.rawAnnual,
     socialSecurityAnnual: round2(w.sv),
     taxAnnual: round2(w.szTax + w.regularTax),
@@ -169,7 +201,10 @@ function calculateAtGrossNet(input: GrossNetInput): GrossNetResult {
     grundfreibetragEnabled: true,
   };
 
-  const works = input.positions.map(initWork);
+  const calcCurrency = currencyForCountry('AT');
+  const fxRate = resolveChfToEurRate(input.chfToEurRate);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRate));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRate, warnings);
   const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
   const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
   const otherGrossWorks = works.filter(
@@ -180,7 +215,7 @@ function calculateAtGrossNet(input: GrossNetInput): GrossNetResult {
   let totalEmployedGross = 0;
   let totalAsvgSz = 0;
   for (const w of employedGrossWorks) {
-    const amount = clampNonNeg(w.pos.amount);
+    const amount = w.unitAmountCalc;
     const mult = clampNonNeg(w.pos.multiplier);
     const ongoingMonths = Math.min(mult, 12);
     const szMonths = Math.max(0, mult - 12);
@@ -247,7 +282,7 @@ function calculateAtGrossNet(input: GrossNetInput): GrossNetResult {
       w.regularTaxable = Math.max(0, w.rawAnnual - w.sv - gfbShare);
     }
     for (const w of employedGrossWorks) {
-      const amount = clampNonNeg(w.pos.amount);
+      const amount = w.unitAmountCalc;
       const ongoingMonths = Math.min(clampNonNeg(w.pos.multiplier), 12);
       const ongoingGross = amount * ongoingMonths;
       const szSvApprox = totalAsvgSz > 0 ? Math.min(w.sv, (w.szTaxable / Math.max(1, w.rawAnnual)) * w.sv) : 0;
@@ -430,7 +465,10 @@ function calculateDeGrossNet(input: GrossNetInput, localRegion?: string): GrossN
     });
   }
 
-  const works = input.positions.map(initWork);
+  const calcCurrency = currencyForCountry('DE');
+  const fxRate = resolveChfToEurRate(input.chfToEurRate);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRate));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRate, warnings);
   const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
   const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
   const otherGrossWorks = works.filter(
@@ -614,7 +652,10 @@ function calculateChGrossNet(input: GrossNetInput, localRegion?: string): GrossN
     childTaxDeductionChildren: 0,
   };
 
-  const works = input.positions.map(initWork);
+  const calcCurrency = currencyForCountry('CH');
+  const fxRate = resolveChfToEurRate(input.chfToEurRate);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRate));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRate, warnings);
   const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
   const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
   const otherGrossWorks = works.filter(

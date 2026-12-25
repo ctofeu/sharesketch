@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateGrossNet } from '../engine';
-import type { GrossNetInput } from '../types';
+import { convertCurrencyAmount, type GrossNetInput } from '../types';
 
 function makeInput(overrides: Partial<GrossNetInput>): GrossNetInput {
   return {
@@ -201,5 +201,25 @@ describe('calculateGrossNet (position-based AT/DE/CH)', () => {
     expect(res.maintenanceNetAnnual).toBe(6750);
     expect(res.positionResults[0].netContributionAnnual).toBe(6750);
     expect(res.positionResults[0].sharePct).toBe(100);
+  });
+
+  it('converts mixed EUR/CHF positions cleanly using chfToEurRate without summing mismatched currencies', () => {
+    const res = calculateGrossNet(
+      makeInput({
+        country: 'AT',
+        year: 2026,
+        chfToEurRate: 1.05,
+        positions: [
+          { id: 'pos_1', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 6, currency: 'EUR' },
+          { id: 'pos_2', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 6, currency: 'CHF' },
+        ],
+      }),
+    );
+
+    // 6,000 EUR + (6,000 CHF * 1.05 = 6,300 EUR) = 12,300 EUR
+    expect(res.currency).toBe('EUR');
+    expect(res.maintenanceNetAnnual).toBeCloseTo(12300, 2);
+    expect(res.warnings.some((w) => w.code === 'gross_net_fx_applied')).toBe(true);
+    expect(convertCurrencyAmount(12300, 'EUR', 'CHF', 1.05)).toBeCloseTo(11714.29, 2);
   });
 });

@@ -23,25 +23,36 @@ const SAMPLE_CONTEXT = {
 };
 
 describe('private Gross-to-Net codec, share rejection & storage (positions schema)', () => {
-  it('round-trips private JSON exports including Markdown code fences', () => {
+  it('round-trips private JSON exports including Markdown code fences and FX metadata', () => {
     const input = createDefaultGrossNetInput(SAMPLE_CONTEXT);
+    input.chfToEurRate = 1.05;
     input.positions = [
       { id: 'pos_1', kind: 'employed', basis: 'gross', amount: 4000, multiplier: 14 },
-      { id: 'pos_2', kind: 'childcare_benefit', basis: 'net', amount: 1200, multiplier: 4.5 },
+      { id: 'pos_2', kind: 'childcare_benefit', basis: 'net', amount: 1200, multiplier: 4.5, currency: 'CHF' },
     ];
 
     const exported = exportPrivateGrossNetJson(input, true);
     const parsedDirect = importPrivateGrossNetJson(exported);
     expect(parsedDirect.ok).toBe(true);
     if (parsedDirect.ok) {
+      expect(parsedDirect.input.chfToEurRate).toBe(1.05);
       expect(parsedDirect.input.positions).toHaveLength(2);
       expect(parsedDirect.input.positions[0].amount).toBe(4000);
       expect(parsedDirect.input.positions[1].multiplier).toBe(4.5);
+      expect(parsedDirect.input.positions[1].currency).toBe('CHF');
     }
 
     const fenced = `\`\`\`json\n${exported}\n\`\`\``;
     const parsedFenced = importPrivateGrossNetJson(fenced);
     expect(parsedFenced.ok).toBe(true);
+
+    const badFx = JSON.stringify({
+      kind: 'sharesketch_gross_net_private',
+      v: 1,
+      localOnly: true,
+      input: { ...input, chfToEurRate: 25 },
+    });
+    expect(importPrivateGrossNetJson(badFx).ok).toBe(false);
   });
 
   it('strictly rejects unknown PII keys on input and inside positions', () => {

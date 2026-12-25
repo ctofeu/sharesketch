@@ -2,7 +2,9 @@ import type { RulesetWarning } from '../rulesetAdapter';
 
 export const PRIVATE_GROSS_NET_KIND = 'sharesketch_gross_net_private' as const;
 export const MAX_GROSS_NET_POSITIONS = 12;
+export const DEFAULT_CHF_TO_EUR_RATE = 1.06;
 
+export type GrossNetCurrency = 'EUR' | 'CHF';
 export type GrossNetCountry = 'AT' | 'DE' | 'CH';
 export type GrossNetPositionKind =
   | 'employed'
@@ -24,6 +26,7 @@ export interface GrossNetPosition {
   basis: GrossNetAmountBasis;
   amount: number;
   multiplier: number;
+  currency?: GrossNetCurrency;
 }
 
 export interface AtGrossNetReliefs {
@@ -60,6 +63,7 @@ export interface ChGrossNetReliefs {
 export interface GrossNetInput {
   country: GrossNetCountry;
   year: number;
+  chfToEurRate?: number;
   positions: GrossNetPosition[];
   at?: AtGrossNetReliefs;
   de?: DeGrossNetReliefs;
@@ -74,7 +78,7 @@ export interface GrossNetScenarioContext {
   parentId: string;
   country: GrossNetCountry;
   year: number;
-  currency: 'EUR' | 'CHF';
+  currency: GrossNetCurrency;
   localRegion?: string;
   childrenUnder18Count: number;
   children18PlusCount: number;
@@ -88,6 +92,7 @@ export interface GrossNetPositionResult {
   basis: GrossNetAmountBasis;
   amount: number;
   multiplier: number;
+  currency: GrossNetCurrency;
   rawAnnual: number;
   socialSecurityAnnual: number;
   taxAnnual: number;
@@ -127,8 +132,31 @@ export function defaultPaymentsForCountry(country: GrossNetCountry): 12 | 13 | 1
   return 12;
 }
 
-export function currencyForCountry(country: GrossNetCountry): 'EUR' | 'CHF' {
+export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
   return country === 'CH' ? 'CHF' : 'EUR';
+}
+
+export function resolveChfToEurRate(rate: number | undefined): number {
+  if (typeof rate === 'number' && Number.isFinite(rate) && rate >= 0.1 && rate <= 10) {
+    return rate;
+  }
+  return DEFAULT_CHF_TO_EUR_RATE;
+}
+
+/**
+ * Converts a monetary amount between EUR and CHF using `1 CHF = chfToEurRate EUR`.
+ */
+export function convertCurrencyAmount(
+  amount: number,
+  from: GrossNetCurrency,
+  to: GrossNetCurrency,
+  chfToEurRate: number = DEFAULT_CHF_TO_EUR_RATE,
+): number {
+  if (from === to) return amount;
+  const rate = resolveChfToEurRate(chfToEurRate);
+  const raw = from === 'CHF' ? amount * rate : amount / rate;
+  const rounded = Math.round(raw * 100) / 100;
+  return Object.is(rounded, -0) ? 0 : rounded;
 }
 
 export function defaultPositionConfig(

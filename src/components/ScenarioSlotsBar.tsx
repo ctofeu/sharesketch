@@ -77,9 +77,9 @@ export function ScenarioSlotsBar({
       ? compareScenariosV2(asV2Payload(activeEntry.slot.payload), asV2Payload(compareEntry.slot.payload))
       : null;
 
-  const formatOffset = (deltaA: number): string => {
-    if (Math.abs(deltaA) < 1e-9) return formatCurrency(0, locale, currency);
-    return `${deltaA > 0 ? 'A→B ' : 'B→A '}${formatCurrency(Math.abs(deltaA), locale, currency)}`;
+  const formatOffset = (deltaA: number, cur: CurrencyCode): string => {
+    if (Math.abs(deltaA) < 1e-9) return formatCurrency(0, locale, cur);
+    return `${deltaA > 0 ? 'A→B ' : 'B→A '}${formatCurrency(Math.abs(deltaA), locale, cur)}`;
   };
 
   return (
@@ -184,46 +184,77 @@ export function ScenarioSlotsBar({
               </label>
             </div>
 
+            {comparison.currencyMismatch && (
+              <p className="hint-text" role="alert">
+                {ui.compareCurrencyMismatchPrefix} ({comparison.baseCurrency} vs. {comparison.otherCurrency}){' '}
+                {ui.compareCurrencyMismatchSuffix}
+              </p>
+            )}
+
             <table className="breakdown-table compare-table">
               <thead>
                 <tr>
                   <th>{ui.compareMetric}</th>
-                  <th>{activeEntry.label}</th>
-                  <th>{compareEntry.label}</th>
+                  <th>
+                    {activeEntry.label} ({comparison.baseCurrency})
+                  </th>
+                  <th>
+                    {compareEntry.label} ({comparison.otherCurrency})
+                  </th>
                   <th>Δ</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>{ui.breakdownTotalDemand}</td>
-                  <td>{formatCurrency(comparison.base.childSupport.totalDemand, locale, currency)}</td>
-                  <td>{formatCurrency(comparison.other.childSupport.totalDemand, locale, currency)}</td>
-                  <td>{formatSignedCurrency(comparison.totalDemandDiff, locale, currency)}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.totalDemand, locale, comparison.baseCurrency)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.totalDemand, locale, comparison.otherCurrency)}</td>
+                  <td>
+                    {comparison.currencyMismatch
+                      ? '–'
+                      : formatSignedCurrency(comparison.totalDemandDiff, locale, currency)}
+                  </td>
                 </tr>
                 <tr>
                   <td>{`${ui.contributionPreview} ${formatParentName('parent_a', locale)}`}</td>
-                  <td>{formatCurrency(comparison.base.childSupport.contributionA, locale, currency)}</td>
-                  <td>{formatCurrency(comparison.other.childSupport.contributionA, locale, currency)}</td>
-                  <td>{formatSignedCurrency(comparison.contributionADiff, locale, currency)}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.contributionA, locale, comparison.baseCurrency)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.contributionA, locale, comparison.otherCurrency)}</td>
+                  <td>
+                    {comparison.currencyMismatch
+                      ? '–'
+                      : formatSignedCurrency(comparison.contributionADiff, locale, currency)}
+                  </td>
                 </tr>
                 <tr>
                   <td>{`${ui.contributionPreview} ${formatParentName('parent_b', locale)}`}</td>
-                  <td>{formatCurrency(comparison.base.childSupport.contributionB, locale, currency)}</td>
-                  <td>{formatCurrency(comparison.other.childSupport.contributionB, locale, currency)}</td>
-                  <td>{formatSignedCurrency(comparison.contributionBDiff, locale, currency)}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.contributionB, locale, comparison.baseCurrency)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.contributionB, locale, comparison.otherCurrency)}</td>
+                  <td>
+                    {comparison.currencyMismatch
+                      ? '–'
+                      : formatSignedCurrency(comparison.contributionBDiff, locale, currency)}
+                  </td>
                 </tr>
                 <tr>
                   <td>{ui.compareOffsetLabel}</td>
-                  <td>{formatOffset(comparison.base.childSupport.deltaA)}</td>
-                  <td>{formatOffset(comparison.other.childSupport.deltaA)}</td>
-                  <td>{formatSignedCurrency(comparison.betweenParentsDeltaDiff, locale, currency)}</td>
+                  <td>{formatOffset(comparison.base.childSupport.deltaA, comparison.baseCurrency)}</td>
+                  <td>{formatOffset(comparison.other.childSupport.deltaA, comparison.otherCurrency)}</td>
+                  <td>
+                    {comparison.currencyMismatch
+                      ? '–'
+                      : formatSignedCurrency(comparison.betweenParentsDeltaDiff, locale, currency)}
+                  </td>
                 </tr>
                 {(comparison.base.spousalSupport.enabled || comparison.other.spousalSupport.enabled) && (
                   <tr>
                     <td>{ui.spousalFlowTitle}</td>
-                    <td>{formatCurrency(comparison.base.spousalSupport.transfer?.annualAmount ?? 0, locale, currency)}</td>
-                    <td>{formatCurrency(comparison.other.spousalSupport.transfer?.annualAmount ?? 0, locale, currency)}</td>
-                    <td>{formatSignedCurrency(comparison.spousalSignedDiff, locale, currency)}</td>
+                    <td>{formatCurrency(comparison.base.spousalSupport.transfer?.annualAmount ?? 0, locale, comparison.baseCurrency)}</td>
+                    <td>{formatCurrency(comparison.other.spousalSupport.transfer?.annualAmount ?? 0, locale, comparison.otherCurrency)}</td>
+                    <td>
+                      {comparison.currencyMismatch
+                        ? '–'
+                        : formatSignedCurrency(comparison.spousalSignedDiff, locale, currency)}
+                    </td>
                   </tr>
                 )}
               </tbody>

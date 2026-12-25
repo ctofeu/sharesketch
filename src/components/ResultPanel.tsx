@@ -77,7 +77,7 @@ export function ResultPanel({
       ? flowAToBText
       : bpDirection === 'b_to_a'
         ? flowBToAText
-        : ui.flowBalanced;
+        : `${ui.flowBalanced} (${fmt(0)})`;
 
   const hasMultipleSpousals = spousalSupport.claims.length > 1;
 

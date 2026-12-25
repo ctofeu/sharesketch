@@ -136,7 +136,7 @@ const genericV2Wrapper: V2RulesetAdapter = {
     }
     return {
       ...base,
-      currency: payload.currency ?? 'EUR',
+      currency: payload.currency ?? (payload.child.c === 'CH' ? 'CHF' : 'EUR'),
       warnings,
       trace: [],
     };
@@ -183,7 +183,7 @@ const atStubV2Wrapper: V2RulesetAdapter = {
     }
     return {
       ...base,
-      currency: payload.currency ?? 'EUR',
+      currency: payload.currency ?? (payload.child.c === 'CH' ? 'CHF' : 'EUR'),
       warnings,
       trace: [],
     };

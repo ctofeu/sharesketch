@@ -12,6 +12,7 @@ import {
   type DeWorkExpensesMode,
   type GrossNetAmountBasis,
   type GrossNetCountry,
+  type GrossNetCurrency,
   type GrossNetInput,
   type GrossNetPosition,
   type GrossNetPositionKind,
@@ -26,6 +27,7 @@ const ENVELOPE_ALLOWED_KEYS = new Set(['kind', 'v', 'localOnly', 'input']);
 const INPUT_ALLOWED_KEYS = new Set([
   'country',
   'year',
+  'chfToEurRate',
   'positions',
   'at',
   'de',
@@ -34,7 +36,7 @@ const INPUT_ALLOWED_KEYS = new Set([
   'extraTaxCreditAnnual',
   'customMaintenanceAdjustmentAnnual',
 ]);
-const POSITION_ALLOWED_KEYS = new Set(['id', 'kind', 'basis', 'amount', 'multiplier']);
+const POSITION_ALLOWED_KEYS = new Set(['id', 'kind', 'basis', 'amount', 'multiplier', 'currency']);
 const AT_ALLOWED_KEYS = new Set([
   'familienbonusMode',
   'childrenUnder18',
@@ -64,6 +66,7 @@ const CH_ALLOWED_KEYS = new Set([
   'customBvgAnnual',
 ]);
 
+const CURRENCIES = new Set<GrossNetCurrency>(['EUR', 'CHF']);
 const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH']);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
   'employed',
@@ -169,6 +172,18 @@ function validatePositions(raw: unknown, issues: ValidationIssue[]): GrossNetPos
 
     const amount = checkNonNegNumber(item.amount, `${path}.amount`, issues);
     const multiplier = checkNonNegNumber(item.multiplier, `${path}.multiplier`, issues, MAX_MULTIPLIER);
+    let currency: GrossNetCurrency | undefined;
+    if (item.currency !== undefined) {
+      if (CURRENCIES.has(item.currency as GrossNetCurrency)) {
+        currency = item.currency as GrossNetCurrency;
+      } else {
+        issues.push({
+          path: `${path}.currency`,
+          code: 'invalid_currency',
+          message: `${path}.currency must be "EUR" or "CHF".`,
+        });
+      }
+    }
 
     out.push({
       id: typeof item.id === 'string' ? item.id : `pos_${i + 1}`,
@@ -176,6 +191,7 @@ function validatePositions(raw: unknown, issues: ValidationIssue[]): GrossNetPos
       basis: item.basis as GrossNetAmountBasis,
       amount,
       multiplier,
+      ...(currency ? { currency } : {}),
     });
   }
   return out;
@@ -317,6 +333,19 @@ export function validatePrivateGrossNetInput(raw: unknown): PrivateGrossNetValid
     issues.push({ path: 'input.year', code: 'invalid_year', message: 'year must be an integer between 1900 and 2200.' });
   }
 
+  let chfToEurRate: number | undefined;
+  if (raw.chfToEurRate !== undefined) {
+    if (!isFiniteNumber(raw.chfToEurRate) || raw.chfToEurRate < 0.1 || raw.chfToEurRate > 10) {
+      issues.push({
+        path: 'input.chfToEurRate',
+        code: 'invalid_number',
+        message: 'chfToEurRate must be a finite number between 0.1 and 10.',
+      });
+    } else {
+      chfToEurRate = raw.chfToEurRate;
+    }
+  }
+
   const positions = validatePositions(raw.positions, issues);
   const at = raw.at !== undefined ? validateAt(raw.at, issues) : undefined;
   const de = raw.de !== undefined ? validateDe(raw.de, issues) : undefined;
@@ -354,6 +383,7 @@ export function validatePrivateGrossNetInput(raw: unknown): PrivateGrossNetValid
   const out: GrossNetInput = {
     country: raw.country as GrossNetCountry,
     year: raw.year as number,
+    ...(chfToEurRate !== undefined ? { chfToEurRate } : {}),
     positions,
     ...(at ? { at } : {}),
     ...(de ? { de } : {}),
