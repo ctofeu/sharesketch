@@ -130,4 +130,37 @@ describe('scenarioStore', () => {
       expect(importStoreBackupJson(raw).ok).toBe(false);
     }
   });
+
+  it('persists and backs up V2 direct_to_child + spousal payloads with local region', async () => {
+    const store = await createScenarioStore({ indexedDB: new IDBFactory() });
+    const v2Record: LocalScenarioRecord = {
+      id: DEFAULT_SCENARIO_ID,
+      updatedAt: 1700000000000,
+      payload: {
+        v: 2,
+        modelId: 'generic_v1',
+        year: 2026,
+        child: { id: 'child_1', ageBracket: '19+', careShareA: 0.5, payoutMode: 'direct_to_child' },
+        parents: { a: { netAnnual: 50000, pct: 20 }, b: { netAnnual: 30000, pct: 15 } },
+        spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 20 },
+      },
+      localMeta: {
+        region: 'AT-9',
+        countryPeriods: [['AT']],
+      },
+    };
+
+    await store.save(v2Record);
+    const loaded = await store.load();
+    expect(loaded?.payload).toEqual(v2Record.payload);
+    expect(loaded?.localMeta.region).toBe('AT-9');
+
+    const backupJson = exportStoreBackupJson(v2Record);
+    const restored = importStoreBackupJson(backupJson);
+    expect(restored.ok).toBe(true);
+    if (restored.ok) {
+      expect(restored.record.payload).toEqual(v2Record.payload);
+      expect(restored.record.localMeta.region).toBe('AT-9');
+    }
+  });
 });

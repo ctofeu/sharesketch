@@ -59,7 +59,7 @@ export interface LocalScenarioMeta {
 export interface LocalScenarioRecord {
   id: string;
   updatedAt: number;
-  payload: V1ScenarioPayload;
+  payload: V1ScenarioPayload | import('./v2Types').V2ScenarioPayload;
   localMeta: LocalScenarioMeta;
 }
 

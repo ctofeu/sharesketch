@@ -82,6 +82,31 @@ describe('buildScenarioExpression', () => {
       }
     }
   });
+
+  it('builds total direct payment expression in V2 direct_to_child mode', () => {
+    const directV2 = {
+      v: 2 as const,
+      modelId: 'generic_v1' as const,
+      year: 2026,
+      child: { id: 'child_1', careShareA: 0.9, payoutMode: 'direct_to_child' as const },
+      parents: {
+        a: { netAnnual: 50000, pct: 20 },
+        b: { netAnnual: 30000, pct: 15 },
+      },
+    };
+
+    const annual = evaluateExpression(buildScenarioExpression(directV2));
+    expect(annual.ok).toBe(true);
+    if (annual.ok) {
+      expect(annual.value).toBeCloseTo(14500, 8);
+    }
+
+    const monthly = evaluateExpression(buildScenarioExpression(directV2, { monthly: true }));
+    expect(monthly.ok).toBe(true);
+    if (monthly.ok) {
+      expect(monthly.value).toBeCloseTo(14500 / 12, 8);
+    }
+  });
 });
 
 describe('computeCareShareFromRatio', () => {

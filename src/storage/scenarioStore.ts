@@ -1,5 +1,7 @@
 import { normalizeCountryPeriods, normalizeRegionCode } from '../domain/countryPeriods';
-import { DEFAULT_SCENARIO_ID, type LocalScenarioRecord } from '../domain/types';
+import { DEFAULT_SCENARIO_ID, type CountryPeriod, type LocalScenarioRecord, type V1ScenarioPayload } from '../domain/types';
+import { validateV2ScenarioPayload } from '../domain/v2Migration';
+import type { V2ScenarioPayload } from '../domain/v2Types';
 import { validateV1ScenarioPayload } from '../domain/validation';
 
 const DB_NAME = 'sharesketch_v1';
@@ -28,7 +30,10 @@ export function sanitizeLocalRecord(record: LocalScenarioRecord): LocalScenarioR
     ? record.id
     : DEFAULT_SCENARIO_ID;
 
-  const validated = validateV1ScenarioPayload(record.payload);
+  const validated =
+    record.payload && typeof record.payload === 'object' && record.payload.v === 2
+      ? validateV2ScenarioPayload(record.payload)
+      : validateV1ScenarioPayload(record.payload);
   if (!validated.ok) {
     throw new Error(`Invalid scenario payload for storage: ${validated.issues.map((i) => i.message).join('; ')}`);
   }
@@ -51,26 +56,47 @@ export function sanitizeLocalRecord(record: LocalScenarioRecord): LocalScenarioR
   };
 }
 
+function clonePayload(payload: V1ScenarioPayload | V2ScenarioPayload): V1ScenarioPayload | V2ScenarioPayload {
+  const cp = payload.child.cp
+    ? payload.child.cp.map((p) => [...p] as CountryPeriod)
+    : undefined;
+
+  if (payload.v === 2) {
+    return {
+      ...payload,
+      child: {
+        ...payload.child,
+        ...(cp ? { cp } : {}),
+      },
+      parents: {
+        a: { ...payload.parents.a },
+        b: { ...payload.parents.b },
+      },
+      ...(payload.spousal ? { spousal: { ...payload.spousal } } : {}),
+    };
+  }
+
+  return {
+    ...payload,
+    child: {
+      ...payload.child,
+      ...(cp ? { cp } : {}),
+    },
+    parents: {
+      a: { ...payload.parents.a },
+      b: { ...payload.parents.b },
+    },
+  };
+}
+
 function cloneRecord(record: LocalScenarioRecord): LocalScenarioRecord {
   return {
     id: record.id,
     updatedAt: record.updatedAt,
-    payload: {
-      ...record.payload,
-      child: {
-        ...record.payload.child,
-        ...(record.payload.child.cp
-          ? { cp: record.payload.child.cp.map((p) => [...p] as LocalScenarioRecord['payload']['child']['cp'] extends (infer T)[] | undefined ? T : never) }
-          : {}),
-      },
-      parents: {
-        a: { ...record.payload.parents.a },
-        b: { ...record.payload.parents.b },
-      },
-    },
+    payload: clonePayload(record.payload),
     localMeta: {
       ...(record.localMeta.region !== undefined ? { region: record.localMeta.region } : {}),
-      countryPeriods: record.localMeta.countryPeriods.map((p) => [...p] as LocalScenarioRecord['localMeta']['countryPeriods'][number]),
+      countryPeriods: record.localMeta.countryPeriods.map((p) => [...p] as CountryPeriod),
     },
   };
 }

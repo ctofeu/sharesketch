@@ -71,13 +71,15 @@ describe('RulesetAdapter contract & stub registration', () => {
 
       const loaded = await store.load(DEFAULT_SCENARIO_ID);
       expect(loaded?.localMeta.region).toBe(region);
+      expect(loaded?.payload.v).toBe(1);
+      if (!loaded || loaded.payload.v !== 1) continue;
 
-      const json = exportScenarioJson(loaded!.payload);
+      const json = exportScenarioJson(loaded.payload);
       expect(json).not.toContain(region);
       expect(json).not.toContain('"region"');
       expect(json).not.toContain('"lang"');
 
-      const urlRes = encodeShareUrl(loaded!.payload, baseUrl);
+      const urlRes = encodeShareUrl(loaded.payload, baseUrl);
       expect(urlRes.ok).toBe(true);
       if (urlRes.ok) {
         const decoded = decodeShareHash(urlRes.url);

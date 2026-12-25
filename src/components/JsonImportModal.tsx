@@ -1,12 +1,12 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
-import { importScenarioJson } from '../codec/shareCodec';
-import type { V1ScenarioPayload } from '../domain/types';
+import { importScenarioV2Json } from '../codec/v2ShareCodec';
+import type { V2ScenarioPayload } from '../domain/v2Types';
 import type { ValidationIssue } from '../domain/validation';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface JsonImportModalProps {
   ui: UiCatalog;
-  onImport: (payload: V1ScenarioPayload) => void;
+  onImport: (payload: V2ScenarioPayload) => void;
   onClose: () => void;
 }
 
@@ -35,7 +35,7 @@ export function JsonImportModal({ ui, onImport, onClose }: JsonImportModalProps)
   };
 
   const handleValidateAndLoad = () => {
-    const result = importScenarioJson(rawJson);
+    const result = importScenarioV2Json(rawJson);
     if (!result.ok) {
       setIssues(result.issues);
       return;

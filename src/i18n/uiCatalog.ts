@@ -94,6 +94,26 @@ export interface UiCatalog {
   calcClearLabel: string;
   calcFormulaToggle: string;
   calcError: string;
+  directToChildToggle: string;
+  directToChildHint: string;
+  directToChildSummary: string;
+  directToChildTotalLabel: string;
+  childFlowBadge: string;
+  spousalSectionTitle: string;
+  spousalActiveBadge: string;
+  spousalEnableToggle: string;
+  spousalModeLabel: string;
+  spousalModeManual: string;
+  spousalModeDiffPct: string;
+  spousalManualAmountLabel: string;
+  spousalManualPayerLabel: string;
+  spousalDiffPctLabel: string;
+  spousalDisclaimerNote: string;
+  spousalFlowTitle: string;
+  spousalBaseA: string;
+  spousalBaseB: string;
+  netSummaryTitle: string;
+  netSummaryNote: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -191,6 +211,26 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     calcClearLabel: 'Leeren',
     calcFormulaToggle: 'Ergebnis-Rechnung einfügen',
     calcError: 'Ungültiger Ausdruck oder Division durch 0.',
+    directToChildToggle: 'Zahlung direkt an child_1 (z. B. 19+ / eigener Haushalt)',
+    directToChildHint: 'Beide Elternteile zahlen ihren Beitrag direkt an child_1 — der Betreuungsschlüssel ist in diesem Modus inaktiv.',
+    directToChildSummary: 'Direktzahlung an child_1',
+    directToChildTotalLabel: 'Gesamtbetrag an child_1 (Jahr)',
+    childFlowBadge: 'Kindesunterhalt',
+    spousalSectionTitle: 'Ehegattenunterhalt (optional)',
+    spousalActiveBadge: 'Aktiv',
+    spousalEnableToggle: 'Ehegattenunterhalt als separaten Posten einbeziehen',
+    spousalModeLabel: 'Berechnungsart',
+    spousalModeManual: 'Fester Jahresbetrag',
+    spousalModeDiffPct: 'Einkommensdifferenz (%)',
+    spousalManualAmountLabel: 'Jahresbetrag (€)',
+    spousalManualPayerLabel: 'Zahlungsrichtung',
+    spousalDiffPctLabel: 'Anteil an Nettodifferenz nach Kindesunterhalt (%)',
+    spousalDisclaimerNote: 'Unverbindliche Skizze — Ehegattenunterhalt folgt je nach Land (AT/DE/CH) stark unterschiedlichen Regeln.',
+    spousalFlowTitle: 'Ehegattenunterhalt (separat)',
+    spousalBaseA: 'Basis nach Kindesunterhalt (parent_a)',
+    spousalBaseB: 'Basis nach Kindesunterhalt (parent_b)',
+    netSummaryTitle: 'Informative Gesamtsumme (parent_a ↔ parent_b)',
+    netSummaryNote: 'Rein informativ — Kindes- und Ehegattenunterhalt sind rechtlich getrennte Ansprüche.',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -286,5 +326,25 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     calcClearLabel: 'Clear',
     calcFormulaToggle: 'Load scenario calculation',
     calcError: 'Invalid expression or division by zero.',
+    directToChildToggle: 'Direct payment to child_1 (e.g. 19+ / own household)',
+    directToChildHint: 'Both parents pay their contribution directly to child_1 — care-share split is inactive in this mode.',
+    directToChildSummary: 'Direct payment to child_1',
+    directToChildTotalLabel: 'Total paid to child_1 (annual)',
+    childFlowBadge: 'Child support',
+    spousalSectionTitle: 'Spousal support (optional)',
+    spousalActiveBadge: 'Active',
+    spousalEnableToggle: 'Include spousal support as a separate claim',
+    spousalModeLabel: 'Calculation mode',
+    spousalModeManual: 'Fixed annual amount',
+    spousalModeDiffPct: 'Income difference (%)',
+    spousalManualAmountLabel: 'Annual amount (€)',
+    spousalManualPayerLabel: 'Payment direction',
+    spousalDiffPctLabel: 'Share of post-child net difference (%)',
+    spousalDisclaimerNote: 'Non-binding sketch — spousal support rules vary widely across jurisdictions (AT/DE/CH).',
+    spousalFlowTitle: 'Spousal support (separate)',
+    spousalBaseA: 'Post-child base (parent_a)',
+    spousalBaseB: 'Post-child base (parent_b)',
+    netSummaryTitle: 'Informative combined total (parent_a ↔ parent_b)',
+    netSummaryNote: 'Informative only — child and spousal support are legally separate claims.',
   },
 };

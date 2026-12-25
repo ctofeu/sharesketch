@@ -1,4 +1,5 @@
 import type { V1ScenarioPayload } from './types';
+import type { V2ScenarioPayload } from './v2Types';
 
 export type CalcEvalResult =
   | { ok: true; value: number; formatted: string }
@@ -209,19 +210,29 @@ export function evaluateExpression(input: string): CalcEvalResult {
 }
 
 /**
- * Builds one combined arithmetic expression representing the full `generic_v1` deltaA calculation.
+ * Builds one combined arithmetic expression representing the active child-support calculation.
+ * - In V1 / `between_parents` mode: computes `deltaA`.
+ * - In V2 `direct_to_child` mode: computes total direct payments (`contributionA + contributionB`).
  * When `monthly` is true, wraps the annual expression with `(...) / 12`.
  */
 export function buildScenarioExpression(
-  payload: V1ScenarioPayload,
+  payload: V1ScenarioPayload | V2ScenarioPayload,
   options: { monthly?: boolean } = {},
 ): string {
   const netA = formatCalcNumber(payload.parents.a.netAnnual);
   const pctA = formatCalcNumber(payload.parents.a.pct);
   const netB = formatCalcNumber(payload.parents.b.netAnnual);
   const pctB = formatCalcNumber(payload.parents.b.pct);
-  const careShareA = formatCalcNumber(payload.child.careShareA);
 
+  const isDirectToChild =
+    'payoutMode' in payload.child && payload.child.payoutMode === 'direct_to_child';
+
+  if (isDirectToChild) {
+    const totalAnnual = `(${netA} * (${pctA} / 100)) + (${netB} * (${pctB} / 100))`;
+    return options.monthly ? `(${totalAnnual}) / 12` : totalAnnual;
+  }
+
+  const careShareA = formatCalcNumber(payload.child.careShareA);
   const annual = `(${netA} * (${pctA} / 100)) - (((${netA} * (${pctA} / 100)) + (${netB} * (${pctB} / 100))) * ${careShareA})`;
   return options.monthly ? `(${annual}) / 12` : annual;
 }

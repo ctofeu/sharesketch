@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { buildScenarioExpression, evaluateExpression } from '../domain/calculator';
 import type { V1ScenarioPayload } from '../domain/types';
+import type { V2ScenarioPayload } from '../domain/v2Types';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface SpartanCalculatorProps {
-  payload: V1ScenarioPayload;
+  payload: V1ScenarioPayload | V2ScenarioPayload;
   showMonthly: boolean;
   ui: UiCatalog;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { decodeShareHash, encodeShareUrl, exportScenarioJson } from './codec/shareCodec';
+import { encodeShareUrl, exportScenarioJson } from './codec/shareCodec';
+import { decodeShareV2Hash, encodeShareV2Url, exportScenarioV2Json } from './codec/v2ShareCodec';
 import { JsonImportModal } from './components/JsonImportModal';
 import { QrModal } from './components/QrModal';
 import { ResultPanel } from './components/ResultPanel';
@@ -14,13 +15,20 @@ import {
 } from './domain/countryPeriods';
 import { genericV1Adapter, getRulesetAdapter } from './domain/rulesetAdapter';
 import {
-  createDefaultScenario,
   DEFAULT_COUNTRY,
   DEFAULT_SCENARIO_ID,
   type AgeBracket,
   type CountryPeriod,
   type V1ScenarioPayload,
 } from './domain/types';
+import { calculateScenarioV2 } from './domain/v2Engine';
+import { migrateV1ToV2 } from './domain/v2Migration';
+import {
+  createDefaultV2Scenario,
+  type ChildPayoutMode,
+  type SpousalSupportInput,
+  type V2ScenarioPayload,
+} from './domain/v2Types';
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
 import { UI_CATALOG } from './i18n/uiCatalog';
 import {
@@ -36,21 +44,56 @@ interface StatusBanner {
   text: string;
 }
 
-function withCompactedCountry(
-  base: V1ScenarioPayload,
+function withCompactedCountryV2(
+  base: V2ScenarioPayload,
   periods: readonly CountryPeriod[],
-): V1ScenarioPayload {
+): V2ScenarioPayload {
   const compacted = compactCountryForPayload(periods, DEFAULT_COUNTRY);
-  const child: V1ScenarioPayload['child'] = {
+  const child: V2ScenarioPayload['child'] = {
     id: base.child.id,
     careShareA: base.child.careShareA,
   };
   if (base.child.ageBracket !== undefined) child.ageBracket = base.child.ageBracket;
+  if (base.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
   if (compacted.c !== undefined) child.c = compacted.c;
   if (compacted.cp !== undefined) child.cp = compacted.cp;
   return {
-    ...base,
+    v: 2,
+    modelId: base.modelId,
+    year: base.year,
     child,
+    parents: {
+      a: { ...base.parents.a },
+      b: { ...base.parents.b },
+    },
+    ...(base.spousal?.enabled ? { spousal: { ...base.spousal } } : {}),
+  };
+}
+
+function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null {
+  if (
+    payload.modelId !== 'generic_v1' ||
+    payload.child.payoutMode === 'direct_to_child' ||
+    payload.spousal?.enabled
+  ) {
+    return null;
+  }
+  const child: V1ScenarioPayload['child'] = {
+    id: payload.child.id,
+    careShareA: payload.child.careShareA,
+  };
+  if (payload.child.ageBracket !== undefined) child.ageBracket = payload.child.ageBracket;
+  if (payload.child.c !== undefined) child.c = payload.child.c;
+  if (payload.child.cp !== undefined) child.cp = payload.child.cp;
+  return {
+    v: 1,
+    modelId: 'generic_v1',
+    year: payload.year,
+    child,
+    parents: {
+      a: { ...payload.parents.a },
+      b: { ...payload.parents.b },
+    },
   };
 }
 
@@ -64,7 +107,7 @@ export function App() {
   const [locale, setLocale] = useState<Locale>(() => detectInitialLocale());
   const ui = UI_CATALOG[locale];
 
-  const [payload, setPayload] = useState<V1ScenarioPayload>(() => createDefaultScenario());
+  const [payload, setPayload] = useState<V2ScenarioPayload>(() => createDefaultV2Scenario());
   const [countryPeriods, setCountryPeriods] = useState<CountryPeriod[]>([[DEFAULT_COUNTRY]]);
   const [localRegion, setLocalRegion] = useState<string>('');
   const [showMonthly, setShowMonthly] = useState<boolean>(false);
@@ -76,9 +119,9 @@ export function App() {
   const storeRef = useRef<ScenarioStore | null>(null);
   const hydratedRef = useRef<boolean>(false);
 
-  const applyImportedPayload = useCallback((nextPayload: V1ScenarioPayload) => {
-    const expanded = expandCountryFromPayload(nextPayload, DEFAULT_COUNTRY);
-    setPayload(withCompactedCountry(nextPayload, expanded));
+  const applyImportedPayload = useCallback((nextPayload: V2ScenarioPayload) => {
+    const expanded = expandCountryFromPayload(nextPayload as unknown as V1ScenarioPayload, DEFAULT_COUNTRY);
+    setPayload(withCompactedCountryV2(nextPayload, expanded));
     setCountryPeriods(expanded);
   }, []);
 
@@ -98,7 +141,7 @@ export function App() {
 
       const hash = window.location.hash;
       if (hash && hash.includes('s=')) {
-        const decoded = decodeShareHash(hash);
+        const decoded = decodeShareV2Hash(hash);
         if (decoded.ok) {
           applyImportedPayload(decoded.payload);
           setBanner({ tone: 'info', text: UI_CATALOG[locale].statusLoadedFromHash });
@@ -111,11 +154,12 @@ export function App() {
       const saved = await store.load(DEFAULT_SCENARIO_ID);
       if (!active) return;
       if (saved) {
-        setPayload(saved.payload);
+        const upgraded = saved.payload.v === 1 ? migrateV1ToV2(saved.payload) : saved.payload;
+        setPayload(upgraded);
         setCountryPeriods(
           saved.localMeta.countryPeriods.length > 0
             ? saved.localMeta.countryPeriods
-            : expandCountryFromPayload(saved.payload, DEFAULT_COUNTRY),
+            : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
         );
         setLocalRegion(saved.localMeta.region ?? '');
       } else if (store.backend === 'memory') {
@@ -137,7 +181,7 @@ export function App() {
     const onHashChange = () => {
       const hash = window.location.hash;
       if (!hash || !hash.includes('s=')) return;
-      const decoded = decodeShareHash(hash);
+      const decoded = decodeShareV2Hash(hash);
       if (decoded.ok) {
         applyImportedPayload(decoded.payload);
         setBanner({ tone: 'info', text: ui.statusLoadedFromHash });
@@ -153,11 +197,12 @@ export function App() {
   useEffect(() => {
     if (!hydratedRef.current || !storeRef.current) return;
     const region = normalizeRegionCode(localRegion);
+    const v1Compat = toV1IfCompatible(payload);
     const timer = window.setTimeout(() => {
       void storeRef.current?.save({
         id: DEFAULT_SCENARIO_ID,
         updatedAt: Date.now(),
-        payload,
+        payload: v1Compat ?? payload,
         localMeta: {
           countryPeriods: normalizeCountryPeriods(countryPeriods),
           ...(region ? { region } : {}),
@@ -171,7 +216,7 @@ export function App() {
     () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
     [payload.modelId],
   );
-  const result = useMemo(() => activeAdapter.calculate(payload), [activeAdapter, payload]);
+  const v2Result = useMemo(() => calculateScenarioV2(payload), [payload]);
   const primaryCountry = countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
   const normalizedLocalRegion = normalizeRegionCode(localRegion);
 
@@ -181,11 +226,12 @@ export function App() {
 
   const handleAgeBracketChange = (ageBracket: AgeBracket | undefined) => {
     setPayload((prev) => {
-      const child: V1ScenarioPayload['child'] = {
+      const child: V2ScenarioPayload['child'] = {
         id: prev.child.id,
         careShareA: prev.child.careShareA,
       };
       if (ageBracket !== undefined) child.ageBracket = ageBracket;
+      if (prev.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
       if (prev.child.c !== undefined) child.c = prev.child.c;
       if (prev.child.cp !== undefined) child.cp = prev.child.cp;
       return { ...prev, child };
@@ -215,13 +261,46 @@ export function App() {
     }));
   };
 
+  const handlePayoutModeChange = (mode: ChildPayoutMode) => {
+    setPayload((prev) => {
+      const child: V2ScenarioPayload['child'] = {
+        id: prev.child.id,
+        careShareA: prev.child.careShareA,
+      };
+      if (prev.child.ageBracket !== undefined) child.ageBracket = prev.child.ageBracket;
+      if (mode === 'direct_to_child') child.payoutMode = 'direct_to_child';
+      if (prev.child.c !== undefined) child.c = prev.child.c;
+      if (prev.child.cp !== undefined) child.cp = prev.child.cp;
+      return { ...prev, child };
+    });
+  };
+
+  const handleSpousalChange = (spousal: SpousalSupportInput | undefined) => {
+    setPayload((prev) => {
+      const next: V2ScenarioPayload = {
+        v: 2,
+        modelId: prev.modelId,
+        year: prev.year,
+        child: { ...prev.child },
+        parents: {
+          a: { ...prev.parents.a },
+          b: { ...prev.parents.b },
+        },
+      };
+      if (spousal?.enabled) {
+        next.spousal = { ...spousal };
+      }
+      return next;
+    });
+  };
+
   const handleCountryPeriodsChange = (periods: CountryPeriod[]) => {
     setCountryPeriods(periods);
-    setPayload((prev) => withCompactedCountry(prev, periods));
+    setPayload((prev) => withCompactedCountryV2(prev, periods));
   };
 
   const handleReset = () => {
-    const fresh = createDefaultScenario();
+    const fresh = createDefaultV2Scenario();
     setPayload(fresh);
     setCountryPeriods([[DEFAULT_COUNTRY]]);
     setLocalRegion('');
@@ -234,7 +313,8 @@ export function App() {
   };
 
   const handleExportJson = () => {
-    const json = exportScenarioJson(payload, true);
+    const v1Compat = toV1IfCompatible(payload);
+    const json = v1Compat ? exportScenarioJson(v1Compat, true) : exportScenarioV2Json(payload, true);
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -248,7 +328,9 @@ export function App() {
   };
 
   const handleCopyUrl = async () => {
-    const encoded = encodeShareUrl(payload, getBaseUrlWithoutHash());
+    const base = getBaseUrlWithoutHash();
+    const v1Compat = toV1IfCompatible(payload);
+    const encoded = v1Compat ? encodeShareUrl(v1Compat, base) : encodeShareV2Url(payload, base);
     if (!encoded.ok) {
       setBanner({ tone: 'warn', text: ui.statusUrlTooLong });
       return;
@@ -264,17 +346,18 @@ export function App() {
     }
   };
 
-  const handleImportJsonSuccess = (imported: V1ScenarioPayload) => {
+  const handleImportJsonSuccess = (imported: V2ScenarioPayload) => {
     applyImportedPayload(imported);
     setBanner({ tone: 'ok', text: ui.statusJsonImported });
   };
 
   const handleExportStoreBackup = () => {
+    const v1Compat = toV1IfCompatible(payload);
     const json = exportStoreBackupJson(
       {
         id: DEFAULT_SCENARIO_ID,
         updatedAt: Date.now(),
-        payload,
+        payload: v1Compat ?? payload,
         localMeta: {
           countryPeriods: normalizeCountryPeriods(countryPeriods),
           ...(normalizedLocalRegion ? { region: normalizedLocalRegion } : {}),
@@ -301,11 +384,12 @@ export function App() {
       return;
     }
     const { record } = imported;
-    setPayload(record.payload);
+    const upgraded = record.payload.v === 1 ? migrateV1ToV2(record.payload) : record.payload;
+    setPayload(upgraded);
     setCountryPeriods(
       record.localMeta.countryPeriods.length > 0
         ? record.localMeta.countryPeriods
-        : expandCountryFromPayload(record.payload, DEFAULT_COUNTRY),
+        : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
     );
     setLocalRegion(record.localMeta.region ?? '');
     setBanner({ tone: 'ok', text: ui.statusBackupImported });
@@ -382,7 +466,7 @@ export function App() {
       <main className="main-grid">
         <ScenarioForm
           payload={payload}
-          result={result}
+          result={v2Result}
           countryPeriods={countryPeriods}
           localRegion={localRegion}
           locale={locale}
@@ -391,12 +475,14 @@ export function App() {
           onAgeBracketChange={handleAgeBracketChange}
           onParentChange={handleParentChange}
           onCareShareAChange={handleCareShareAChange}
+          onPayoutModeChange={handlePayoutModeChange}
+          onSpousalChange={handleSpousalChange}
           onCountryPeriodsChange={handleCountryPeriodsChange}
           onLocalRegionChange={setLocalRegion}
         />
 
         <ResultPanel
-          result={result}
+          result={v2Result}
           modelId={activeAdapter.modelId}
           primaryCountry={primaryCountry}
           localRegion={normalizedLocalRegion}

@@ -543,6 +543,86 @@ textarea:focus-visible,
   border-color: var(--border-strong);
 }
 
+.flow-card.direct_to_child {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.flow-card.spousal-card {
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+}
+
+.direct-child-notice {
+  border: 1px solid #bfdbfe;
+  background: var(--primary-soft);
+  color: #1e3a8a;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.84rem;
+}
+
+.spousal-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.direct-child-diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.direct-child-leg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.direct-leg-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.direct-leg-amount span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.flow-node.child-node {
+  border-color: var(--primary);
+  background: #ffffff;
+  color: var(--primary);
+}
+
+.net-summary-box {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.net-summary-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .flow-label {
   font-size: 0.76rem;
   font-weight: 700;
@@ -846,6 +926,10 @@ textarea:focus-visible,
 
   .share-actions .btn {
     flex: 1 1 45%;
+  }
+
+  .direct-child-diagram {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

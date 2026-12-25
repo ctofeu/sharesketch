@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
-import { AGE_BRACKETS, type AgeBracket, type CalculationResult, type CountryPeriod, type V1ScenarioPayload } from '../domain/types';
+import { AGE_BRACKETS, type AgeBracket, type CountryPeriod } from '../domain/types';
+import type {
+  ChildPayoutMode,
+  ParentPartyId,
+  SpousalSupportInput,
+  V2CalculationResult,
+  V2ScenarioPayload,
+} from '../domain/v2Types';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
 import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { CareShareControl } from './CareShareControl';
 
 interface ScenarioFormProps {
-  payload: V1ScenarioPayload;
-  result: CalculationResult;
+  payload: V2ScenarioPayload;
+  result: V2CalculationResult;
   countryPeriods: CountryPeriod[];
   localRegion: string;
   locale: Locale;
@@ -16,6 +23,8 @@ interface ScenarioFormProps {
   onAgeBracketChange: (ageBracket: AgeBracket | undefined) => void;
   onParentChange: (parent: 'a' | 'b', field: 'netAnnual' | 'pct', value: number) => void;
   onCareShareAChange: (careShareA: number) => void;
+  onPayoutModeChange: (mode: ChildPayoutMode) => void;
+  onSpousalChange: (spousal: SpousalSupportInput | undefined) => void;
   onCountryPeriodsChange: (periods: CountryPeriod[]) => void;
   onLocalRegionChange: (region: string) => void;
 }
@@ -36,6 +45,8 @@ export function ScenarioForm({
   onAgeBracketChange,
   onParentChange,
   onCareShareAChange,
+  onPayoutModeChange,
+  onSpousalChange,
   onCountryPeriodsChange,
   onLocalRegionChange,
 }: ScenarioFormProps) {
@@ -108,6 +119,41 @@ export function ScenarioForm({
     onParentChange('b', 'pct', next);
   });
 
+  const spousalEnabled = Boolean(payload.spousal?.enabled);
+  const spousalMode = payload.spousal?.mode ?? 'income_diff_pct';
+  const spousalManualAnnual = payload.spousal?.manualAnnual ?? 0;
+  const spousalManualPayer: ParentPartyId = payload.spousal?.manualPayer ?? 'parent_a';
+  const spousalDiffPct = payload.spousal?.diffPct ?? 20;
+
+  const spousalManualWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
+    const next = applyWheelStep(spousalManualAnnual, deltaSteps, {
+      step: event.shiftKey ? 1000 : 100,
+      min: 0,
+      decimals: 0,
+    });
+    onSpousalChange({
+      enabled: true,
+      mode: 'manual',
+      manualAnnual: next,
+      manualPayer: spousalManualPayer,
+    });
+  }, spousalEnabled && spousalMode === 'manual');
+
+  const spousalDiffWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
+    const next = applyWheelStep(spousalDiffPct, deltaSteps, {
+      step: 1,
+      min: 0,
+      max: 100,
+      decimals: 1,
+    });
+    onSpousalChange({
+      enabled: true,
+      mode: 'income_diff_pct',
+      diffPct: next,
+    });
+  }, spousalEnabled && spousalMode === 'income_diff_pct');
+
+  const isDirectToChild = payload.child.payoutMode === 'direct_to_child';
   const hasMidYearSwitch = countryPeriods.length >= 2;
   const period1: CountryPeriod = countryPeriods[0] ?? ['AT'];
   const period2: CountryPeriod = countryPeriods[1] ?? ['DE', `${payload.year}-07`, `${payload.year}-12`];
@@ -234,7 +280,7 @@ export function ScenarioForm({
           </div>
           <div className="parent-card-preview">
             <span>{ui.contributionPreview}</span>
-            <strong>{formatCurrency(result.contributionA, locale)}</strong>
+            <strong>{formatCurrency(result.childSupport.contributionA, locale)}</strong>
           </div>
         </div>
 
@@ -267,17 +313,167 @@ export function ScenarioForm({
           </div>
           <div className="parent-card-preview">
             <span>{ui.contributionPreview}</span>
-            <strong>{formatCurrency(result.contributionB, locale)}</strong>
+            <strong>{formatCurrency(result.childSupport.contributionB, locale)}</strong>
           </div>
         </div>
       </div>
 
-      <CareShareControl
-        careShareA={payload.child.careShareA}
-        onChange={onCareShareAChange}
-        locale={locale}
-        ui={ui}
-      />
+      <label className="checkbox-label">
+        <input
+          type="checkbox"
+          checked={isDirectToChild}
+          onChange={(e) =>
+            onPayoutModeChange(e.target.checked ? 'direct_to_child' : 'between_parents')
+          }
+        />
+        {ui.directToChildToggle}
+      </label>
+
+      {isDirectToChild ? (
+        <div className="direct-child-notice" role="note">
+          {ui.directToChildHint}
+        </div>
+      ) : (
+        <CareShareControl
+          careShareA={payload.child.careShareA}
+          onChange={onCareShareAChange}
+          locale={locale}
+          ui={ui}
+        />
+      )}
+
+      <details className="country-details spousal-details">
+        <summary>
+          <span>{ui.spousalSectionTitle}</span>
+          {spousalEnabled && (
+            <span className="badge badge-model" style={{ marginLeft: 8 }}>
+              {ui.spousalActiveBadge}
+            </span>
+          )}
+        </summary>
+        <div className="country-details-body">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={spousalEnabled}
+              onChange={(e) => {
+                if (e.target.checked) {
+                  onSpousalChange({
+                    enabled: true,
+                    mode: 'income_diff_pct',
+                    diffPct: 20,
+                  });
+                } else {
+                  onSpousalChange(undefined);
+                }
+              }}
+            />
+            {ui.spousalEnableToggle}
+          </label>
+
+          {spousalEnabled && (
+            <>
+              <div className="spousal-mode-row" role="group" aria-label={ui.spousalModeLabel}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${spousalMode === 'income_diff_pct' ? 'btn-primary' : ''}`}
+                  onClick={() =>
+                    onSpousalChange({
+                      enabled: true,
+                      mode: 'income_diff_pct',
+                      diffPct: spousalDiffPct,
+                    })
+                  }
+                >
+                  {ui.spousalModeDiffPct}
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${spousalMode === 'manual' ? 'btn-primary' : ''}`}
+                  onClick={() =>
+                    onSpousalChange({
+                      enabled: true,
+                      mode: 'manual',
+                      manualAnnual: spousalManualAnnual,
+                      manualPayer: spousalManualPayer,
+                    })
+                  }
+                >
+                  {ui.spousalModeManual}
+                </button>
+              </div>
+
+              {spousalMode === 'manual' ? (
+                <div className="field-row-2">
+                  <div className="field">
+                    <label htmlFor="spousal-manual-amount">{ui.spousalManualAmountLabel}</label>
+                    <input
+                      ref={spousalManualWheelRef}
+                      id="spousal-manual-amount"
+                      type="number"
+                      min={0}
+                      step={100}
+                      value={spousalManualAnnual}
+                      onChange={(e) =>
+                        onSpousalChange({
+                          enabled: true,
+                          mode: 'manual',
+                          manualAnnual: Math.max(0, Number(e.target.value) || 0),
+                          manualPayer: spousalManualPayer,
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="spousal-manual-payer">{ui.spousalManualPayerLabel}</label>
+                    <select
+                      id="spousal-manual-payer"
+                      value={spousalManualPayer}
+                      onChange={(e) =>
+                        onSpousalChange({
+                          enabled: true,
+                          mode: 'manual',
+                          manualAnnual: spousalManualAnnual,
+                          manualPayer: e.target.value as ParentPartyId,
+                        })
+                      }
+                    >
+                      <option value="parent_a">{ui.flowAToB}</option>
+                      <option value="parent_b">{ui.flowBToA}</option>
+                    </select>
+                  </div>
+                </div>
+              ) : (
+                <div className="field">
+                  <label htmlFor="spousal-diff-pct">{ui.spousalDiffPctLabel}</label>
+                  <input
+                    ref={spousalDiffWheelRef}
+                    id="spousal-diff-pct"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={spousalDiffPct}
+                    onChange={(e) =>
+                      onSpousalChange({
+                        enabled: true,
+                        mode: 'income_diff_pct',
+                        diffPct: clamp(Number(e.target.value) || 0, 0, 100),
+                      })
+                    }
+                  />
+                  <p className="hint-text">
+                    {ui.spousalBaseA}: {formatCurrency(result.spousalSupport.postChildBaseA, locale)} ·{' '}
+                    {ui.spousalBaseB}: {formatCurrency(result.spousalSupport.postChildBaseB, locale)}
+                  </p>
+                </div>
+              )}
+
+              <p className="hint-text">{ui.spousalDisclaimerNote}</p>
+            </>
+          )}
+        </div>
+      </details>
 
       <details className="country-details">
         <summary>{ui.countrySectionTitle}</summary>
