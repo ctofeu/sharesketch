@@ -11,11 +11,12 @@ import {
 import { validateV1ScenarioPayload, type ValidationIssue } from './validation';
 import {
   MAX_CHILDREN,
+  MAX_PARENTS,
   type ChildPayoutMode,
-  type ParentPartyId,
   type SpousalSupportInput,
   type SpousalSupportMode,
   type V2ChildEntry,
+  type V2ExtraParent,
   type V2ScenarioPayload,
 } from './v2Types';
 
@@ -23,8 +24,26 @@ export type V2ValidationResult =
   | { ok: true; payload: V2ScenarioPayload; migratedFromV1?: boolean }
   | { ok: false; issues: ValidationIssue[] };
 
-const ROOT_ALLOWED_KEYS = new Set(['v', 'modelId', 'year', 'child', 'children', 'parents', 'spousal']);
-const CHILD_ALLOWED_KEYS = new Set(['id', 'ageBracket', 'careShareA', 'payoutMode', 'c', 'cp']);
+const ROOT_ALLOWED_KEYS = new Set([
+  'v',
+  'modelId',
+  'year',
+  'child',
+  'children',
+  'parents',
+  'extraParents',
+  'spousal',
+]);
+const CHILD_ALLOWED_KEYS = new Set([
+  'id',
+  'ageBracket',
+  'careShareA',
+  'payoutMode',
+  'parentShares',
+  'parentPcts',
+  'c',
+  'cp',
+]);
 const EXTRA_CHILD_ALLOWED_KEYS = new Set([
   'id',
   'ageBracket',
@@ -32,16 +51,19 @@ const EXTRA_CHILD_ALLOWED_KEYS = new Set([
   'payoutMode',
   'pctA',
   'pctB',
+  'parentShares',
+  'parentPcts',
   'c',
   'cp',
 ]);
 const PARENTS_ALLOWED_KEYS = new Set(['a', 'b']);
 const PARENT_ALLOWED_KEYS = new Set(['netAnnual', 'pct']);
+const EXTRA_PARENT_ALLOWED_KEYS = new Set(['id', 'netAnnual', 'pct']);
 const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'manualAnnual', 'manualPayer', 'diffPct']);
 const PAYOUT_MODES = new Set<ChildPayoutMode>(['between_parents', 'direct_to_child']);
 const SPOUSAL_MODES = new Set<SpousalSupportMode>(['manual', 'income_diff_pct']);
-const PARENT_PARTIES = new Set<ParentPartyId>(['parent_a', 'parent_b']);
-const CHILD_ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
+const SPOUSAL_PAYERS = new Set(['parent_a', 'parent_b']);
+const ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
 
 const MIN_YEAR = 1900;
 const MAX_YEAR = 2200;
@@ -80,40 +102,61 @@ function normalizeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
 }
 
-function canonicalizeExtraChild(entry: V2ChildEntry): V2ChildEntry {
+function isStandardTwoParentShares(shares: Record<string, number> | undefined): boolean {
+  if (!shares) return true;
+  const keys = Object.keys(shares);
+  return keys.length === 2 && keys.includes('parent_a') && keys.includes('parent_b');
+}
+
+function canonicalizeChildBase<T extends V2ChildEntry>(entry: T): T {
   const out: V2ChildEntry = {
     id: entry.id,
-    careShareA: normalizeZero(entry.careShareA),
+    careShareA:
+      entry.parentShares &&
+      entry.parentShares.parent_a !== undefined &&
+      Object.keys(entry.parentShares).length === 2 &&
+      'parent_b' in entry.parentShares
+        ? normalizeZero(entry.parentShares.parent_a)
+        : normalizeZero(entry.careShareA),
   };
   if (entry.ageBracket !== undefined) out.ageBracket = entry.ageBracket;
   if (entry.payoutMode === 'direct_to_child') out.payoutMode = 'direct_to_child';
   if (entry.pctA !== undefined) out.pctA = normalizeZero(entry.pctA);
   if (entry.pctB !== undefined) out.pctB = normalizeZero(entry.pctB);
+
+  if (entry.parentShares && !isStandardTwoParentShares(entry.parentShares)) {
+    const cleanShares: Record<string, number> = {};
+    for (const [pid, share] of Object.entries(entry.parentShares)) {
+      cleanShares[pid] = normalizeZero(share);
+    }
+    out.parentShares = cleanShares;
+  }
+
+  if (entry.parentPcts && Object.keys(entry.parentPcts).length > 0) {
+    const cleanPcts: Record<string, number> = {};
+    for (const [pid, pct] of Object.entries(entry.parentPcts)) {
+      cleanPcts[pid] = normalizeZero(pct);
+    }
+    out.parentPcts = cleanPcts;
+  }
+
   if (entry.c !== undefined) out.c = entry.c;
   if (entry.cp !== undefined && entry.cp.length > 0) {
     out.cp = entry.cp.map((p) => [...p] as CountryPeriod);
   }
-  return out;
+  return out as T;
 }
 
 /**
  * Produces a compact, canonical V2 payload:
- * - Omits `child.payoutMode` (and extra child `payoutMode`) when undefined or `'between_parents'`.
- * - Omits `children` when empty.
+ * - Omits `payoutMode` when `'between_parents'`.
+ * - Omits `children` and `extraParents` when empty.
+ * - Omits `parentShares` when it represents the standard 2-parent `{ parent_a, parent_b }` split.
+ * - Omits `parentPcts` when empty.
  * - Omits `spousal` completely when disabled.
- * - Drops irrelevant spousal fields for the active mode.
  */
 export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPayload {
-  const child: V2ScenarioPayload['child'] = {
-    id: payload.child.id,
-    careShareA: normalizeZero(payload.child.careShareA),
-  };
-  if (payload.child.ageBracket !== undefined) child.ageBracket = payload.child.ageBracket;
-  if (payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-  if (payload.child.c !== undefined) child.c = payload.child.c;
-  if (payload.child.cp !== undefined && payload.child.cp.length > 0) {
-    child.cp = payload.child.cp.map((entry) => [...entry] as CountryPeriod);
-  }
+  const child = canonicalizeChildBase(payload.child);
 
   const out: V2ScenarioPayload = {
     v: 2,
@@ -132,8 +175,16 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
     },
   };
 
+  if (payload.extraParents && payload.extraParents.length > 0) {
+    out.extraParents = payload.extraParents.map((p) => ({
+      id: p.id,
+      netAnnual: normalizeZero(p.netAnnual),
+      pct: normalizeZero(p.pct),
+    }));
+  }
+
   if (payload.children && payload.children.length > 0) {
-    out.children = payload.children.map(canonicalizeExtraChild);
+    out.children = payload.children.map(canonicalizeChildBase);
   }
 
   if (payload.spousal?.enabled) {
@@ -158,7 +209,6 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
 
 /**
  * Pure forward migration from validated V1 payload to compact V2 payload.
- * Maps V1 unambiguously to `payoutMode: 'between_parents'` (omitted) and no `spousal` block.
  */
 export function migrateV1ToV2(v1: V1ScenarioPayload): V2ScenarioPayload {
   const validated = validateV1ScenarioPayload(v1);
@@ -223,6 +273,86 @@ function validateParent(
     netAnnual: normalizeZero(input.netAnnual as number),
     pct: normalizeZero(input.pct as number),
   };
+}
+
+function validateExtraParents(
+  input: unknown,
+  issues: ValidationIssue[],
+): { extraParents: V2ExtraParent[]; knownParentIds: Set<string> } {
+  const knownParentIds = new Set(['parent_a', 'parent_b']);
+  const extraParents: V2ExtraParent[] = [];
+
+  if (input === undefined) return { extraParents, knownParentIds };
+
+  if (!Array.isArray(input)) {
+    issues.push({ path: 'extraParents', code: 'invalid_type', message: 'extraParents must be an array.' });
+    return { extraParents, knownParentIds };
+  }
+
+  if (input.length > MAX_PARENTS - 2) {
+    issues.push({
+      path: 'extraParents',
+      code: 'too_many_parents',
+      message: `Total parents must not exceed ${MAX_PARENTS}.`,
+    });
+    return { extraParents, knownParentIds };
+  }
+
+  for (let i = 0; i < input.length; i++) {
+    const entry = input[i];
+    const path = `extraParents[${i}]`;
+    if (!isPlainObject(entry)) {
+      issues.push({ path, code: 'invalid_type', message: `${path} must be an object.` });
+      continue;
+    }
+
+    checkAllowedKeys(entry, EXTRA_PARENT_ALLOWED_KEYS, path, issues);
+
+    const id = entry.id;
+    const idOk = typeof id === 'string' && ID_RE.test(id);
+    if (!idOk) {
+      issues.push({
+        path: `${path}.id`,
+        code: 'invalid_id',
+        message: `${path}.id must be a pseudonymized identifier.`,
+      });
+    } else if (knownParentIds.has(id)) {
+      issues.push({
+        path: `${path}.id`,
+        code: 'duplicate_parent_id',
+        message: `Duplicate parent id "${id}".`,
+      });
+    }
+
+    let numbersOk = true;
+    if (!isFiniteNumber(entry.netAnnual) || entry.netAnnual < 0 || entry.netAnnual > MAX_NET_ANNUAL) {
+      issues.push({
+        path: `${path}.netAnnual`,
+        code: 'invalid_number',
+        message: `${path}.netAnnual must be a finite number between 0 and ${MAX_NET_ANNUAL}.`,
+      });
+      numbersOk = false;
+    }
+    if (!isFiniteNumber(entry.pct) || entry.pct < 0 || entry.pct > 100) {
+      issues.push({
+        path: `${path}.pct`,
+        code: 'invalid_number',
+        message: `${path}.pct must be a finite number between 0 and 100.`,
+      });
+      numbersOk = false;
+    }
+
+    if (idOk && !knownParentIds.has(id as string) && numbersOk) {
+      knownParentIds.add(id as string);
+      extraParents.push({
+        id: id as string,
+        netAnnual: normalizeZero(entry.netAnnual as number),
+        pct: normalizeZero(entry.pct as number),
+      });
+    }
+  }
+
+  return { extraParents, knownParentIds };
 }
 
 function validateCountryPeriods(
@@ -316,11 +446,111 @@ function validateCountryPeriods(
   return out;
 }
 
+function validateParentShares(
+  input: unknown,
+  path: string,
+  knownParentIds: ReadonlySet<string>,
+  issues: ValidationIssue[],
+): Record<string, number> | undefined {
+  if (!isPlainObject(input)) {
+    issues.push({ path, code: 'invalid_type', message: `${path} must be an object.` });
+    return undefined;
+  }
+
+  const keys = Object.keys(input);
+  if (keys.length < 2) {
+    issues.push({
+      path,
+      code: 'too_few_parents',
+      message: `${path} must specify at least 2 participating parents.`,
+    });
+    return undefined;
+  }
+
+  let sum = 0;
+  let valid = true;
+  const out: Record<string, number> = {};
+
+  for (const key of keys) {
+    if (!knownParentIds.has(key)) {
+      issues.push({
+        path: `${path}.${key}`,
+        code: 'unknown_parent',
+        message: `Parent id "${key}" is not defined.`,
+      });
+      valid = false;
+      continue;
+    }
+    const share = input[key];
+    if (!isFiniteNumber(share) || share < 0 || share > 1) {
+      issues.push({
+        path: `${path}.${key}`,
+        code: 'invalid_number',
+        message: `${path}.${key} must be a finite number between 0 and 1.`,
+      });
+      valid = false;
+      continue;
+    }
+    sum += share;
+    out[key] = normalizeZero(share);
+  }
+
+  if (valid && (sum < 0.999 || sum > 1.001)) {
+    issues.push({
+      path,
+      code: 'invalid_share_sum',
+      message: `${path} values must sum to 1 (received ${sum.toFixed(4)}).`,
+    });
+    valid = false;
+  }
+
+  return valid ? out : undefined;
+}
+
+function validateParentPcts(
+  input: unknown,
+  path: string,
+  knownParentIds: ReadonlySet<string>,
+  issues: ValidationIssue[],
+): Record<string, number> | undefined {
+  if (!isPlainObject(input)) {
+    issues.push({ path, code: 'invalid_type', message: `${path} must be an object.` });
+    return undefined;
+  }
+
+  let valid = true;
+  const out: Record<string, number> = {};
+  for (const [key, val] of Object.entries(input)) {
+    if (!knownParentIds.has(key)) {
+      issues.push({
+        path: `${path}.${key}`,
+        code: 'unknown_parent',
+        message: `Parent id "${key}" is not defined.`,
+      });
+      valid = false;
+      continue;
+    }
+    if (!isFiniteNumber(val) || val < 0 || val > 100) {
+      issues.push({
+        path: `${path}.${key}`,
+        code: 'invalid_number',
+        message: `${path}.${key} must be a finite number between 0 and 100.`,
+      });
+      valid = false;
+      continue;
+    }
+    out[key] = normalizeZero(val);
+  }
+
+  return valid ? out : undefined;
+}
+
 function validateChildEntry(
   input: unknown,
   path: string,
   allowedKeys: ReadonlySet<string>,
   allowPctOverrides: boolean,
+  knownParentIds: ReadonlySet<string>,
   issues: ValidationIssue[],
 ): V2ChildEntry | undefined {
   if (!isPlainObject(input)) {
@@ -331,12 +561,18 @@ function validateChildEntry(
   checkAllowedKeys(input, allowedKeys, path, issues);
 
   const id = input.id;
-  const idOk = typeof id === 'string' && CHILD_ID_RE.test(id);
+  const idOk = typeof id === 'string' && ID_RE.test(id);
   if (!idOk) {
     issues.push({
       path: `${path}.id`,
       code: 'invalid_id',
       message: `${path}.id must be a pseudonymized identifier (1-32 chars, a-z, A-Z, 0-9, _, -).`,
+    });
+  } else if (knownParentIds.has(id)) {
+    issues.push({
+      path: `${path}.id`,
+      code: 'id_collision',
+      message: `${path}.id "${id}" collides with a parent id.`,
     });
   }
 
@@ -409,6 +645,16 @@ function validateChildEntry(
     }
   }
 
+  let parentShares: Record<string, number> | undefined;
+  if (input.parentShares !== undefined) {
+    parentShares = validateParentShares(input.parentShares, `${path}.parentShares`, knownParentIds, issues);
+  }
+
+  let parentPcts: Record<string, number> | undefined;
+  if (input.parentPcts !== undefined) {
+    parentPcts = validateParentPcts(input.parentPcts, `${path}.parentPcts`, knownParentIds, issues);
+  }
+
   let c: IsoCountry | undefined;
   if (input.c !== undefined) {
     if (isValidIsoCountry(input.c)) {
@@ -427,7 +673,7 @@ function validateChildEntry(
     cp = validateCountryPeriods(input.cp, `${path}.cp`, issues);
   }
 
-  if (!idOk || !careOk) return undefined;
+  if (!idOk || knownParentIds.has(id as string) || !careOk) return undefined;
 
   const validated: V2ChildEntry = {
     id: id as string,
@@ -437,6 +683,8 @@ function validateChildEntry(
   if (payoutMode !== undefined) validated.payoutMode = payoutMode;
   if (pctA !== undefined) validated.pctA = pctA;
   if (pctB !== undefined) validated.pctB = pctB;
+  if (parentShares !== undefined) validated.parentShares = parentShares;
+  if (parentPcts !== undefined && Object.keys(parentPcts).length > 0) validated.parentPcts = parentPcts;
   if (c !== undefined) validated.c = c;
   if (cp !== undefined && cp.length > 0) validated.cp = cp;
   return validated;
@@ -490,10 +738,7 @@ function validateSpousal(
       });
       ok = false;
     }
-    if (
-      typeof input.manualPayer !== 'string' ||
-      !PARENT_PARTIES.has(input.manualPayer as ParentPartyId)
-    ) {
+    if (typeof input.manualPayer !== 'string' || !SPOUSAL_PAYERS.has(input.manualPayer)) {
       issues.push({
         path: 'spousal.manualPayer',
         code: 'invalid_party',
@@ -506,7 +751,7 @@ function validateSpousal(
       enabled: true,
       mode: 'manual',
       manualAnnual: normalizeZero(input.manualAnnual as number),
-      manualPayer: input.manualPayer as ParentPartyId,
+      manualPayer: input.manualPayer as 'parent_a' | 'parent_b',
     };
   }
 
@@ -528,7 +773,7 @@ function validateSpousal(
 
 /**
  * Strictly validates an unknown value against the V2ScenarioPayload schema.
- * Rejects `lang`, `region`, unknown/PII keys, duplicate child IDs, invalid bounds, and bad spousal settings.
+ * Rejects `lang`, `region`, unknown/PII keys, duplicate IDs, invalid share sums, and bad spousal settings.
  */
 export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
   const issues: ValidationIssue[] = [];
@@ -572,16 +817,19 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
     });
   }
 
+  const { extraParents, knownParentIds } = validateExtraParents(input.extraParents, issues);
+
   const validatedChild = validateChildEntry(
     input.child,
     'child',
     CHILD_ALLOWED_KEYS,
     false,
+    knownParentIds,
     issues,
   );
 
-  const seenIds = new Set<string>();
-  if (validatedChild) seenIds.add(validatedChild.id);
+  const seenChildIds = new Set<string>();
+  if (validatedChild) seenChildIds.add(validatedChild.id);
 
   let validatedExtras: V2ChildEntry[] | undefined;
   if (input.children !== undefined) {
@@ -601,17 +849,18 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
           `children[${i}]`,
           EXTRA_CHILD_ALLOWED_KEYS,
           true,
+          knownParentIds,
           issues,
         );
         if (entry) {
-          if (seenIds.has(entry.id)) {
+          if (seenChildIds.has(entry.id)) {
             issues.push({
               path: `children[${i}].id`,
               code: 'duplicate_child_id',
               message: `Duplicate child id "${entry.id}".`,
             });
           } else {
-            seenIds.add(entry.id);
+            seenChildIds.add(entry.id);
             validatedExtras.push(entry);
           }
         }
@@ -650,6 +899,7 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
         a: validatedA,
         b: validatedB,
       },
+      ...(extraParents.length > 0 ? { extraParents } : {}),
       ...(validatedSpousal ? { spousal: validatedSpousal } : {}),
     }),
   };
@@ -657,7 +907,6 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
 
 /**
  * Accepts either a valid V1 payload (upgrading it via `migrateV1ToV2`) or a valid V2 payload.
- * Strictly rejects any other version or invalid schema without throwing.
  */
 export function validateAndUpgradeScenarioPayload(input: unknown): V2ValidationResult {
   if (!isPlainObject(input)) {
@@ -698,6 +947,8 @@ export function stripV2CountryPeriodsForBudget(
   };
   if (payload.child.ageBracket !== undefined) child.ageBracket = payload.child.ageBracket;
   if (payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
+  if (payload.child.parentShares) child.parentShares = { ...payload.child.parentShares };
+  if (payload.child.parentPcts) child.parentPcts = { ...payload.child.parentPcts };
   if (firstCountry && isValidIsoCountry(firstCountry) && firstCountry !== defaultCountry.toUpperCase()) {
     child.c = firstCountry;
   }
@@ -712,6 +963,8 @@ export function stripV2CountryPeriodsForBudget(
     if (entry.payoutMode === 'direct_to_child') stripped.payoutMode = 'direct_to_child';
     if (entry.pctA !== undefined) stripped.pctA = entry.pctA;
     if (entry.pctB !== undefined) stripped.pctB = entry.pctB;
+    if (entry.parentShares) stripped.parentShares = { ...entry.parentShares };
+    if (entry.parentPcts) stripped.parentPcts = { ...entry.parentPcts };
     if (entryFirst && isValidIsoCountry(entryFirst) && entryFirst !== defaultCountry.toUpperCase()) {
       stripped.c = entryFirst;
     }
@@ -728,6 +981,9 @@ export function stripV2CountryPeriodsForBudget(
       a: { ...payload.parents.a },
       b: { ...payload.parents.b },
     },
+    ...(payload.extraParents && payload.extraParents.length > 0
+      ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
+      : {}),
     ...(payload.spousal ? { spousal: { ...payload.spousal } } : {}),
   });
 }

@@ -132,6 +132,13 @@ export interface UiCatalog {
   compareMetric: string;
   compareOffsetLabel: string;
   slotsLocalOnlyHint: string;
+  btnAddParent: string;
+  btnRemoveParent: string;
+  participatingParentsLabel: string;
+  multiParentCareLabel: string;
+  btnEqualSplit: string;
+  careShareSumLabel: string;
+  interParentFlowTitle: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -267,6 +274,13 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     compareMetric: 'Kennzahl',
     compareOffsetLabel: 'Ausgleich A↔B',
     slotsLocalOnlyHint: 'Entwürfe & Bezeichnungen bleiben rein lokal (nicht im Share-Link/QR).',
+    btnAddParent: '+ Elternteil',
+    btnRemoveParent: 'Elternteil entfernen',
+    participatingParentsLabel: 'Beteiligte Elternteile (min. 2)',
+    multiParentCareLabel: 'Betreuungsanteile (Summe 100 %)',
+    btnEqualSplit: 'Gleichmäßig',
+    careShareSumLabel: 'Summe',
+    interParentFlowTitle: 'Ausgleich',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -400,5 +414,12 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     compareMetric: 'Metric',
     compareOffsetLabel: 'Offset A↔B',
     slotsLocalOnlyHint: 'Drafts and labels stay strictly local (excluded from share link/QR).',
+    btnAddParent: '+ Parent',
+    btnRemoveParent: 'Remove parent',
+    participatingParentsLabel: 'Participating parents (min. 2)',
+    multiParentCareLabel: 'Care shares (total 100%)',
+    btnEqualSplit: 'Equal split',
+    careShareSumLabel: 'Sum',
+    interParentFlowTitle: 'Offset',
   },
 };

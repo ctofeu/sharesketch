@@ -197,4 +197,72 @@ describe('V2 migration, validation & share codec', () => {
     };
     expect(validateV2ScenarioPayload(tooMany).ok).toBe(false);
   });
+
+  it('roundtrips multi-parent patchwork & co-parenting payloads and rejects invalid parentShares', () => {
+    const patchwork: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      children: [
+        {
+          id: 'child_2',
+          careShareA: 0.5,
+          parentShares: { parent_a: 0.5, parent_c: 0.5 },
+          parentPcts: { parent_a: 15, parent_c: 18 },
+        },
+      ],
+      extraParents: [{ id: 'parent_c', netAnnual: 40000, pct: 18 }],
+    };
+
+    const encoded = encodeShareV2Url(patchwork, BASE_URL);
+    expect(encoded.ok).toBe(true);
+    if (!encoded.ok) return;
+
+    const decoded = decodeShareV2Hash(encoded.url);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect(decoded.payload).toEqual(patchwork);
+
+    // Invalid share sum (!= 1)
+    const badSum = {
+      ...createDefaultV2Scenario(),
+      child: {
+        id: 'child_1',
+        careShareA: 0.5,
+        parentShares: { parent_a: 0.5, parent_b: 0.5, parent_c: 0.5 },
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 40000, pct: 20 }],
+    };
+    expect(validateV2ScenarioPayload(badSum).ok).toBe(false);
+
+    // Fewer than 2 parents in parentShares
+    const tooFew = {
+      ...createDefaultV2Scenario(),
+      child: { id: 'child_1', careShareA: 1, parentShares: { parent_a: 1 } },
+    };
+    expect(validateV2ScenarioPayload(tooFew).ok).toBe(false);
+
+    // Unknown parent referenced
+    const unknownParent = {
+      ...createDefaultV2Scenario(),
+      child: { id: 'child_1', careShareA: 0.5, parentShares: { parent_a: 0.5, parent_z: 0.5 } },
+    };
+    expect(validateV2ScenarioPayload(unknownParent).ok).toBe(false);
+
+    // Duplicate extra parent ID
+    const dupParent = {
+      ...createDefaultV2Scenario(),
+      extraParents: [{ id: 'parent_a', netAnnual: 10000, pct: 10 }],
+    };
+    expect(validateV2ScenarioPayload(dupParent).ok).toBe(false);
+
+    // >6 total parents
+    const tooManyParents = {
+      ...createDefaultV2Scenario(),
+      extraParents: Array.from({ length: 5 }, (_, i) => ({
+        id: `parent_${String.fromCharCode(99 + i)}`,
+        netAnnual: 20000,
+        pct: 10,
+      })),
+    };
+    expect(validateV2ScenarioPayload(tooManyParents).ok).toBe(false);
+  });
 });

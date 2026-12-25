@@ -28,6 +28,7 @@ import { migrateV1ToV2 } from './domain/v2Migration';
 import {
   createDefaultV2Scenario,
   nextChildId,
+  nextParentId,
   type ChildPayoutMode,
   type SpousalSupportInput,
   type V2ChildEntry,
@@ -61,6 +62,8 @@ function withCompactedCountryV2(
   };
   if (base.child.ageBracket !== undefined) child.ageBracket = base.child.ageBracket;
   if (base.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
+  if (base.child.parentShares) child.parentShares = { ...base.child.parentShares };
+  if (base.child.parentPcts) child.parentPcts = { ...base.child.parentPcts };
   if (compacted.c !== undefined) child.c = compacted.c;
   if (compacted.cp !== undefined) child.cp = compacted.cp;
   return {
@@ -73,6 +76,9 @@ function withCompactedCountryV2(
       a: { ...base.parents.a },
       b: { ...base.parents.b },
     },
+    ...(base.extraParents && base.extraParents.length > 0
+      ? { extraParents: base.extraParents }
+      : {}),
     ...(base.spousal?.enabled ? { spousal: { ...base.spousal } } : {}),
   };
 }
@@ -81,7 +87,9 @@ function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null 
   if (
     payload.modelId !== 'generic_v1' ||
     payload.child.payoutMode === 'direct_to_child' ||
+    payload.child.parentShares !== undefined ||
     (payload.children?.length ?? 0) > 0 ||
+    (payload.extraParents?.length ?? 0) > 0 ||
     payload.spousal?.enabled
   ) {
     return null;
@@ -350,41 +358,153 @@ export function App() {
     });
   };
 
-  const handleParentNetChange = (parent: 'a' | 'b', value: number) => {
-    setPayload((prev) => ({
-      ...prev,
-      parents: {
-        ...prev.parents,
-        [parent]: {
-          ...prev.parents[parent],
-          netAnnual: value,
-        },
-      },
-    }));
-  };
-
-  const handleChildPctChange = (childIndex: number, parent: 'a' | 'b', value: number) => {
+  const handleParentNetChange = (parentId: string, value: number) => {
     setPayload((prev) => {
-      if (childIndex === 0) {
+      if (parentId === 'parent_a') {
         return {
           ...prev,
-          parents: {
-            ...prev.parents,
-            [parent]: {
-              ...prev.parents[parent],
-              pct: value,
-            },
+          parents: { ...prev.parents, a: { ...prev.parents.a, netAnnual: value } },
+        };
+      }
+      if (parentId === 'parent_b') {
+        return {
+          ...prev,
+          parents: { ...prev.parents, b: { ...prev.parents.b, netAnnual: value } },
+        };
+      }
+      return {
+        ...prev,
+        extraParents: (prev.extraParents ?? []).map((p) =>
+          p.id === parentId ? { ...p, netAnnual: value } : p,
+        ),
+      };
+    });
+  };
+
+  const handleChildPctChange = (childIndex: number, parentId: string, value: number) => {
+    setPayload((prev) => {
+      if (childIndex === 0) {
+        if (parentId === 'parent_a') {
+          return { ...prev, parents: { ...prev.parents, a: { ...prev.parents.a, pct: value } } };
+        }
+        if (parentId === 'parent_b') {
+          return { ...prev, parents: { ...prev.parents, b: { ...prev.parents.b, pct: value } } };
+        }
+        return {
+          ...prev,
+          child: {
+            ...prev.child,
+            parentPcts: { ...(prev.child.parentPcts ?? {}), [parentId]: value },
           },
         };
       }
       const extras = [...(prev.children ?? [])];
       const target = extras[childIndex - 1];
       if (!target) return prev;
-      extras[childIndex - 1] = {
-        ...target,
-        ...(parent === 'a' ? { pctA: value } : { pctB: value }),
-      };
+      if (parentId === 'parent_a') {
+        extras[childIndex - 1] = { ...target, pctA: value };
+      } else if (parentId === 'parent_b') {
+        extras[childIndex - 1] = { ...target, pctB: value };
+      } else {
+        extras[childIndex - 1] = {
+          ...target,
+          parentPcts: { ...(target.parentPcts ?? {}), [parentId]: value },
+        };
+      }
       return { ...prev, children: extras };
+    });
+  };
+
+  const handleChildParentSharesChange = (childIndex: number, shares: Record<string, number>) => {
+    setPayload((prev) => {
+      const keys = Object.keys(shares);
+      const isStandardAB =
+        keys.length === 2 && keys.includes('parent_a') && keys.includes('parent_b');
+      if (childIndex === 0) {
+        const nextChild = { ...prev.child };
+        if (isStandardAB) {
+          delete nextChild.parentShares;
+          nextChild.careShareA = shares.parent_a;
+        } else {
+          nextChild.parentShares = shares;
+        }
+        return { ...prev, child: nextChild };
+      }
+      const extras = [...(prev.children ?? [])];
+      const target = extras[childIndex - 1];
+      if (!target) return prev;
+      const updated: V2ChildEntry = { ...target };
+      if (isStandardAB) {
+        delete updated.parentShares;
+        updated.careShareA = shares.parent_a;
+      } else {
+        updated.parentShares = shares;
+      }
+      extras[childIndex - 1] = updated;
+      return { ...prev, children: extras };
+    });
+  };
+
+  const handleAddParent = () => {
+    setPayload((prev) => ({
+      ...prev,
+      extraParents: [
+        ...(prev.extraParents ?? []),
+        { id: nextParentId(prev), netAnnual: 36000, pct: 20 },
+      ],
+    }));
+  };
+
+  const handleRemoveParent = (parentId: string) => {
+    setPayload((prev) => {
+      const nextExtras = (prev.extraParents ?? []).filter((p) => p.id !== parentId);
+      const cleanChild = <T extends V2ChildEntry>(entry: T): T => {
+        const copy: V2ChildEntry = { ...entry };
+        if (copy.parentShares && parentId in copy.parentShares) {
+          const rest = { ...copy.parentShares };
+          delete rest[parentId];
+          const remainingIds = Object.keys(rest);
+          if (remainingIds.length < 2) {
+            delete copy.parentShares;
+          } else {
+            const share = Math.round((1 / remainingIds.length) * 10000) / 10000;
+            const normalized: Record<string, number> = {};
+            let rem = 1;
+            remainingIds.forEach((id, i) => {
+              normalized[id] =
+                i === remainingIds.length - 1 ? Math.round(rem * 10000) / 10000 : share;
+              rem -= share;
+            });
+            copy.parentShares = normalized;
+          }
+        }
+        if (copy.parentPcts && parentId in copy.parentPcts) {
+          const restPcts = { ...copy.parentPcts };
+          delete restPcts[parentId];
+          if (Object.keys(restPcts).length === 0) {
+            delete copy.parentPcts;
+          } else {
+            copy.parentPcts = restPcts;
+          }
+        }
+        return copy as T;
+      };
+
+      const next: V2ScenarioPayload = {
+        v: 2,
+        modelId: prev.modelId,
+        year: prev.year,
+        child: cleanChild(prev.child),
+        ...(prev.children && prev.children.length > 0
+          ? { children: prev.children.map(cleanChild) }
+          : {}),
+        parents: { a: { ...prev.parents.a }, b: { ...prev.parents.b } },
+        ...(prev.spousal?.enabled ? { spousal: { ...prev.spousal } } : {}),
+      };
+      if (nextExtras.length > 0) {
+        next.extraParents = nextExtras;
+      }
+      return next;
     });
   };
 
@@ -681,6 +801,9 @@ export function App() {
           onParentNetChange={handleParentNetChange}
           onChildPctChange={handleChildPctChange}
           onCareShareAChange={handleCareShareAChange}
+          onChildParentSharesChange={handleChildParentSharesChange}
+          onAddParent={handleAddParent}
+          onRemoveParent={handleRemoveParent}
           onPayoutModeChange={handlePayoutModeChange}
           onAddChild={handleAddChild}
           onRemoveChild={handleRemoveChild}

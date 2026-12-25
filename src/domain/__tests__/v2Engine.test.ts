@@ -230,4 +230,67 @@ describe('calculateScenarioV2', () => {
     };
     expect(calculateScenarioV2(allDirect).parentNetSummary).toBeNull();
   });
+
+  it('keeps patchwork parent pairs strictly separate (A<->B and A<->C, no C<->B)', () => {
+    const patchwork: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: { id: 'child_1', careShareA: 0.5 }, // A: 10000, B: 6000 -> A->B 2000
+      children: [
+        {
+          id: 'child_2',
+          careShareA: 0.5,
+          parentShares: { parent_a: 0.5, parent_c: 0.5 },
+          parentPcts: { parent_a: 10, parent_c: 20 }, // A: 5000, C: 8000 -> total 13000, exp 6500 -> C->A 1500
+        },
+      ],
+      parents: {
+        a: { netAnnual: 50000, pct: 20 },
+        b: { netAnnual: 30000, pct: 20 },
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 40000, pct: 20 }],
+    };
+
+    const res = calculateScenarioV2(patchwork);
+    expect(res.parentTotals.parent_a.totalChildContribution).toBe(15000);
+    expect(res.parentTotals.parent_b.totalChildContribution).toBe(6000);
+    expect(res.parentTotals.parent_c.totalChildContribution).toBe(8000);
+    expect(res.childSupport.interParentTransfers).toEqual([
+      expect.objectContaining({ from: 'parent_a', to: 'parent_b', annualAmount: 2000 }),
+      expect.objectContaining({ from: 'parent_c', to: 'parent_a', annualAmount: 1500 }),
+    ]);
+  });
+
+  it('settles 3-parent co-parenting minimally and emits 3 transfers in direct_to_child mode', () => {
+    const coParent: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: {
+        id: 'child_1',
+        careShareA: 0.4,
+        parentShares: { parent_a: 0.4, parent_b: 0.4, parent_c: 0.2 },
+      },
+      parents: {
+        a: { netAnnual: 60000, pct: 20 }, // 12000
+        b: { netAnnual: 40000, pct: 20 }, // 8000
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 50000, pct: 20 }], // 10000
+    };
+    // total = 30000; expected: A=12000 (delta 0), B=12000 (delta -4000), C=6000 (delta +4000)
+    const res = calculateScenarioV2(coParent);
+    expect(res.childSupport.totalDemand).toBe(30000);
+    expect(res.childSupport.interParentTransfers).toEqual([
+      expect.objectContaining({ from: 'parent_c', to: 'parent_b', annualAmount: 4000 }),
+    ]);
+
+    const direct3 = calculateScenarioV2({
+      ...coParent,
+      child: { ...coParent.child, payoutMode: 'direct_to_child' },
+    });
+    expect(direct3.childSupport.directChildTransfers).toHaveLength(3);
+    expect(direct3.childSupport.directChildTransfers.map((t) => t.to)).toEqual([
+      'child_1',
+      'child_1',
+      'child_1',
+    ]);
+    expect(direct3.parentNetSummary).toBeNull();
+  });
 });

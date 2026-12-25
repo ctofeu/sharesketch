@@ -14,6 +14,8 @@ interface CareShareControlProps {
   onChange: (nextCareShareA: number) => void;
   locale: Locale;
   ui: UiCatalog;
+  parentALabel?: string;
+  parentBLabel?: string;
 }
 
 interface CarePreset {
@@ -37,7 +39,14 @@ function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, Math.round(value * 10) / 10));
 }
 
-export function CareShareControl({ careShareA, onChange, locale, ui }: CareShareControlProps) {
+export function CareShareControl({
+  careShareA,
+  onChange,
+  locale,
+  ui,
+  parentALabel,
+  parentBLabel,
+}: CareShareControlProps) {
   const pctA = clampPercent(careShareA * 100);
   const pctB = clampPercent(100 - pctA);
 
@@ -139,7 +148,9 @@ export function CareShareControl({ careShareA, onChange, locale, ui }: CareShare
 
       <div className="care-split-inputs">
         <div className="field">
-          <label htmlFor="care-ratio-a">{ui.careShareFieldA}</label>
+          <label htmlFor="care-ratio-a">
+            {parentALabel ? `${parentALabel} (%)` : ui.careShareFieldA}
+          </label>
           <input
             ref={ratioAWheelRef}
             id="care-ratio-a"
@@ -151,7 +162,9 @@ export function CareShareControl({ careShareA, onChange, locale, ui }: CareShare
           />
         </div>
         <div className="field">
-          <label htmlFor="care-ratio-b">{ui.careShareFieldB}</label>
+          <label htmlFor="care-ratio-b">
+            {parentBLabel ? `${parentBLabel} (%)` : ui.careShareFieldB}
+          </label>
           <input
             ref={ratioBWheelRef}
             id="care-ratio-b"

@@ -88,12 +88,16 @@ function clonePayload(payload: V1ScenarioPayload | V2ScenarioPayload): V1Scenari
       ...payload,
       child: {
         ...payload.child,
+        ...(payload.child.parentShares ? { parentShares: { ...payload.child.parentShares } } : {}),
+        ...(payload.child.parentPcts ? { parentPcts: { ...payload.child.parentPcts } } : {}),
         ...(cp ? { cp } : {}),
       },
       ...(payload.children
         ? {
             children: payload.children.map((entry) => ({
               ...entry,
+              ...(entry.parentShares ? { parentShares: { ...entry.parentShares } } : {}),
+              ...(entry.parentPcts ? { parentPcts: { ...entry.parentPcts } } : {}),
               ...(entry.cp ? { cp: entry.cp.map((p) => [...p] as CountryPeriod) } : {}),
             })),
           }
@@ -102,6 +106,9 @@ function clonePayload(payload: V1ScenarioPayload | V2ScenarioPayload): V1Scenari
         a: { ...payload.parents.a },
         b: { ...payload.parents.b },
       },
+      ...(payload.extraParents
+        ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
+        : {}),
       ...(payload.spousal ? { spousal: { ...payload.spousal } } : {}),
     };
   }

@@ -349,6 +349,53 @@ textarea:focus-visible,
   border-top: 3px solid var(--accent-b);
 }
 
+.parent-card.parent-extra {
+  border-top: 3px solid var(--primary);
+}
+
+.parent-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.parent-participation-box {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.multi-care-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.direct-multi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.direct-multi-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .parent-card-title {
   margin: 0;
   font-size: 0.85rem;

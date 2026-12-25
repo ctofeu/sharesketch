@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { AGE_BRACKETS, type AgeBracket, type CountryPeriod } from '../domain/types';
 import {
   getAllV2Children,
+  getAllV2Parents,
   MAX_CHILDREN,
+  MAX_PARENTS,
   type ChildPayoutMode,
-  type ParentPartyId,
   type SpousalSupportInput,
   type V2CalculationResult,
   type V2ScenarioPayload,
 } from '../domain/v2Types';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
-import { formatCurrency, type Locale } from '../i18n/locale';
+import { formatCurrency, formatPercent, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { CareShareControl } from './CareShareControl';
 
@@ -23,9 +24,12 @@ interface ScenarioFormProps {
   ui: UiCatalog;
   onYearChange: (year: number) => void;
   onAgeBracketChange: (childIndex: number, ageBracket: AgeBracket | undefined) => void;
-  onParentNetChange: (parent: 'a' | 'b', value: number) => void;
-  onChildPctChange: (childIndex: number, parent: 'a' | 'b', value: number) => void;
+  onParentNetChange: (parentId: string, value: number) => void;
+  onChildPctChange: (childIndex: number, parentId: string, value: number) => void;
   onCareShareAChange: (childIndex: number, careShareA: number) => void;
+  onChildParentSharesChange: (childIndex: number, shares: Record<string, number>) => void;
+  onAddParent: () => void;
+  onRemoveParent: (parentId: string) => void;
   onPayoutModeChange: (childIndex: number, mode: ChildPayoutMode) => void;
   onAddChild: () => void;
   onRemoveChild: (childIndex: number) => void;
@@ -37,6 +41,22 @@ interface ScenarioFormProps {
 function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, value));
+}
+
+function equalSharesFor(parentIds: readonly string[]): Record<string, number> {
+  const shares: Record<string, number> = {};
+  const n = parentIds.length;
+  const base = Math.floor((10000 / n)) / 10000;
+  let remaining = 1;
+  for (let i = 0; i < n; i++) {
+    if (i === n - 1) {
+      shares[parentIds[i]] = Math.round(remaining * 10000) / 10000;
+    } else {
+      shares[parentIds[i]] = base;
+      remaining -= base;
+    }
+  }
+  return shares;
 }
 
 export function ScenarioForm({
@@ -51,6 +71,9 @@ export function ScenarioForm({
   onParentNetChange,
   onChildPctChange,
   onCareShareAChange,
+  onChildParentSharesChange,
+  onAddParent,
+  onRemoveParent,
   onPayoutModeChange,
   onAddChild,
   onRemoveChild,
@@ -61,11 +84,13 @@ export function ScenarioForm({
   const [yearDraft, setYearDraft] = useState<string>(() => String(payload.year));
   const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
 
+  const allParents = getAllV2Parents(payload);
   const allChildren = getAllV2Children(payload);
   const safeChildIndex = Math.min(activeChildIndex, allChildren.length - 1);
   const activeChild = allChildren[safeChildIndex];
   const activeChildResult = result.childSupport.perChild[safeChildIndex];
   const hasMultipleChildren = allChildren.length > 1;
+  const hasExtraParents = allParents.length > 2;
 
   useEffect(() => {
     setYearDraft(String(payload.year));
@@ -108,17 +133,17 @@ export function ScenarioForm({
       min: 0,
       decimals: 0,
     });
-    onParentNetChange('a', next);
+    onParentNetChange('parent_a', next);
   });
 
   const parentAPctWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
-    const next = applyWheelStep(activeChild.pctA, deltaSteps, {
+    const next = applyWheelStep(activeChild.parentPcts.parent_a ?? payload.parents.a.pct, deltaSteps, {
       step: 0.5,
       min: 0,
       max: 100,
       decimals: 1,
     });
-    onChildPctChange(safeChildIndex, 'a', next);
+    onChildPctChange(safeChildIndex, 'parent_a', next);
   });
 
   const parentBNetWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
@@ -127,23 +152,23 @@ export function ScenarioForm({
       min: 0,
       decimals: 0,
     });
-    onParentNetChange('b', next);
+    onParentNetChange('parent_b', next);
   });
 
   const parentBPctWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
-    const next = applyWheelStep(activeChild.pctB, deltaSteps, {
+    const next = applyWheelStep(activeChild.parentPcts.parent_b ?? payload.parents.b.pct, deltaSteps, {
       step: 0.5,
       min: 0,
       max: 100,
       decimals: 1,
     });
-    onChildPctChange(safeChildIndex, 'b', next);
+    onChildPctChange(safeChildIndex, 'parent_b', next);
   });
 
   const spousalEnabled = Boolean(payload.spousal?.enabled);
   const spousalMode = payload.spousal?.mode ?? 'income_diff_pct';
   const spousalManualAnnual = payload.spousal?.manualAnnual ?? 0;
-  const spousalManualPayer: ParentPartyId = payload.spousal?.manualPayer ?? 'parent_a';
+  const spousalManualPayer: 'parent_a' | 'parent_b' = payload.spousal?.manualPayer ?? 'parent_a';
   const spousalDiffPct = payload.spousal?.diffPct ?? 20;
 
   const spousalManualWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
@@ -175,6 +200,12 @@ export function ScenarioForm({
   }, spousalEnabled && spousalMode === 'income_diff_pct');
 
   const isDirectToChild = activeChild.payoutMode === 'direct_to_child';
+  const isStandardAB =
+    activeChild.parentIds.length === 2 &&
+    activeChild.parentIds.includes('parent_a') &&
+    activeChild.parentIds.includes('parent_b');
+  const activeParentPair = activeChild.parentIds.length === 2 ? activeChild.parentIds : null;
+
   const hasMidYearSwitch = countryPeriods.length >= 2;
   const period1: CountryPeriod = countryPeriods[0] ?? ['AT'];
   const period2: CountryPeriod = countryPeriods[1] ?? ['DE', `${payload.year}-07`, `${payload.year}-12`];
@@ -211,29 +242,56 @@ export function ScenarioForm({
     onCountryPeriodsChange(next);
   };
 
-  const handleAddClick = () => {
-    onAddChild();
-    setActiveChildIndex(allChildren.length);
+  const handleToggleParentParticipation = (parentId: string, included: boolean) => {
+    const currentIds = [...activeChild.parentIds];
+    let nextIds: string[];
+    if (included) {
+      if (currentIds.includes(parentId)) return;
+      nextIds = [...currentIds, parentId];
+    } else {
+      if (currentIds.length <= 2) return; // min 2 participating parents
+      nextIds = currentIds.filter((id) => id !== parentId);
+    }
+    onChildParentSharesChange(safeChildIndex, equalSharesFor(nextIds));
   };
 
-  const handleRemoveClick = (index: number) => {
-    onRemoveChild(index);
-    if (safeChildIndex >= index && safeChildIndex > 0) {
-      setActiveChildIndex(safeChildIndex - 1);
-    }
+  const handleMultiParentSharePctChange = (parentId: string, rawPct: string) => {
+    const num = Number(rawPct.replace(',', '.'));
+    if (!Number.isFinite(num)) return;
+    const clampedPct = clamp(num, 0, 100);
+    const nextShares: Record<string, number> = { ...activeChild.parentShares };
+    nextShares[parentId] = Math.round((clampedPct / 100) * 10000) / 10000;
+    onChildParentSharesChange(safeChildIndex, nextShares);
   };
+
+  const activeShareSumPct =
+    Object.values(activeChild.parentShares).reduce((sum, v) => sum + v, 0) * 100;
 
   return (
     <section className="panel" aria-labelledby="inputs-heading">
-      <div className="panel-heading">
+      <div className="panel-heading" style={{ flexWrap: 'wrap' }}>
         <h2 id="inputs-heading" style={{ margin: 0, fontSize: '1rem' }}>
           {ui.sectionInputs}
         </h2>
-        {allChildren.length < MAX_CHILDREN && (
-          <button type="button" className="btn btn-sm" onClick={handleAddClick}>
-            {ui.btnAddChild}
-          </button>
-        )}
+        <div className="header-actions" style={{ gap: 6 }}>
+          {allParents.length < MAX_PARENTS && (
+            <button type="button" className="btn btn-sm" onClick={onAddParent}>
+              {ui.btnAddParent}
+            </button>
+          )}
+          {allChildren.length < MAX_CHILDREN && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                onAddChild();
+                setActiveChildIndex(allChildren.length);
+              }}
+            >
+              {ui.btnAddChild}
+            </button>
+          )}
+        </div>
       </div>
 
       {hasMultipleChildren && (
@@ -260,7 +318,12 @@ export function ScenarioForm({
                   className="child-tab-remove"
                   aria-label={`${ui.btnRemoveChild} ${child.id}`}
                   title={ui.btnRemoveChild}
-                  onClick={() => handleRemoveClick(idx)}
+                  onClick={() => {
+                    onRemoveChild(idx);
+                    if (safeChildIndex >= idx && safeChildIndex > 0) {
+                      setActiveChildIndex(safeChildIndex - 1);
+                    }
+                  }}
                 >
                   ×
                 </button>
@@ -338,7 +401,7 @@ export function ScenarioForm({
               min={0}
               step={100}
               value={payload.parents.a.netAnnual}
-              onChange={(e) => onParentNetChange('a', Math.max(0, Number(e.target.value) || 0))}
+              onChange={(e) => onParentNetChange('parent_a', Math.max(0, Number(e.target.value) || 0))}
             />
           </div>
           <div className="field">
@@ -352,20 +415,21 @@ export function ScenarioForm({
               min={0}
               max={100}
               step={0.5}
-              value={activeChild.pctA}
+              value={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
+              disabled={!activeChild.parentIds.includes('parent_a')}
               onChange={(e) =>
-                onChildPctChange(safeChildIndex, 'a', clamp(Number(e.target.value) || 0, 0, 100))
+                onChildPctChange(safeChildIndex, 'parent_a', clamp(Number(e.target.value) || 0, 0, 100))
               }
             />
           </div>
           <div className="parent-card-preview">
             <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChild.id})` : ui.contributionPreview}</span>
-            <strong>{formatCurrency(activeChildResult?.contributionA ?? 0, locale)}</strong>
+            <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0, locale)}</strong>
           </div>
           {hasMultipleChildren && (
             <div className="parent-card-preview">
               <span>{ui.totalContributionPreview}</span>
-              <strong>{formatCurrency(result.childSupport.contributionA, locale)}</strong>
+              <strong>{formatCurrency(result.parentTotals.parent_a?.totalChildContribution ?? 0, locale)}</strong>
             </div>
           )}
         </div>
@@ -381,7 +445,7 @@ export function ScenarioForm({
               min={0}
               step={100}
               value={payload.parents.b.netAnnual}
-              onChange={(e) => onParentNetChange('b', Math.max(0, Number(e.target.value) || 0))}
+              onChange={(e) => onParentNetChange('parent_b', Math.max(0, Number(e.target.value) || 0))}
             />
           </div>
           <div className="field">
@@ -395,24 +459,108 @@ export function ScenarioForm({
               min={0}
               max={100}
               step={0.5}
-              value={activeChild.pctB}
+              value={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
+              disabled={!activeChild.parentIds.includes('parent_b')}
               onChange={(e) =>
-                onChildPctChange(safeChildIndex, 'b', clamp(Number(e.target.value) || 0, 0, 100))
+                onChildPctChange(safeChildIndex, 'parent_b', clamp(Number(e.target.value) || 0, 0, 100))
               }
             />
           </div>
           <div className="parent-card-preview">
             <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChild.id})` : ui.contributionPreview}</span>
-            <strong>{formatCurrency(activeChildResult?.contributionB ?? 0, locale)}</strong>
+            <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0, locale)}</strong>
           </div>
           {hasMultipleChildren && (
             <div className="parent-card-preview">
               <span>{ui.totalContributionPreview}</span>
-              <strong>{formatCurrency(result.childSupport.contributionB, locale)}</strong>
+              <strong>{formatCurrency(result.parentTotals.parent_b?.totalChildContribution ?? 0, locale)}</strong>
             </div>
           )}
         </div>
+
+        {(payload.extraParents ?? []).map((ep) => {
+          const isIncluded = activeChild.parentIds.includes(ep.id);
+          return (
+            <div key={ep.id} className="parent-card parent-extra">
+              <div className="parent-card-title-row">
+                <h3 className="parent-card-title">{ep.id}</h3>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-label={`${ui.btnRemoveParent} ${ep.id}`}
+                  title={ui.btnRemoveParent}
+                  onClick={() => onRemoveParent(ep.id)}
+                >
+                  ×
+                </button>
+              </div>
+              <div className="field">
+                <label htmlFor={`${ep.id}-net`}>{ui.netAnnualLabel}</label>
+                <input
+                  id={`${ep.id}-net`}
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={ep.netAnnual}
+                  onChange={(e) => onParentNetChange(ep.id, Math.max(0, Number(e.target.value) || 0))}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`${ep.id}-pct`}>
+                  {hasMultipleChildren ? `${ui.pctLabel} (${activeChild.id})` : ui.pctLabel}
+                </label>
+                <input
+                  id={`${ep.id}-pct`}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  value={activeChild.parentPcts[ep.id] ?? ep.pct}
+                  disabled={!isIncluded}
+                  onChange={(e) =>
+                    onChildPctChange(safeChildIndex, ep.id, clamp(Number(e.target.value) || 0, 0, 100))
+                  }
+                />
+              </div>
+              <div className="parent-card-preview">
+                <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChild.id})` : ui.contributionPreview}</span>
+                <strong>{formatCurrency(activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0, locale)}</strong>
+              </div>
+              {hasMultipleChildren && (
+                <div className="parent-card-preview">
+                  <span>{ui.totalContributionPreview}</span>
+                  <strong>{formatCurrency(result.parentTotals[ep.id]?.totalChildContribution ?? 0, locale)}</strong>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
+
+      {hasExtraParents && (
+        <div className="parent-participation-box">
+          <span className="preset-label">
+            {ui.participatingParentsLabel} ({activeChild.id}):
+          </span>
+          <div className="preset-row">
+            {allParents.map((p) => {
+              const checked = activeChild.parentIds.includes(p.id);
+              const disableUncheck = checked && activeChild.parentIds.length <= 2;
+              return (
+                <label key={p.id} className="checkbox-label" style={{ fontSize: '0.8rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disableUncheck}
+                    onChange={(e) => handleToggleParentParticipation(p.id, e.target.checked)}
+                  />
+                  {p.id}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <label className="checkbox-label">
         <input
@@ -436,13 +584,62 @@ export function ScenarioForm({
             ? ui.directToChildHint.replace('child_1', activeChild.id)
             : ui.directToChildHint}
         </div>
-      ) : (
+      ) : activeParentPair ? (
         <CareShareControl
-          careShareA={activeChild.careShareA}
-          onChange={(nextShare) => onCareShareAChange(safeChildIndex, nextShare)}
+          careShareA={activeChild.parentShares[activeParentPair[0]] ?? activeChild.careShareA}
+          parentALabel={isStandardAB ? undefined : activeParentPair[0]}
+          parentBLabel={isStandardAB ? undefined : activeParentPair[1]}
+          onChange={(nextShare) => {
+            if (isStandardAB) {
+              onCareShareAChange(safeChildIndex, nextShare);
+            } else {
+              onChildParentSharesChange(safeChildIndex, {
+                [activeParentPair[0]]: nextShare,
+                [activeParentPair[1]]: Math.round((1 - nextShare) * 10000) / 10000,
+              });
+            }
+          }}
           locale={locale}
           ui={ui}
         />
+      ) : (
+        <div className="care-box">
+          <div className="care-header">
+            <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>{ui.multiParentCareLabel}</span>
+            <div className="preset-row">
+              <span
+                className={`badge ${Math.abs(activeShareSumPct - 100) <= 0.2 ? 'badge-local' : 'badge-memory'}`}
+              >
+                {ui.careShareSumLabel}: {formatPercent(activeShareSumPct, locale)} %
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() =>
+                  onChildParentSharesChange(safeChildIndex, equalSharesFor(activeChild.parentIds))
+                }
+              >
+                {ui.btnEqualSplit}
+              </button>
+            </div>
+          </div>
+          <div className="multi-care-grid">
+            {activeChild.parentIds.map((pid) => (
+              <div key={pid} className="field">
+                <label htmlFor={`multi-care-${pid}`}>{pid} (%)</label>
+                <input
+                  id={`multi-care-${pid}`}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={Math.round((activeChild.parentShares[pid] ?? 0) * 1000) / 10}
+                  onChange={(e) => handleMultiParentSharePctChange(pid, e.target.value)}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       <details className="country-details spousal-details">
@@ -537,7 +734,7 @@ export function ScenarioForm({
                           enabled: true,
                           mode: 'manual',
                           manualAnnual: spousalManualAnnual,
-                          manualPayer: e.target.value as ParentPartyId,
+                          manualPayer: e.target.value as 'parent_a' | 'parent_b',
                         })
                       }
                     >
