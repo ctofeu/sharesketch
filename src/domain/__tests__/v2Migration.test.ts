@@ -9,7 +9,7 @@ import {
 } from '../../codec/v2ShareCodec';
 import { createDefaultScenario, type CountryPeriod } from '../types';
 import { calculateScenarioV2 } from '../v2Engine';
-import { migrateV1ToV2, validateV2ScenarioPayload } from '../v2Migration';
+import { migrateV1ToV2, toV1IfCompatible, validateV2ScenarioPayload } from '../v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
 
 const BASE_URL = 'https://example.github.io/sharesketch/';
@@ -419,5 +419,30 @@ describe('V2 migration, validation & share codec', () => {
         child: { ...chPayload.child, benefitRecipient: 'parent_z' },
       }).ok,
     ).toBe(false);
+  });
+
+  it('toV1IfCompatible converts plain generic_v1 and rejects V2-only benefit/pool fields', () => {
+    const plain = createDefaultV2Scenario();
+    const v1 = toV1IfCompatible(plain);
+    expect(v1).not.toBeNull();
+    expect(v1?.v).toBe(1);
+    expect(v1?.modelId).toBe('generic_v1');
+
+    expect(
+      toV1IfCompatible({
+        ...plain,
+        childBenefitsPoolMode: true,
+      }),
+    ).toBeNull();
+
+    expect(
+      toV1IfCompatible({
+        ...plain,
+        child: {
+          ...plain.child,
+          taxCreditRecipient: 'parent_a',
+        },
+      }),
+    ).toBeNull();
   });
 });

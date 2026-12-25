@@ -25,6 +25,8 @@ interface PrintSummarySheetProps {
   localLabel?: string;
   locale: Locale;
   ui: UiCatalog;
+  qrDataUrl?: string | null;
+  qrTooLong?: boolean;
 }
 
 function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
@@ -53,6 +55,8 @@ export function PrintSummarySheet({
   localLabel,
   locale,
   ui,
+  qrDataUrl,
+  qrTooLong,
 }: PrintSummarySheetProps) {
   const legal = LEGAL_CATALOG[locale];
   const jurisdiction = legal.jurisdictions[resolveJurisdictionKey(primaryCountry)];
@@ -72,7 +76,7 @@ export function PrintSummarySheet({
   return (
     <article className="print-summary-sheet" aria-hidden="true">
       <header className="print-header">
-        <div>
+        <div className="print-header-main">
           <h1>{ui.printSheetTitle}</h1>
           <div className="print-meta-line">
             <span>
@@ -88,10 +92,18 @@ export function PrintSummarySheet({
               </span>
             ) : null}
           </div>
+          <div className="print-date">
+            {ui.printGeneratedOn}: {generatedAt}
+          </div>
         </div>
-        <div className="print-date">
-          {ui.printGeneratedOn}: {generatedAt}
-        </div>
+        {qrDataUrl ? (
+          <div className="print-qr-box">
+            <img className="print-qr-img" src={qrDataUrl} alt={ui.printQrCaption} />
+            <span className="print-qr-caption">{ui.printQrCaption}</span>
+          </div>
+        ) : qrTooLong ? (
+          <div className="print-qr-note">{ui.printQrTooLongNote}</div>
+        ) : null}
       </header>
 
       <div className="print-grid-2">

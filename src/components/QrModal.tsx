@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { generateShareQrSvg, generateShareV2QrSvg, type QrExportResult } from '../codec/qrExport';
-import type { V1ScenarioPayload } from '../domain/types';
+import { toV1IfCompatible } from '../domain/v2Migration';
 import type { V2ScenarioPayload } from '../domain/v2Types';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
@@ -10,48 +10,6 @@ interface QrModalProps {
   ui: UiCatalog;
   onClose: () => void;
   onFallbackExportJson: () => void;
-}
-
-function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null {
-  if (
-    payload.modelId !== 'generic_v1' ||
-    payload.currency !== undefined ||
-    payload.child.birth !== undefined ||
-    payload.child.payoutMode === 'direct_to_child' ||
-    payload.child.parentShares !== undefined ||
-    payload.child.ownIncomeAnnual !== undefined ||
-    payload.child.childcareCostAnnual !== undefined ||
-    payload.child.benefitRecipient !== undefined ||
-    payload.parents.a.employmentStatus !== undefined ||
-    payload.parents.a.livingCostAnnual !== undefined ||
-    payload.parents.a.otherChildObligations !== undefined ||
-    payload.parents.b.employmentStatus !== undefined ||
-    payload.parents.b.livingCostAnnual !== undefined ||
-    payload.parents.b.otherChildObligations !== undefined ||
-    (payload.children?.length ?? 0) > 0 ||
-    (payload.extraParents?.length ?? 0) > 0 ||
-    payload.spousal?.enabled ||
-    (payload.extraSpousals?.length ?? 0) > 0
-  ) {
-    return null;
-  }
-  const child: V1ScenarioPayload['child'] = {
-    id: payload.child.id,
-    careShareA: payload.child.careShareA,
-  };
-  if (payload.child.ageBracket !== undefined) child.ageBracket = payload.child.ageBracket;
-  if (payload.child.c !== undefined) child.c = payload.child.c;
-  if (payload.child.cp !== undefined) child.cp = payload.child.cp;
-  return {
-    v: 1,
-    modelId: 'generic_v1',
-    year: payload.year,
-    child,
-    parents: {
-      a: { ...payload.parents.a },
-      b: { ...payload.parents.b },
-    },
-  };
 }
 
 export function QrModal({

@@ -371,6 +371,8 @@ export interface UiCatalog {
   printColAge: string;
   printColCare: string;
   printPrivateExcludedNote: string;
+  printQrCaption: string;
+  printQrTooLongNote: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -747,6 +749,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     printColAge: 'Alter / Geburt',
     printColCare: 'Betreuung',
     printPrivateExcludedNote: 'Hinweis: Private Brutto-Netto-Detaildaten sind aus Datenschutzgründen nicht in diesem Ausdruck enthalten.',
+    printQrCaption: 'Szenario scannen',
+    printQrTooLongNote: 'QR-Code übersprungen (> 2500 Zeichen — JSON-Export nutzen)',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1120,5 +1124,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     printColAge: 'Age / birth',
     printColCare: 'Care split',
     printPrivateExcludedNote: 'Note: Private Gross-to-Net calculator details are excluded from this printout for privacy.',
+    printQrCaption: 'Scan scenario',
+    printQrTooLongNote: 'QR skipped (> 2500 chars — use JSON export)',
   },
 };

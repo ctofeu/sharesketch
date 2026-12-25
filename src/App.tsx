@@ -45,7 +45,7 @@ import {
   type LocalScenarioRecord,
   type V1ScenarioPayload,
 } from './domain/types';
-import { migrateV1ToV2 } from './domain/v2Migration';
+import { migrateV1ToV2, toV1IfCompatible } from './domain/v2Migration';
 import {
   carryOverNationalToGeneric,
   removeChildAndRenumber,
@@ -153,50 +153,6 @@ function withCompactedCountryV2(
   };
 }
 
-function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null {
-  if (
-    payload.modelId !== 'generic_v1' ||
-    payload.currency !== undefined ||
-    payload.childBenefitsPoolMode === true ||
-    payload.child.birth !== undefined ||
-    payload.child.payoutMode === 'direct_to_child' ||
-    payload.child.parentShares !== undefined ||
-    payload.child.ownIncomeAnnual !== undefined ||
-    payload.child.childcareCostAnnual !== undefined ||
-    payload.child.benefitRecipient !== undefined ||
-    payload.child.taxCreditRecipient !== undefined ||
-    payload.parents.a.employmentStatus !== undefined ||
-    payload.parents.a.livingCostAnnual !== undefined ||
-    payload.parents.a.otherChildObligations !== undefined ||
-    payload.parents.b.employmentStatus !== undefined ||
-    payload.parents.b.livingCostAnnual !== undefined ||
-    payload.parents.b.otherChildObligations !== undefined ||
-    (payload.children?.length ?? 0) > 0 ||
-    (payload.extraParents?.length ?? 0) > 0 ||
-    payload.spousal?.enabled ||
-    (payload.extraSpousals?.length ?? 0) > 0
-  ) {
-    return null;
-  }
-  const child: V1ScenarioPayload['child'] = {
-    id: payload.child.id,
-    careShareA: payload.child.careShareA,
-  };
-  if (payload.child.ageBracket !== undefined) child.ageBracket = payload.child.ageBracket;
-  if (payload.child.c !== undefined) child.c = payload.child.c;
-  if (payload.child.cp !== undefined) child.cp = payload.child.cp;
-  return {
-    v: 1,
-    modelId: 'generic_v1',
-    year: payload.year,
-    child,
-    parents: {
-      a: { ...payload.parents.a },
-      b: { ...payload.parents.b },
-    },
-  };
-}
-
 function buildLocalRecord(
   id: string,
   payload: V2ScenarioPayload,
@@ -262,12 +218,35 @@ export function App() {
   const [savedGrossNetParentIds, setSavedGrossNetParentIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  const [printQr, setPrintQr] = useState<{ dataUrl: string | null; tooLong: boolean }>({
+    dataUrl: null,
+    tooLong: false,
+  });
+  const [printTrigger, setPrintTrigger] = useState<number>(0);
 
   const storeRef = useRef<ScenarioStore | null>(null);
   const grossNetStoreRef = useRef<GrossNetStore | null>(null);
   const hydratedRef = useRef<boolean>(false);
 
   const { payload, countryPeriods, localRegion, localLabel } = draft;
+
+  useEffect(() => {
+    setPrintQr({ dataUrl: null, tooLong: false });
+  }, [payload]);
+
+  useEffect(() => {
+    if (printTrigger === 0) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [printTrigger]);
 
   const upsertSlotInState = useCallback((record: LocalScenarioRecord) => {
     setSlots((prev) => {
@@ -1272,6 +1251,29 @@ export function App() {
     }
   };
 
+  const handlePrint = async () => {
+    const baseUrl = getBaseUrlWithoutHash();
+    const v1Compat = toV1IfCompatible(payload);
+    try {
+      const { generateShareQrSvg, generateShareV2QrSvg } = await import('./codec/qrExport');
+      const res = v1Compat
+        ? await generateShareQrSvg(v1Compat, baseUrl)
+        : await generateShareV2QrSvg(payload, baseUrl);
+      if (res.ok) {
+        setPrintQr({
+          dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(res.svg)}`,
+          tooLong: false,
+        });
+      } else {
+        setPrintQr({ dataUrl: null, tooLong: true });
+      }
+    } catch {
+      setPrintQr({ dataUrl: null, tooLong: false });
+    } finally {
+      setPrintTrigger((n) => n + 1);
+    }
+  };
+
   const handleImportJsonSuccess = (imported: V2ScenarioPayload) => {
     applyImportedPayload(imported);
     setBanner({ tone: 'ok', text: ui.statusJsonImported });
@@ -1511,7 +1513,9 @@ export function App() {
           void handleCopyUrl();
         }}
         onOpenQr={() => setIsQrOpen(true)}
-        onPrint={() => window.print()}
+        onPrint={() => {
+          void handlePrint();
+        }}
         onExportBackup={handleExportStoreBackup}
         onImportBackup={handleImportStoreBackup}
       />
@@ -1597,6 +1601,8 @@ export function App() {
         localLabel={localLabel}
         locale={locale}
         ui={ui}
+        qrDataUrl={printQr.dataUrl}
+        qrTooLong={printQr.tooLong}
       />
     </div>
   );
