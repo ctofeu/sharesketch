@@ -23,7 +23,8 @@ Client-only scenario and compensation sketch calculator for income shares, care 
   - Header selector switches between `generic_v1` (neutral proportional sketch) and non-binding national draft adapters using versioned `2025`/`2026` tables:
     - **AT (`at_v1`, EUR):** Percentage method, `Regelbedarf`, `Luxusgrenze`, competing deductions, extended contact / Wechselmodell, maintenance-neutral **Familienbonus Plus** & **Unterhaltsabsetzbetrag** hints, `Anspannungsgrundsatz`, `Sonderbedarf`, and `18+` self-sufficiency notes.
     - **DE (`de_v1`, EUR):** `Düsseldorfer Tabelle` (15 income groups), `Kindergeld`, active `Bedarfskontrollbetrag` step-down, `Mangelfall`/`Selbstbehalt` scaling, `Erwerbsobliegenheit`, and `Mehr-/Sonderbedarf` notes.
-    - **CH (`ch_v1`, CHF):** Two-stage method (`BGE 147 III 265`), `Manko` protection, federal + cantonal `Familienzulagen` (`CH-ZH`, `CH-GE`, `CH-BE`, `CH-BS`, `CH-VD`, `CH-AG`, `CH-ZG`), `Schulstufenmodell` hypothetical income note, and `Art. 286(3) ZGB` notes.
+    - **CH (`ch_v1`, CHF):** Two-stage method (`BGE 147 III 265`) with explicit **`Barunterhalt` vs. `Betreuungsunterhalt` & `Überschussanteil`** breakdown (in result panel and print sheet), `Manko` protection, federal + cantonal `Familienzulagen` (`CH-ZH`, `CH-GE`, `CH-BE`, `CH-BS`, `CH-VD`, `CH-AG`, `CH-ZG`), `Schulstufenmodell` hypothetical income note, and `Art. 286(3) ZGB` notes.
+  - **Refined national spousal-support orientation sketches:** Automatic mode adapts to the active ruleset — **AT** `33 %` (single earner) / `40 %` combined minus own income, **DE** `45 %` (`9/20`, employed) / `50 %` (not employed) with `Selbstbehalt` warning, and **CH** two-stage `Existenzminimum` + `50/50` surplus split with `Manko` protection (clearly labeled in form, result panel, and print sheet; switchable to fixed annual amount).
   - All ruleset and gross-to-net warnings are localized in **DE/EN** (`src/i18n/warningCatalog.ts`).
   - Switching from a national ruleset (`at_v1`, `de_v1`, `ch_v1`) to `generic_v1` automatically carries over effective/implied child percentages, country, and currency.
 - **Child-directed tax measures & alternative Child-Pool mode (`src/domain/childBenefits.ts`):**
@@ -33,9 +34,12 @@ Client-only scenario and compensation sketch calculator for income shares, care 
   - Opt-in modal per parent (`IndexedDB` object store `gross_net_private`, `DB_VERSION = 2`) supporting flexible income **positions** (employed, self-employed, childcare benefit, unemployment benefit, other taxable/net) with `Brutto`/`Netto` toggle and arbitrary multipliers (`14`, `12`, `6`, `4.5`, `1`, etc.).
   - Clean overview table showing only **Position | Share (%) | Net/Year | Net/Month**, plus dual separation between **Kontonetto** and **unterhaltsrelevantes Jahresnetto**.
   - Dedicated private JSON export/import (`kind: "sharesketch_gross_net_private"`, `localOnly: true`) strictly rejected by share/backup importers and wiped by **„Alle lokalen Daten löschen“**.
+- **1-page A4 print / PDF summary view with Share QR (`src/components/PrintSummarySheet.tsx`):**
+  - Clean `@media print` A4 layout showing inputs, results, CH `Barunterhalt`/`Betreuungsunterhalt` breakdown, child-benefits/Child-Pool summary, spousal sketch labels, localized warnings, and legal disclaimers.
+  - Generates a scannable pseudonymized Share QR code (`#s=z.…`, lazy-loaded via dynamic `import('./codec/qrExport')`) in the header, excluding `lang`, local `region`/`label`, and private Gross-to-Net data (with > 2500-char JSON fallback notice).
 - **Clean currency separation & opt-in ECB exchange rates:**
   - Dynamic `EUR`/`CHF` display across all labels, currency-mismatch protection in scenario comparison (no silent subtraction across currencies), and model-switch warning banners.
-  - Mixed-currency positions and cross-currency transfers in the Gross-to-Net calculator use a configurable rate with strictly **opt-in** ECB daily & annual-average rate lookup via `api.frankfurter.dev` (`no-referrer`, `credentials: 'omit'`, local cache, extensible to `USD`/`GBP`/other ISO-4217 codes; zero external requests unless clicked).
+  - Gross-to-Net positions support **`EUR`, `CHF`, `USD`, and `GBP`** with per-currency configurable rates (`fxRatesToEur` + legacy `chfToEurRate`) and strictly **opt-in** ECB daily & annual-average rate lookup via `api.frankfurter.dev` (`no-referrer`, `credentials: 'omit'`, local cache; zero external requests unless clicked).
 - **Prompt Template Library & Partial Import:**
   - Copy-ready bilingual (`de`/`en`) prompts for tax/income statements, divorce/custody agreements, care calendars, full `v: 2` scenarios, and private local Gross-to-Net JSON extraction.
   - Outputs strictly anonymized JSON (`partial: true`, full `v: 2`, or local-only `sharesketch_gross_net_private`).
@@ -48,8 +52,8 @@ Client-only scenario and compensation sketch calculator for income shares, care 
 
 ## Roadmap Status
 
-- **Done:** V1 core, V2 multi-child / multi-parent / multi-spousal / birth-date / folder-tab UI, neutral defaults, AT/DE/CH ruleset adapters (`2025`/`2026` tables + `Anspannung`/`Sonderbedarf` notices + DE/EN warning localization + 7 CH cantons), national → `generic_v1` value carry-over, child-benefit breakdown & opt-in Child-Pool mode, private position-based Gross-to-Net calculator (`DB_VERSION = 2`), clean currency separation + opt-in ECB daily/annual-average FX fetcher (`api.frankfurter.dev`), lazy-loaded modal code-splitting, privacy/legal modal, official links, prompt library & partial JSON import.
-- **Potential next refinements:** Separate CH `Barunterhalt` vs. `Betreuungsunterhalt` breakdown, expose additional currencies (`USD`/`GBP`) in the position selector UI, and refine national spousal-support sketches.
+- **Done:** V1 core, V2 multi-child / multi-parent / multi-spousal / birth-date / folder-tab UI, neutral defaults, AT/DE/CH ruleset adapters (`2025`/`2026` tables + `Anspannung`/`Sonderbedarf` notices + DE/EN warning localization + 7 CH cantons + CH `Barunterhalt`/`Betreuungsunterhalt` breakdown + refined AT/DE/CH spousal sketches), national → `generic_v1` value carry-over, child-benefit breakdown & opt-in Child-Pool mode, private position-based Gross-to-Net calculator (`DB_VERSION = 2`), clean currency separation + multi-currency positions (`EUR`/`CHF`/`USD`/`GBP`) with per-currency opt-in ECB daily/annual-average FX fetcher (`api.frankfurter.dev`), 1-page A4 print/PDF summary view with lazy-loaded Share QR, lazy-loaded modal code-splitting, privacy/legal modal, official links, prompt library & partial JSON import, and E2E/SSR smoke tests (`src/__tests__/e2eSmoke.test.tsx`).
+- **Potential next refinements:** Optional offline PWA manifest/service worker and additional regional/cantonal tables as needed.
 
 ## Repository Layout
 
@@ -61,6 +65,7 @@ Client-only scenario and compensation sketch calculator for income shares, care 
 - `src/codec/` — V1/V2 URL-hash codecs, 2500-char guard, SVG QR export, strict JSON import/export.
 - `src/i18n/` — Separated UI catalogs (`uiCatalog.ts`), localized warning catalog (`warningCatalog.ts`), legal/privacy/official links (`legalCatalog.ts`), unified entity labels (`entityLabels.ts`), and prompt templates (`promptTemplates.ts`).
 - `src/components/` & `src/hooks/` — Progressive React UI, folder tabs, lazy-loaded modals (`QrModal`, `JsonImportModal`, `PromptLibraryModal`, `PrivacyLegalModal`, `GrossNetModal`), spartan calculator, `WheelNumberInput`, callback-ref wheel & RAM undo/redo hooks.
+- `src/__tests__/e2eSmoke.test.tsx` — End-to-end flow & SSR smoke tests (V2 URL/QR/decode roundtrips, `PrintSummarySheet` & `ResultPanel` SSR in DE/EN, mocked ECB FX for `USD`/`GBP`, private JSON rejections, and `fake-indexeddb` stores).
 - `.github/workflows/deploy-pages.yml` — CI test, build, and GitHub Pages deployment workflow.
 
 ## Development & Deployment
