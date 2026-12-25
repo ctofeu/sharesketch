@@ -38,6 +38,7 @@ import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { CareShareControl } from './CareShareControl';
 import { MultiParentCareControl } from './MultiParentCareControl';
+import { WheelNumberInput } from './WheelNumberInput';
 
 interface ScenarioFormProps {
   payload: V2ScenarioPayload;
@@ -148,6 +149,32 @@ export function ScenarioForm({
   const activeChildResult = result.childSupport.perChild[safeChildIndex];
   const isNationalModel = payload.modelId !== 'generic_v1' && payload.modelId !== 'at_stub';
   const fmt = (amount: number) => formatCurrency(amount, locale, currency);
+  const ageWheelRef = useWheelStep<HTMLSelectElement>((deltaSteps) => {
+    const currentIndex = ageOptions.indexOf(activeChild.ageBracket);
+    const safeIndex = currentIndex >= 0 ? currentIndex : 0;
+    const nextIndex = applyWheelStep(safeIndex, deltaSteps, {
+      step: 1,
+      min: 0,
+      max: ageOptions.length - 1,
+      decimals: 0,
+    });
+    onAgeBracketChange(safeChildIndex, ageOptions[nextIndex]);
+  });
+
+  const formatAutoObligations = (pid: string): string => {
+    const childCount = allChildren.filter((c) => c.parentIds.includes(pid)).length;
+    const spousalCount = allSpousals.filter((s) => s.spouseIds.includes(pid)).length;
+    const parts: string[] = [
+      `${childCount} ${childCount === 1 ? ui.obligationChildSingular : ui.obligationChildPlural}`,
+    ];
+    if (spousalCount > 0) {
+      parts.push(
+        `${spousalCount} ${spousalCount === 1 ? ui.obligationSpousalSingular : ui.obligationSpousalPlural}`,
+      );
+    }
+    return parts.join(' · ');
+  };
+
   const renderNationalParentFields = (pid: string, parentData: V2ParentInput) => {
     if (!isNationalModel) return null;
     return (
@@ -172,35 +199,35 @@ export function ScenarioForm({
         {payload.modelId === 'ch_v1' && (
           <div className="field">
             <label htmlFor={`${pid}-living`}>{ui.livingCostAnnualLabel}</label>
-            <input
+            <WheelNumberInput
               id={`${pid}-living`}
-              type="number"
               min={0}
               step={100}
+              shiftStep={1000}
               value={parentData.livingCostAnnual ?? 0}
-              onChange={(e) =>
-                onParentExtraChange(pid, {
-                  livingCostAnnual: Math.max(0, Number(e.target.value) || 0),
-                })
+              onValueChange={(next) =>
+                onParentExtraChange(pid, { livingCostAnnual: next })
               }
             />
           </div>
         )}
+        <div className="parent-card-preview">
+          <span>{ui.autoObligationsLabel}</span>
+          <strong>{formatAutoObligations(pid)}</strong>
+        </div>
         <div className="field">
           <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel}</label>
-          <input
+          <WheelNumberInput
             id={`${pid}-other-obl`}
-            type="number"
             min={0}
             max={20}
             step={1}
             value={parentData.otherChildObligations ?? 0}
-            onChange={(e) =>
-              onParentExtraChange(pid, {
-                otherChildObligations: clamp(Math.round(Number(e.target.value) || 0), 0, 20),
-              })
+            onValueChange={(next) =>
+              onParentExtraChange(pid, { otherChildObligations: Math.round(next) })
             }
           />
+          <span className="hint-text">{ui.autoObligationsHint}</span>
         </div>
       </>
     );
@@ -283,56 +310,6 @@ export function ScenarioForm({
     });
     onYearChange(nextYear);
     setYearDraft(String(nextYear));
-  });
-
-  const ageWheelRef = useWheelStep<HTMLSelectElement>((deltaSteps) => {
-    const currentIndex = ageOptions.indexOf(activeChild.ageBracket);
-    const safeIndex = currentIndex >= 0 ? currentIndex : 0;
-    const nextIndex = applyWheelStep(safeIndex, deltaSteps, {
-      step: 1,
-      min: 0,
-      max: ageOptions.length - 1,
-      decimals: 0,
-    });
-    onAgeBracketChange(safeChildIndex, ageOptions[nextIndex]);
-  });
-
-  const parentANetWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
-    const next = applyWheelStep(payload.parents.a.netAnnual, deltaSteps, {
-      step: event.shiftKey ? 1000 : 100,
-      min: 0,
-      decimals: 0,
-    });
-    onParentNetChange('parent_a', next);
-  });
-
-  const parentAPctWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
-    const next = applyWheelStep(activeChild.parentPcts.parent_a ?? payload.parents.a.pct, deltaSteps, {
-      step: 0.5,
-      min: 0,
-      max: 100,
-      decimals: 1,
-    });
-    onChildPctChange(safeChildIndex, 'parent_a', next);
-  });
-
-  const parentBNetWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
-    const next = applyWheelStep(payload.parents.b.netAnnual, deltaSteps, {
-      step: event.shiftKey ? 1000 : 100,
-      min: 0,
-      decimals: 0,
-    });
-    onParentNetChange('parent_b', next);
-  });
-
-  const parentBPctWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
-    const next = applyWheelStep(activeChild.parentPcts.parent_b ?? payload.parents.b.pct, deltaSteps, {
-      step: 0.5,
-      min: 0,
-      max: 100,
-      decimals: 1,
-    });
-    onChildPctChange(safeChildIndex, 'parent_b', next);
   });
 
   const birthYearWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
@@ -929,14 +906,13 @@ export function ScenarioForm({
             <>
               <div className="field">
                 <label htmlFor="parent-a-net">{ui.netAnnualLabel}</label>
-                <input
-                  ref={parentANetWheelRef}
+                <WheelNumberInput
                   id="parent-a-net"
-                  type="number"
                   min={0}
                   step={100}
+                  shiftStep={1000}
                   value={payload.parents.a.netAnnual}
-                  onChange={(e) => onParentNetChange('parent_a', Math.max(0, Number(e.target.value) || 0))}
+                  onValueChange={(next) => onParentNetChange('parent_a', next)}
                 />
               </div>
               {!isNationalModel && (
@@ -944,17 +920,16 @@ export function ScenarioForm({
                   <label htmlFor="parent-a-pct">
                     {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
                   </label>
-                  <input
-                    ref={parentAPctWheelRef}
+                  <WheelNumberInput
                     id="parent-a-pct"
-                    type="number"
                     min={0}
                     max={100}
                     step={0.5}
+                    decimals={1}
                     value={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
                     disabled={!parentAIncluded}
-                    onChange={(e) =>
-                      onChildPctChange(safeChildIndex, 'parent_a', clamp(Number(e.target.value) || 0, 0, 100))
+                    onValueChange={(next) =>
+                      onChildPctChange(safeChildIndex, 'parent_a', clamp(next, 0, 100))
                     }
                   />
                 </div>
@@ -1030,14 +1005,13 @@ export function ScenarioForm({
             <>
               <div className="field">
                 <label htmlFor="parent-b-net">{ui.netAnnualLabel}</label>
-                <input
-                  ref={parentBNetWheelRef}
+                <WheelNumberInput
                   id="parent-b-net"
-                  type="number"
                   min={0}
                   step={100}
+                  shiftStep={1000}
                   value={payload.parents.b.netAnnual}
-                  onChange={(e) => onParentNetChange('parent_b', Math.max(0, Number(e.target.value) || 0))}
+                  onValueChange={(next) => onParentNetChange('parent_b', next)}
                 />
               </div>
               {!isNationalModel && (
@@ -1045,17 +1019,16 @@ export function ScenarioForm({
                   <label htmlFor="parent-b-pct">
                     {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
                   </label>
-                  <input
-                    ref={parentBPctWheelRef}
+                  <WheelNumberInput
                     id="parent-b-pct"
-                    type="number"
                     min={0}
                     max={100}
                     step={0.5}
+                    decimals={1}
                     value={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
                     disabled={!parentBIncluded}
-                    onChange={(e) =>
-                      onChildPctChange(safeChildIndex, 'parent_b', clamp(Number(e.target.value) || 0, 0, 100))
+                    onValueChange={(next) =>
+                      onChildPctChange(safeChildIndex, 'parent_b', clamp(next, 0, 100))
                     }
                   />
                 </div>
@@ -1133,13 +1106,13 @@ export function ScenarioForm({
                 <>
                   <div className="field">
                     <label htmlFor={`${ep.id}-net`}>{ui.netAnnualLabel}</label>
-                    <input
+                    <WheelNumberInput
                       id={`${ep.id}-net`}
-                      type="number"
                       min={0}
                       step={100}
+                      shiftStep={1000}
                       value={ep.netAnnual}
-                      onChange={(e) => onParentNetChange(ep.id, Math.max(0, Number(e.target.value) || 0))}
+                      onValueChange={(next) => onParentNetChange(ep.id, next)}
                     />
                   </div>
                   {!isNationalModel && (
@@ -1147,16 +1120,16 @@ export function ScenarioForm({
                       <label htmlFor={`${ep.id}-pct`}>
                         {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
                       </label>
-                      <input
+                      <WheelNumberInput
                         id={`${ep.id}-pct`}
-                        type="number"
                         min={0}
                         max={100}
                         step={0.5}
+                        decimals={1}
                         value={activeChild.parentPcts[ep.id] ?? ep.pct}
                         disabled={!isIncluded}
-                        onChange={(e) =>
-                          onChildPctChange(safeChildIndex, ep.id, clamp(Number(e.target.value) || 0, 0, 100))
+                        onValueChange={(next) =>
+                          onChildPctChange(safeChildIndex, ep.id, clamp(next, 0, 100))
                         }
                       />
                     </div>
@@ -1232,31 +1205,27 @@ export function ScenarioForm({
             <div className="field-row-2">
               <div className="field">
                 <label htmlFor="child-own-income">{ui.childOwnIncomeLabel}</label>
-                <input
+                <WheelNumberInput
                   id="child-own-income"
-                  type="number"
                   min={0}
                   step={100}
+                  shiftStep={1000}
                   value={activeChild.ownIncomeAnnual ?? 0}
-                  onChange={(e) =>
-                    onChildExtraChange(safeChildIndex, {
-                      ownIncomeAnnual: Math.max(0, Number(e.target.value) || 0),
-                    })
+                  onValueChange={(next) =>
+                    onChildExtraChange(safeChildIndex, { ownIncomeAnnual: next })
                   }
                 />
               </div>
               <div className="field">
                 <label htmlFor="child-care-cost">{ui.childcareCostLabel}</label>
-                <input
+                <WheelNumberInput
                   id="child-care-cost"
-                  type="number"
                   min={0}
                   step={100}
+                  shiftStep={1000}
                   value={activeChild.childcareCostAnnual ?? 0}
-                  onChange={(e) =>
-                    onChildExtraChange(safeChildIndex, {
-                      childcareCostAnnual: Math.max(0, Number(e.target.value) || 0),
-                    })
+                  onValueChange={(next) =>
+                    onChildExtraChange(safeChildIndex, { childcareCostAnnual: next })
                   }
                 />
               </div>
@@ -1354,15 +1323,13 @@ export function ScenarioForm({
                         <>
                           <div className="field">
                             <label htmlFor={`spousal-${p.id}-net`}>{ui.netAnnualLabel}</label>
-                            <input
+                            <WheelNumberInput
                               id={`spousal-${p.id}-net`}
-                              type="number"
                               min={0}
                               step={100}
+                              shiftStep={1000}
                               value={p.netAnnual}
-                              onChange={(e) =>
-                                onParentNetChange(p.id, Math.max(0, Number(e.target.value) || 0))
-                              }
+                              onValueChange={(next) => onParentNetChange(p.id, next)}
                             />
                           </div>
                           <div className="parent-card-preview">

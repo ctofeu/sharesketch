@@ -79,7 +79,8 @@ For each paying parent `p`:
 
 ## 6. Transfers & Child Own Income
 - **`Familienbeihilfe` & `Kinderabsetzbetrag`:** Per settled OGH case law, **no** deduction from ongoing cash child support (`Barunterhalt`). Shown purely as an informational note when `benefitRecipient` is set.
-- **`Unterhaltsabsetzbetrag`:** Informational tax-credit hint only (approx. 37 €/mo 1st child, 55 €/mo 2nd child, 73 €/mo 3rd+ child in 2025/2026); does not reduce cash transfer directly.
+- **`Familienbonus Plus` (§ 33 Abs. 3a EStG):** Per settled OGH case law, strictly **maintenance-neutral** (does not increase or reduce child support). Surfaced as an informational warning & trace entry (`at_familienbonus_plus_info`): up to **2,000.16 € / yr** (`< 18`) or **700.08 € / yr** (`18+`), default 50/50 split between parents via form `L 1k` when the statutory `Unterhaltsabsetzbetrag` applies.
+- **`Unterhaltsabsetzbetrag` (2025/2026):** Informational tax-credit hint only (**38 € / mo** 1st child, **56 € / mo** 2nd child, **75 € / mo** 3rd+ child); does not reduce cash transfer directly.
 - **`ownIncomeAnnual` (e.g., Lehrlingseinkommen / Selbsterhaltungsfähigkeit):** Optional reduction applied against the child's need; emit `at_own_income_applied` (`severity: 'info'`).
 - **`direct_to_child`:** Supported for adult children / own household (`19+` or `20+`); both parents pay their capped AT obligation directly to `child_k` (never netted with spousal support).
 

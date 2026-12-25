@@ -197,6 +197,12 @@ export interface UiCatalog {
   employmentNotEmployed: string;
   livingCostAnnualLabel: string;
   otherChildObligationsLabel: string;
+  autoObligationsLabel: string;
+  autoObligationsHint: string;
+  obligationChildSingular: string;
+  obligationChildPlural: string;
+  obligationSpousalSingular: string;
+  obligationSpousalPlural: string;
   warningsTitle: string;
   shortfallTitle: string;
   traceTitle: string;
@@ -401,7 +407,13 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     employmentEmployed: 'Erwerbstätig',
     employmentNotEmployed: 'Nicht erwerbstätig',
     livingCostAnnualLabel: 'Wohn- & Krankenkassenkosten / Jahr',
-    otherChildObligationsLabel: 'Weitere Unterhaltspflichten (Anz.)',
+    otherChildObligationsLabel: 'Weitere Kinder außerhalb dieses Szenarios',
+    autoObligationsLabel: 'Aus Tabs berücksichtigt',
+    autoObligationsHint: 'Kinder & Ehegatten aus den Tabs oben werden automatisch gezählt.',
+    obligationChildSingular: 'Kind',
+    obligationChildPlural: 'Kinder',
+    obligationSpousalSingular: 'Ehegatte',
+    obligationSpousalPlural: 'Ehegatten',
     warningsTitle: 'Hinweise & Warnungen',
     shortfallTitle: 'Mangelfall / Manko / Belastungsgrenze',
     traceTitle: 'Rechenschritte (Trace)',
@@ -603,7 +615,13 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     employmentEmployed: 'Employed',
     employmentNotEmployed: 'Not employed',
     livingCostAnnualLabel: 'Housing & health insurance / year',
-    otherChildObligationsLabel: 'Other child obligations (count)',
+    otherChildObligationsLabel: 'Extra children outside this scenario',
+    autoObligationsLabel: 'Counted from tabs',
+    autoObligationsHint: 'Children & spouses in tabs above are counted automatically.',
+    obligationChildSingular: 'child',
+    obligationChildPlural: 'children',
+    obligationSpousalSingular: 'spouse',
+    obligationSpousalPlural: 'spouses',
     warningsTitle: 'Notes & warnings',
     shortfallTitle: 'Shortfall / Manko protection',
     traceTitle: 'Calculation steps (trace)',

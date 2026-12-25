@@ -6,6 +6,10 @@ export interface AtYearTable {
   regelbedarfMonthly: Readonly<Record<AtRegelbedarfTier, number>>;
   existenzminimumMonthlyInfo: number;
   unterhaltsabsetzbetragMonthlyInfo: readonly [number, number, number];
+  familienbonusPlusAnnual: {
+    under18: number;
+    age18Plus: number;
+  };
 }
 
 export const AT_BASE_PCT: Readonly<Record<AtAgeTier, number>> = {
@@ -33,7 +37,11 @@ export const AT_TABLES: Readonly<Record<number, AtYearTable>> = {
       '20+': 770,
     },
     existenzminimumMonthlyInfo: 1274,
-    unterhaltsabsetzbetragMonthlyInfo: [37, 55, 73],
+    unterhaltsabsetzbetragMonthlyInfo: [38, 56, 75],
+    familienbonusPlusAnnual: {
+      under18: 2000.16,
+      age18Plus: 700.08,
+    },
   },
   2026: {
     year: 2026,
@@ -45,7 +53,11 @@ export const AT_TABLES: Readonly<Record<number, AtYearTable>> = {
       '20+': 800,
     },
     existenzminimumMonthlyInfo: 1300,
-    unterhaltsabsetzbetragMonthlyInfo: [37, 55, 73],
+    unterhaltsabsetzbetragMonthlyInfo: [38, 56, 75],
+    familienbonusPlusAnnual: {
+      under18: 2000.16,
+      age18Plus: 700.08,
+    },
   },
 };
 

@@ -373,6 +373,34 @@ export function calculateAtV1(
     }
   }
 
+  // Informational Familienbonus Plus & Unterhaltsabsetzbetrag note (OGH: maintenance-neutral!)
+  let totalFamilienbonusAnnual = 0;
+  for (let i = 0; i < allChildren.length; i++) {
+    const childResult = perChild[i];
+    const hasSupport = childResult.transfers.some((t) => t.annualAmount >= RULESET_EPSILON);
+    if (!hasSupport) continue;
+    const ageEnd = resolvedAges[i].representativeAge;
+    totalFamilienbonusAnnual +=
+      ageEnd < 18 ? table.familienbonusPlusAnnual.under18 : table.familienbonusPlusAnnual.age18Plus;
+  }
+  if (totalFamilienbonusAnnual > 0) {
+    const [uab1, uab2, uab3] = table.unterhaltsabsetzbetragMonthlyInfo;
+    const formattedFbp = totalFamilienbonusAnnual.toFixed(2);
+    const formattedHalf = (totalFamilienbonusAnnual * 0.5).toFixed(2);
+    warnings.push({
+      code: 'at_familienbonus_plus_info',
+      severity: 'info',
+      message: `Tax note (maintenance-neutral per OGH): Familienbonus Plus up to ${formattedFbp} €/yr (${formattedHalf} €/yr each at 50/50 split via L 1k) does NOT alter child support. Unterhaltsabsetzbetrag: ${uab1} / ${uab2} / ${uab3} €/mo (1st/2nd/3rd+ child).`,
+      originalTerm: 'Familienbonus Plus (§ 33 Abs. 3a EStG)',
+    });
+    trace.push({
+      code: 'at_tax_info',
+      label: 'Familienbonus Plus (steuerlich, unterhaltsneutral)',
+      value: normZero(totalFamilienbonusAnnual),
+      formula: `50/50 = ${formattedHalf} €/yr je Elternteil; UAB ${uab1}/${uab2}/${uab3} €/mo`,
+    });
+  }
+
   return assembleRulesetResult({
     modelId: 'at_v1',
     currency: 'EUR',

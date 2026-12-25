@@ -21,6 +21,8 @@ describe('AT ruleset adapter (at_v1)', () => {
       to: 'parent_b',
       annualAmount: 9600,
     });
+    expect(res.warnings.some((w) => w.code === 'at_familienbonus_plus_info')).toBe(true);
+    expect(res.trace.some((t) => t.code === 'at_tax_info')).toBe(true);
   });
 
   it('case 2: 2 children (ages 7 & 12) apply competing-obligation deductions', () => {

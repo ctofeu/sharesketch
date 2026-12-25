@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefCallback } from 'react';
 
 export interface WheelStepOptions {
   step: number;
@@ -29,21 +29,20 @@ export function applyWheelStep(
 }
 
 /**
- * Attaches a non-passive `wheel` listener to the returned ref so scrolling over an input
- * or slider adjusts its value instead of scrolling the page.
+ * Returns a callback ref that attaches a non-passive `wheel` listener to the DOM element
+ * whenever it mounts/remounts (surviving tab switches, card collapses, and model toggles).
  * Scroll up (`deltaY < 0`) passes `+1`, scroll down (`deltaY > 0`) passes `-1`.
  */
 export function useWheelStep<T extends HTMLElement>(
   onStep: (deltaSteps: number, event: WheelEvent) => void,
   enabled = true,
-): RefObject<T> {
-  const ref = useRef<T>(null);
+): RefCallback<T> {
+  const [element, setElement] = useState<T | null>(null);
   const callbackRef = useRef(onStep);
   callbackRef.current = onStep;
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el || !enabled) return;
+    if (!element || !enabled) return;
 
     const handleWheel = (event: WheelEvent) => {
       if (event.deltaY === 0) return;
@@ -52,11 +51,11 @@ export function useWheelStep<T extends HTMLElement>(
       callbackRef.current(event.deltaY < 0 ? 1 : -1, event);
     };
 
-    el.addEventListener('wheel', handleWheel, { passive: false });
+    element.addEventListener('wheel', handleWheel, { passive: false });
     return () => {
-      el.removeEventListener('wheel', handleWheel);
+      element.removeEventListener('wheel', handleWheel);
     };
-  }, [enabled]);
+  }, [element, enabled]);
 
-  return ref;
+  return setElement;
 }
