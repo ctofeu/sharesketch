@@ -3,6 +3,7 @@ import { compareScenariosV2 } from '../domain/scenarioCompare';
 import type { LocalScenarioRecord, V1ScenarioPayload } from '../domain/types';
 import { migrateV1ToV2 } from '../domain/v2Migration';
 import type { V2ScenarioPayload } from '../domain/v2Types';
+import { compareNaturalId } from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { MAX_LOCAL_SLOTS, MAX_SLOT_LABEL_LENGTH } from '../storage/scenarioStore';
@@ -50,20 +51,24 @@ export function ScenarioSlotsBar({
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareWithId, setCompareWithId] = useState<string>('');
 
-  const slotLabelFor = (slot: LocalScenarioRecord, index: number): string =>
+  const displayLabelOf = (slot: LocalScenarioRecord, index: number): string =>
     slot.localMeta.label ?? `${ui.slotDefaultPrefix} ${index + 1}`;
 
-  const otherSlots = slots.filter((s) => s.id !== activeSlotId);
-  const resolvedCompareId = otherSlots.some((s) => s.id === compareWithId)
-    ? compareWithId
-    : (otherSlots[0]?.id ?? '');
+  const sortedSlotsWithLabels = slots
+    .map((slot, idx) => ({ slot, label: displayLabelOf(slot, idx) }))
+    .sort((a, b) => compareNaturalId(a.label, b.label));
 
-  const activeSlot = slots.find((s) => s.id === activeSlotId);
-  const compareSlot = otherSlots.find((s) => s.id === resolvedCompareId);
+  const otherEntries = sortedSlotsWithLabels.filter((e) => e.slot.id !== activeSlotId);
+  const resolvedCompareId = otherEntries.some((e) => e.slot.id === compareWithId)
+    ? compareWithId
+    : (otherEntries[0]?.slot.id ?? '');
+
+  const activeEntry = sortedSlotsWithLabels.find((e) => e.slot.id === activeSlotId);
+  const compareEntry = otherEntries.find((e) => e.slot.id === resolvedCompareId);
 
   const comparison =
-    compareOpen && activeSlot && compareSlot
-      ? compareScenariosV2(asV2Payload(activeSlot.payload), asV2Payload(compareSlot.payload))
+    compareOpen && activeEntry && compareEntry
+      ? compareScenariosV2(asV2Payload(activeEntry.slot.payload), asV2Payload(compareEntry.slot.payload))
       : null;
 
   const formatOffset = (deltaA: number): string => {
@@ -76,7 +81,7 @@ export function ScenarioSlotsBar({
       <div className="slots-top-row">
         <div className="slots-list" role="tablist" aria-label={ui.slotsTitle}>
           <span className="preset-label">{ui.slotsTitle}:</span>
-          {slots.map((slot, idx) => (
+          {sortedSlotsWithLabels.map(({ slot, label }) => (
             <div
               key={slot.id}
               className={`child-tab-pill ${slot.id === activeSlotId ? 'active' : ''}`}
@@ -88,13 +93,13 @@ export function ScenarioSlotsBar({
                 className="child-tab-btn"
                 onClick={() => onSelectSlot(slot.id)}
               >
-                {slotLabelFor(slot, idx)}
+                {label}
               </button>
               {slots.length > 1 && (
                 <button
                   type="button"
                   className="child-tab-remove"
-                  aria-label={`${ui.btnDeleteSlot} ${slotLabelFor(slot, idx)}`}
+                  aria-label={`${ui.btnDeleteSlot} ${label}`}
                   title={ui.btnDeleteSlot}
                   onClick={() => onDeleteSlot(slot.id)}
                 >
@@ -140,7 +145,7 @@ export function ScenarioSlotsBar({
               {ui.btnDuplicateSlot}
             </button>
           )}
-          {otherSlots.length > 0 && (
+          {otherEntries.length > 0 && (
             <button
               type="button"
               className={`btn btn-sm ${compareOpen ? 'btn-primary' : ''}`}
@@ -153,7 +158,7 @@ export function ScenarioSlotsBar({
         </div>
       </div>
 
-      {compareOpen && comparison && activeSlot && compareSlot && (
+      {compareOpen && comparison && activeEntry && compareEntry && (
         <div className="compare-panel">
           <div className="compare-header">
             <strong>{ui.compareTitle}</strong>
@@ -163,14 +168,11 @@ export function ScenarioSlotsBar({
                 value={resolvedCompareId}
                 onChange={(e) => setCompareWithId(e.target.value)}
               >
-                {otherSlots.map((slot) => {
-                  const idx = slots.findIndex((s) => s.id === slot.id);
-                  return (
-                    <option key={slot.id} value={slot.id}>
-                      {slotLabelFor(slot, idx)}
-                    </option>
-                  );
-                })}
+                {otherEntries.map(({ slot, label }) => (
+                  <option key={slot.id} value={slot.id}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -179,8 +181,8 @@ export function ScenarioSlotsBar({
             <thead>
               <tr>
                 <th>{ui.compareMetric}</th>
-                <th>{slotLabelFor(activeSlot, slots.findIndex((s) => s.id === activeSlot.id))}</th>
-                <th>{slotLabelFor(compareSlot, slots.findIndex((s) => s.id === compareSlot.id))}</th>
+                <th>{activeEntry.label}</th>
+                <th>{compareEntry.label}</th>
                 <th>Δ</th>
               </tr>
             </thead>

@@ -360,14 +360,23 @@ textarea:focus-visible,
   gap: 6px;
 }
 
-.parent-participation-box {
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  background: var(--surface-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.parent-card-heading-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.parent-card-heading-label input[type='checkbox'] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.parent-card.inactive-parent {
+  opacity: 0.62;
 }
 
 .multi-care-grid {

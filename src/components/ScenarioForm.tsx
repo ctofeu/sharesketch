@@ -15,6 +15,7 @@ import {
   type V2ScenarioPayload,
 } from '../domain/v2Types';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
+import { formatChildName, formatFlowArrow, formatParentName } from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { CareShareControl } from './CareShareControl';
@@ -247,6 +248,12 @@ export function ScenarioForm({
     }
   };
 
+  const parentAIncluded = activeChild.parentIds.includes('parent_a');
+  const parentBIncluded = activeChild.parentIds.includes('parent_b');
+  const activeChildLabel = formatChildName(activeChild.id, locale);
+  const flowAToBLabel = formatFlowArrow('parent_a', 'parent_b', locale);
+  const flowBToALabel = formatFlowArrow('parent_b', 'parent_a', locale);
+
   return (
     <section className="panel" aria-labelledby="inputs-heading">
       <div className="panel-heading" style={{ flexWrap: 'wrap' }}>
@@ -288,7 +295,7 @@ export function ScenarioForm({
                 className="child-tab-btn"
                 onClick={() => setActiveChildIndex(idx)}
               >
-                {child.id}
+                {formatChildName(child.id, locale)}
                 {child.ageBracket ? ` (${child.ageBracket})` : ''}
                 {child.payoutMode === 'direct_to_child' ? ' →' : ''}
               </button>
@@ -296,7 +303,7 @@ export function ScenarioForm({
                 <button
                   type="button"
                   className="child-tab-remove"
-                  aria-label={`${ui.btnRemoveChild} ${child.id}`}
+                  aria-label={`${ui.btnRemoveChild} ${formatChildName(child.id, locale)}`}
                   title={ui.btnRemoveChild}
                   onClick={() => {
                     onRemoveChild(idx);
@@ -350,7 +357,7 @@ export function ScenarioForm({
 
         <div className="field">
           <label htmlFor="child-age-bracket">
-            {hasMultipleChildren ? `${ui.ageBracketLabel} (${activeChild.id})` : ui.ageBracketLabel}
+            {hasMultipleChildren ? `${ui.ageBracketLabel} (${activeChildLabel})` : ui.ageBracketLabel}
           </label>
           <select
             ref={ageWheelRef}
@@ -372,14 +379,25 @@ export function ScenarioForm({
       </div>
 
       <div className="parent-grid">
-        <div className="parent-card parent-a">
+        <div className={`parent-card parent-a ${hasExtraParents && !parentAIncluded ? 'inactive-parent' : ''}`}>
           <div className="parent-card-title-row">
-            <h3 className="parent-card-title">{ui.parentALabel}</h3>
+            <label className="parent-card-heading-label">
+              {hasExtraParents && (
+                <input
+                  type="checkbox"
+                  checked={parentAIncluded}
+                  disabled={parentAIncluded && activeChild.parentIds.length <= 2}
+                  aria-label={`${ui.participatingParentsLabel}: ${formatParentName('parent_a', locale)}`}
+                  onChange={(e) => handleToggleParentParticipation('parent_a', e.target.checked)}
+                />
+              )}
+              <h3 className="parent-card-title">{formatParentName('parent_a', locale)}</h3>
+            </label>
             {hasExtraParents && (
               <button
                 type="button"
                 className="btn btn-sm"
-                aria-label={`${ui.btnRemoveParent} parent_a`}
+                aria-label={`${ui.btnRemoveParent} ${formatParentName('parent_a', locale)}`}
                 title={ui.btnRemoveParent}
                 onClick={() => onRemoveParent('parent_a')}
               >
@@ -401,7 +419,7 @@ export function ScenarioForm({
           </div>
           <div className="field">
             <label htmlFor="parent-a-pct">
-              {hasMultipleChildren ? `${ui.pctLabel} (${activeChild.id})` : ui.pctLabel}
+              {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
             </label>
             <input
               ref={parentAPctWheelRef}
@@ -411,14 +429,14 @@ export function ScenarioForm({
               max={100}
               step={0.5}
               value={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
-              disabled={!activeChild.parentIds.includes('parent_a')}
+              disabled={!parentAIncluded}
               onChange={(e) =>
                 onChildPctChange(safeChildIndex, 'parent_a', clamp(Number(e.target.value) || 0, 0, 100))
               }
             />
           </div>
           <div className="parent-card-preview">
-            <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChild.id})` : ui.contributionPreview}</span>
+            <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
             <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0, locale)}</strong>
           </div>
           {hasMultipleChildren && (
@@ -429,14 +447,25 @@ export function ScenarioForm({
           )}
         </div>
 
-        <div className="parent-card parent-b">
+        <div className={`parent-card parent-b ${hasExtraParents && !parentBIncluded ? 'inactive-parent' : ''}`}>
           <div className="parent-card-title-row">
-            <h3 className="parent-card-title">{ui.parentBLabel}</h3>
+            <label className="parent-card-heading-label">
+              {hasExtraParents && (
+                <input
+                  type="checkbox"
+                  checked={parentBIncluded}
+                  disabled={parentBIncluded && activeChild.parentIds.length <= 2}
+                  aria-label={`${ui.participatingParentsLabel}: ${formatParentName('parent_b', locale)}`}
+                  onChange={(e) => handleToggleParentParticipation('parent_b', e.target.checked)}
+                />
+              )}
+              <h3 className="parent-card-title">{formatParentName('parent_b', locale)}</h3>
+            </label>
             {hasExtraParents && (
               <button
                 type="button"
                 className="btn btn-sm"
-                aria-label={`${ui.btnRemoveParent} parent_b`}
+                aria-label={`${ui.btnRemoveParent} ${formatParentName('parent_b', locale)}`}
                 title={ui.btnRemoveParent}
                 onClick={() => onRemoveParent('parent_b')}
               >
@@ -458,7 +487,7 @@ export function ScenarioForm({
           </div>
           <div className="field">
             <label htmlFor="parent-b-pct">
-              {hasMultipleChildren ? `${ui.pctLabel} (${activeChild.id})` : ui.pctLabel}
+              {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
             </label>
             <input
               ref={parentBPctWheelRef}
@@ -468,14 +497,14 @@ export function ScenarioForm({
               max={100}
               step={0.5}
               value={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
-              disabled={!activeChild.parentIds.includes('parent_b')}
+              disabled={!parentBIncluded}
               onChange={(e) =>
                 onChildPctChange(safeChildIndex, 'parent_b', clamp(Number(e.target.value) || 0, 0, 100))
               }
             />
           </div>
           <div className="parent-card-preview">
-            <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChild.id})` : ui.contributionPreview}</span>
+            <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
             <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0, locale)}</strong>
           </div>
           {hasMultipleChildren && (
@@ -488,14 +517,24 @@ export function ScenarioForm({
 
         {(payload.extraParents ?? []).map((ep) => {
           const isIncluded = activeChild.parentIds.includes(ep.id);
+          const epLabel = formatParentName(ep.id, locale);
           return (
-            <div key={ep.id} className="parent-card parent-extra">
+            <div key={ep.id} className={`parent-card parent-extra ${!isIncluded ? 'inactive-parent' : ''}`}>
               <div className="parent-card-title-row">
-                <h3 className="parent-card-title">{ep.id}</h3>
+                <label className="parent-card-heading-label">
+                  <input
+                    type="checkbox"
+                    checked={isIncluded}
+                    disabled={isIncluded && activeChild.parentIds.length <= 2}
+                    aria-label={`${ui.participatingParentsLabel}: ${epLabel}`}
+                    onChange={(e) => handleToggleParentParticipation(ep.id, e.target.checked)}
+                  />
+                  <h3 className="parent-card-title">{epLabel}</h3>
+                </label>
                 <button
                   type="button"
                   className="btn btn-sm"
-                  aria-label={`${ui.btnRemoveParent} ${ep.id}`}
+                  aria-label={`${ui.btnRemoveParent} ${epLabel}`}
                   title={ui.btnRemoveParent}
                   onClick={() => onRemoveParent(ep.id)}
                 >
@@ -515,7 +554,7 @@ export function ScenarioForm({
               </div>
               <div className="field">
                 <label htmlFor={`${ep.id}-pct`}>
-                  {hasMultipleChildren ? `${ui.pctLabel} (${activeChild.id})` : ui.pctLabel}
+                  {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
                 </label>
                 <input
                   id={`${ep.id}-pct`}
@@ -531,7 +570,7 @@ export function ScenarioForm({
                 />
               </div>
               <div className="parent-card-preview">
-                <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChild.id})` : ui.contributionPreview}</span>
+                <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
                 <strong>{formatCurrency(activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0, locale)}</strong>
               </div>
               {hasMultipleChildren && (
@@ -545,31 +584,6 @@ export function ScenarioForm({
         })}
       </div>
 
-      {hasExtraParents && (
-        <div className="parent-participation-box">
-          <span className="preset-label">
-            {ui.participatingParentsLabel} ({activeChild.id}):
-          </span>
-          <div className="preset-row">
-            {allParents.map((p) => {
-              const checked = activeChild.parentIds.includes(p.id);
-              const disableUncheck = checked && activeChild.parentIds.length <= 2;
-              return (
-                <label key={p.id} className="checkbox-label" style={{ fontSize: '0.8rem' }}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={disableUncheck}
-                    onChange={(e) => handleToggleParentParticipation(p.id, e.target.checked)}
-                  />
-                  {p.id}
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       <label className="checkbox-label">
         <input
           type="checkbox"
@@ -581,16 +595,12 @@ export function ScenarioForm({
             )
           }
         />
-        {hasMultipleChildren
-          ? ui.directToChildToggle.replace('child_1', activeChild.id)
-          : ui.directToChildToggle}
+        {ui.directToChildToggle.replace('child_1', activeChildLabel)}
       </label>
 
       {isDirectToChild ? (
         <div className="direct-child-notice" role="note">
-          {hasMultipleChildren
-            ? ui.directToChildHint.replace('child_1', activeChild.id)
-            : ui.directToChildHint}
+          {ui.directToChildHint.replace('child_1', activeChildLabel)}
         </div>
       ) : activeParentPair ? (
         <CareShareControl
@@ -716,8 +726,8 @@ export function ScenarioForm({
                         })
                       }
                     >
-                      <option value="parent_a">{ui.flowAToB}</option>
-                      <option value="parent_b">{ui.flowBToA}</option>
+                      <option value="parent_a">{flowAToBLabel}</option>
+                      <option value="parent_b">{flowBToALabel}</option>
                     </select>
                   </div>
                 </div>
@@ -741,8 +751,8 @@ export function ScenarioForm({
                     }
                   />
                   <p className="hint-text">
-                    {ui.spousalBaseA}: {formatCurrency(result.spousalSupport.postChildBaseA, locale)} ·{' '}
-                    {ui.spousalBaseB}: {formatCurrency(result.spousalSupport.postChildBaseB, locale)}
+                    {formatParentName('parent_a', locale)}: {formatCurrency(result.spousalSupport.postChildBaseA, locale)} ·{' '}
+                    {formatParentName('parent_b', locale)}: {formatCurrency(result.spousalSupport.postChildBaseB, locale)}
                   </p>
                 </div>
               )}

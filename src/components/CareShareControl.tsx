@@ -6,6 +6,7 @@ import {
   stepRatioPreservingSum,
 } from '../domain/calculator';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
+import { formatParentName } from '../i18n/entityLabels';
 import { formatPercent, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
@@ -149,7 +150,7 @@ export function CareShareControl({
       <div className="care-split-inputs">
         <div className="field">
           <label htmlFor="care-ratio-a">
-            {parentALabel ? `${parentALabel} (%)` : ui.careShareFieldA}
+            {formatParentName(parentALabel ?? 'parent_a', locale)} (%)
           </label>
           <input
             ref={ratioAWheelRef}
@@ -163,7 +164,7 @@ export function CareShareControl({
         </div>
         <div className="field">
           <label htmlFor="care-ratio-b">
-            {parentBLabel ? `${parentBLabel} (%)` : ui.careShareFieldB}
+            {formatParentName(parentBLabel ?? 'parent_b', locale)} (%)
           </label>
           <input
             ref={ratioBWheelRef}

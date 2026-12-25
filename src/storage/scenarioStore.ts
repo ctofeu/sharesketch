@@ -37,6 +37,41 @@ export function createNextSlotId(existingIds: readonly string[]): string {
 }
 
 /**
+ * Increments a trailing numeric suffix when duplicating a draft label:
+ * - `"Variante 1"` -> `"Variante 2"` (skipping existing collisions -> `"Variante 3"`)
+ * - `"Test 9"` -> `"Test 10"`
+ * - `"Basis"` -> `"Basis 2"`
+ */
+export function nextDuplicateSlotLabel(
+  currentDisplayLabel: string,
+  existingDisplayLabels: readonly string[],
+): string {
+  const used = new Set(existingDisplayLabels.map((l) => l.trim().toLowerCase()));
+  const trimmed = currentDisplayLabel.trim() || 'Variante 1';
+  const match = /^(.*?)(\d+)$/.exec(trimmed);
+
+  let prefix: string;
+  let num: number;
+  if (match) {
+    prefix = match[1];
+    num = Number(match[2]) + 1;
+  } else {
+    prefix = `${trimmed} `;
+    num = 2;
+  }
+
+  for (let i = 0; i < 200; i++) {
+    const numStr = String(num + i);
+    const maxPrefixLen = Math.max(0, MAX_SLOT_LABEL_LENGTH - numStr.length);
+    const candidate = `${prefix.slice(0, maxPrefixLen)}${numStr}`.trim();
+    if (!used.has(candidate.toLowerCase())) {
+      return candidate;
+    }
+  }
+  return sanitizeSlotLabel(`${prefix}${num}`) ?? 'Variante 2';
+}
+
+/**
  * Validates and pseudonymizes a record before persisting:
  * - Strictly validates the share payload (drops unknown/PII keys or throws)
  * - Normalizes local-only CountryPeriod entries

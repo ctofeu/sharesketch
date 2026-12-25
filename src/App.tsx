@@ -54,6 +54,7 @@ import {
   createScenarioStore,
   exportStoreBackupJson,
   importStoreBackupJson,
+  nextDuplicateSlotLabel,
   sanitizeSlotLabel,
   type ScenarioStore,
   type StorageBackend,
@@ -402,15 +403,23 @@ export function App() {
   const handleDuplicateSlot = () => {
     const current = flushActiveRecord();
     const nextId = createNextSlotId(slots.map((s) => s.id));
-    const currentName = sanitizeSlotLabel(localLabel) ?? `${ui.slotDefaultPrefix} ${slots.length}`;
-    const copyLabel = sanitizeSlotLabel(`${currentName} (2)`);
+    const existingLabels = slots.map(
+      (s, idx) => s.localMeta.label ?? `${ui.slotDefaultPrefix} ${idx + 1}`,
+    );
+    const activeIndex = Math.max(
+      0,
+      slots.findIndex((s) => s.id === activeSlotId),
+    );
+    const currentName =
+      sanitizeSlotLabel(localLabel) ?? `${ui.slotDefaultPrefix} ${activeIndex + 1}`;
+    const copyLabel = nextDuplicateSlotLabel(currentName, existingLabels);
     const cloned: LocalScenarioRecord = {
       id: nextId,
       updatedAt: Date.now(),
       payload: current.payload,
       localMeta: {
         ...current.localMeta,
-        ...(copyLabel ? { label: copyLabel } : {}),
+        label: copyLabel,
       },
     };
     upsertSlotInState(cloned);

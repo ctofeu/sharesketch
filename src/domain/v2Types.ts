@@ -85,15 +85,20 @@ export interface NormalizedV2Child {
   cp?: CountryPeriod[];
 }
 
+function compareNatural(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+}
+
 /**
- * Returns all parents (`parent_a`, `parent_b`, plus optional `extraParents[]`).
+ * Returns all parents (`parent_a`, `parent_b`, plus optional `extraParents[]`)
+ * sorted alphabetically/numerically.
  */
 export function getAllV2Parents(payload: V2ScenarioPayload): V2ExtraParent[] {
   return [
     { id: 'parent_a', netAnnual: payload.parents.a.netAnnual, pct: payload.parents.a.pct },
     { id: 'parent_b', netAnnual: payload.parents.b.netAnnual, pct: payload.parents.b.pct },
     ...(payload.extraParents ?? []).map((p) => ({ ...p })),
-  ];
+  ].sort((a, b) => compareNatural(a.id, b.id));
 }
 
 function resolveChildParents(
@@ -115,7 +120,9 @@ function resolveChildParents(
   const parentShares: Record<string, number> = {};
 
   if (entry.parentShares && Object.keys(entry.parentShares).length >= 2) {
-    parentIds = Object.keys(entry.parentShares).filter((id) => parentMap.has(id));
+    parentIds = Object.keys(entry.parentShares)
+      .filter((id) => parentMap.has(id))
+      .sort(compareNatural);
     if (parentIds.length >= 2) {
       for (const id of parentIds) {
         parentShares[id] = entry.parentShares[id];
@@ -187,7 +194,7 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
     };
   });
 
-  return [first, ...extras];
+  return [first, ...extras].sort((a, b) => compareNatural(a.id, b.id));
 }
 
 export interface DirectedTransfer {

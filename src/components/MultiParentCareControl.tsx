@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatCalcNumber } from '../domain/calculator';
 import { equalParentShares, normalizeParentRatioMap } from '../domain/v2Mutations';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
+import { formatParentName } from '../i18n/entityLabels';
 import { formatPercent, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
@@ -67,7 +68,7 @@ function MultiParentRatioField({
 
   return (
     <div className="field">
-      <label htmlFor={`multi-care-${parentId}`}>{parentId}</label>
+      <label htmlFor={`multi-care-${parentId}`}>{formatParentName(parentId, locale)}</label>
       <input
         ref={wheelRef}
         id={`multi-care-${parentId}`}

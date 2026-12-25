@@ -7,6 +7,7 @@ import {
   createScenarioStore,
   exportStoreBackupJson,
   importStoreBackupJson,
+  nextDuplicateSlotLabel,
 } from '../scenarioStore';
 
 function makeRecord(overrides?: Partial<LocalScenarioRecord>): LocalScenarioRecord {
@@ -201,5 +202,12 @@ describe('scenarioStore', () => {
     await memStore.save(makeRecord({ id: 'slot_a', updatedAt: 20 }));
     await memStore.save(makeRecord({ id: 'slot_b', updatedAt: 10 }));
     expect((await memStore.list()).map((s) => s.id)).toEqual(['slot_b', 'slot_a']);
+  });
+
+  it('increments trailing numeric value when duplicating variant labels', () => {
+    expect(nextDuplicateSlotLabel('Variante 1', ['Variante 1'])).toBe('Variante 2');
+    expect(nextDuplicateSlotLabel('Variante 1', ['Variante 1', 'Variante 2'])).toBe('Variante 3');
+    expect(nextDuplicateSlotLabel('Test 9', ['Test 9'])).toBe('Test 10');
+    expect(nextDuplicateSlotLabel('Basis', ['Basis'])).toBe('Basis 2');
   });
 });

@@ -6,7 +6,12 @@ import {
   removeParentAndRenumber,
   removeParentFromChildShares,
 } from '../v2Mutations';
-import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
+import {
+  createDefaultV2Scenario,
+  getAllV2Children,
+  getAllV2Parents,
+  type V2ScenarioPayload,
+} from '../v2Types';
 
 describe('v2Mutations', () => {
   it('normalizes arbitrary ratios into exact sum-1 shares without rounding drift', () => {
@@ -24,9 +29,35 @@ describe('v2Mutations', () => {
     expect(normalizeParentRatioMap({ parent_a: -1, parent_b: 5 })).toBeNull();
   });
 
-  it('adds a new parent with share 0 without altering existing shares', () => {
-    const next = addParentToChildShares({ parent_a: 0.6, parent_b: 0.4 }, 'parent_c');
+  it('adds a new parent with share 0 without altering existing shares and keeps sorted keys', () => {
+    const next = addParentToChildShares({ parent_b: 0.4, parent_a: 0.6 }, 'parent_c');
     expect(next).toEqual({ parent_a: 0.6, parent_b: 0.4, parent_c: 0 });
+    expect(Object.keys(next)).toEqual(['parent_a', 'parent_b', 'parent_c']);
+  });
+
+  it('sorts parents alphabetically and children numerically', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      children: [
+        { id: 'child_10', careShareA: 0.5 },
+        { id: 'child_2', careShareA: 0.5 },
+      ],
+      extraParents: [
+        { id: 'parent_d', netAnnual: 20000, pct: 10 },
+        { id: 'parent_c', netAnnual: 30000, pct: 10 },
+      ],
+    };
+    expect(getAllV2Parents(scenario).map((p) => p.id)).toEqual([
+      'parent_a',
+      'parent_b',
+      'parent_c',
+      'parent_d',
+    ]);
+    expect(getAllV2Children(scenario).map((c) => c.id)).toEqual([
+      'child_1',
+      'child_2',
+      'child_10',
+    ]);
   });
 
   it('removes a parent from child shares and renormalizes proportionally', () => {

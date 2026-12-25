@@ -14,15 +14,27 @@ function round4(value: number): number {
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
+function compareNatural(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+}
+
+function sortObjectKeys<T>(record: Readonly<Record<string, T>>): Record<string, T> {
+  const sorted: Record<string, T> = {};
+  for (const key of Object.keys(record).sort(compareNatural)) {
+    sorted[key] = record[key];
+  }
+  return sorted;
+}
+
 /**
  * Converts arbitrary non-negative weights (ratios not summing to 100) into normalized shares
  * summing to exactly 1.0 (4 decimals, adjusting last positive entry for zero rounding drift).
- * Returns null if all weights are 0 or invalid.
+ * Returns keys sorted alphabetically/numerically, or null if all weights are 0 or invalid.
  */
 export function normalizeParentRatioMap(
   ratios: Readonly<Record<string, number>>,
 ): Record<string, number> | null {
-  const entries = Object.entries(ratios);
+  const entries = Object.entries(ratios).sort(([a], [b]) => compareNatural(a, b));
   if (entries.length < 2) return null;
 
   let sum = 0;
@@ -47,23 +59,24 @@ export function normalizeParentRatioMap(
   }
 
   out[lastPositiveKey] = round4(Math.max(0, 1 - running));
-  return out;
+  return sortObjectKeys(out);
 }
 
 /**
- * Creates an equal-split normalized share map summing to exactly 1.0.
+ * Creates an equal-split normalized share map summing to exactly 1.0 with sorted keys.
  */
 export function equalParentShares(parentIds: readonly string[]): Record<string, number> {
+  const sortedIds = [...parentIds].sort(compareNatural);
   const out: Record<string, number> = {};
-  const n = parentIds.length;
+  const n = sortedIds.length;
   if (n === 0) return out;
   const base = Math.floor(10000 / n) / 10000;
   let remaining = 1;
   for (let i = 0; i < n; i++) {
     if (i === n - 1) {
-      out[parentIds[i]] = round4(remaining);
+      out[sortedIds[i]] = round4(remaining);
     } else {
-      out[parentIds[i]] = base;
+      out[sortedIds[i]] = base;
       remaining -= base;
     }
   }
@@ -72,16 +85,17 @@ export function equalParentShares(parentIds: readonly string[]): Record<string, 
 
 /**
  * Adds a parent to a child's share map with share = 0 while preserving all existing shares unchanged.
+ * Keys are returned in alphabetical/numeric order.
  */
 export function addParentToChildShares(
   currentShares: Readonly<Record<string, number>>,
   newParentId: string,
 ): Record<string, number> {
-  if (newParentId in currentShares) return { ...currentShares };
-  return {
+  if (newParentId in currentShares) return sortObjectKeys(currentShares);
+  return sortObjectKeys({
     ...currentShares,
     [newParentId]: 0,
-  };
+  });
 }
 
 /**

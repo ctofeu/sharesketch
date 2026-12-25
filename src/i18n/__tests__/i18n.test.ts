@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { exportScenarioJson } from '../../codec/shareCodec';
 import { createDefaultScenario } from '../../domain/types';
+import {
+  compareNaturalId,
+  formatChildName,
+  formatFlowArrow,
+  formatParentName,
+} from '../entityLabels';
 import { LEGAL_CATALOG, resolveJurisdictionKey } from '../legalCatalog';
 import { detectInitialLocale } from '../locale';
 import { UI_CATALOG } from '../uiCatalog';
@@ -42,5 +48,18 @@ describe('i18n catalogs & locale separation', () => {
 
     const json = exportScenarioJson(createDefaultScenario());
     expect(json).not.toContain('"lang"');
+  });
+
+  it('formats unified parent/child names and sorts naturally', () => {
+    expect(formatParentName('parent_a', 'de')).toBe('Elternteil A');
+    expect(formatParentName('parent_c', 'en')).toBe('Parent C');
+    expect(formatChildName('child_1', 'de')).toBe('Kind 1');
+    expect(formatChildName('child_10', 'en')).toBe('Child 10');
+    expect(formatFlowArrow('parent_a', 'child_2', 'de')).toBe('Elternteil A → Kind 2');
+    expect(['child_10', 'child_2', 'child_1'].sort(compareNaturalId)).toEqual([
+      'child_1',
+      'child_2',
+      'child_10',
+    ]);
   });
 });
