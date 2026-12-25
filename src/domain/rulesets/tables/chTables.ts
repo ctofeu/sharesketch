@@ -43,6 +43,23 @@ export function resolveChTable(year: number): { table: ChYearTable; fallbackUsed
   return { table: CH_TABLES[nearest], fallbackUsed: true };
 }
 
+export const SUPPORTED_CH_CANTON_CODES = [
+  'CH-ZH',
+  'CH-GE',
+  'CH-ZG',
+  'CH-VD',
+  'CH-BS',
+  'CH-BE',
+  'CH-AG',
+  'CH-LU',
+  'CH-SG',
+  'CH-TI',
+  'CH-BL',
+  'CH-VS',
+  'CH-TG',
+  'CH-FR',
+] as const;
+
 export function resolveChFamilienzulageMonthly(
   table: ChYearTable,
   age: number,
@@ -71,6 +88,22 @@ export function resolveChFamilienzulageMonthly(
         return { amountMonthly: age >= 16 ? 278 : 225, cantonalApplied: true };
       }
       return { amountMonthly: age >= 16 ? 268 : 215, cantonalApplied: true };
+    case 'CH-LU':
+      return { amountMonthly: age >= 16 ? 268 : age >= 12 ? 225 : 215, cantonalApplied: true };
+    case 'CH-SG':
+      return { amountMonthly: age >= 16 ? 280 : 230, cantonalApplied: true };
+    case 'CH-TI':
+      return { amountMonthly: age >= 16 ? 268 : 215, cantonalApplied: true };
+    case 'CH-BL':
+      return { amountMonthly: age >= 16 ? 268 : 215, cantonalApplied: true };
+    case 'CH-VS':
+      if (age >= 16) return { amountMonthly: isThirdPlus ? 545 : 445, cantonalApplied: true };
+      return { amountMonthly: isThirdPlus ? 405 : 305, cantonalApplied: true };
+    case 'CH-TG':
+      return { amountMonthly: age >= 16 ? 268 : 215, cantonalApplied: true };
+    case 'CH-FR':
+      if (age >= 16) return { amountMonthly: isThirdPlus ? 345 : 325, cantonalApplied: true };
+      return { amountMonthly: isThirdPlus ? 285 : 265, cantonalApplied: true };
     default:
       return {
         amountMonthly: age >= 16 ? table.famzgFederalMonthly.ausbildung : table.famzgFederalMonthly.kinder,

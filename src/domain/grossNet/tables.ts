@@ -296,8 +296,25 @@ export function resolveChGrossNetTable(year: number): {
 
 /**
  * Smooth indicative progressive effective tax rate (%) for Switzerland,
- * lightly shifted for Zurich (CH-ZH) and Geneva (CH-GE) cantonal orientation.
+ * lightly shifted for 14 cantons (ZG, LU, ZH, AG, TG, SG, BL, TI, VS, FR, BE, BS, VD, GE).
  */
+const CH_TAX_REGION_FACTORS: Readonly<Record<string, number>> = {
+  'CH-ZG': 0.62,
+  'CH-LU': 0.85,
+  'CH-ZH': 0.92,
+  'CH-AG': 0.95,
+  'CH-TG': 0.95,
+  'CH-SG': 0.95,
+  'CH-BL': 1.02,
+  'CH-TI': 1.02,
+  'CH-VS': 1.05,
+  'CH-FR': 1.05,
+  'CH-BE': 1.08,
+  'CH-BS': 1.08,
+  'CH-VD': 1.12,
+  'CH-GE': 1.15,
+};
+
 export function estimateChEffectiveTaxRatePct(
   taxableAnnual: number,
   localRegion?: string,
@@ -305,8 +322,7 @@ export function estimateChEffectiveTaxRatePct(
   if (taxableAnnual <= 20000) return 0;
   const normalized = Math.min(1, Math.max(0, (taxableAnnual - 20000) / 180000));
   const curve = 3 + 22 * Math.pow(normalized, 0.72);
-  const region = localRegion?.trim().toUpperCase();
-  const regionFactor =
-    region === 'CH-ZH' ? 0.92 : region === 'CH-GE' ? 1.15 : 1.0;
+  const region = localRegion?.trim().toUpperCase() ?? '';
+  const regionFactor = CH_TAX_REGION_FACTORS[region] ?? 1.0;
   return Math.min(34, Math.max(0, Math.round(curve * regionFactor * 10) / 10));
 }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { calculateChV1 } from '../rulesets/chRuleset';
-import { resolveChFamilienzulageMonthly, resolveChTable } from '../rulesets/tables/chTables';
+import {
+  resolveChFamilienzulageMonthly,
+  resolveChTable,
+  SUPPORTED_CH_CANTON_CODES,
+} from '../rulesets/tables/chTables';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
 
 describe('CH ruleset adapter (ch_v1)', () => {
@@ -179,5 +183,33 @@ describe('CH ruleset adapter (ch_v1)', () => {
     const paidSpousal = manko.spousalSupport.transfer?.annualAmount ?? 0;
     const expectedMax = Math.max(0, manko.spousalSupport.postChildBaseA - 36000);
     expect(paidSpousal).toBeLessThanOrEqual(expectedMax + 1e-6);
+  });
+
+  it('supports all 14 CH cantons including LU, SG, TI, BL, VS, TG, FR', () => {
+    expect(SUPPORTED_CH_CANTON_CODES).toHaveLength(14);
+    const t2026 = resolveChTable(2026).table;
+
+    for (const code of SUPPORTED_CH_CANTON_CODES) {
+      expect(resolveChFamilienzulageMonthly(t2026, 8, 0, code).cantonalApplied).toBe(true);
+    }
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-LU').amountMonthly).toBe(215);
+    expect(resolveChFamilienzulageMonthly(t2026, 13, 0, 'CH-LU').amountMonthly).toBe(225);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-LU').amountMonthly).toBe(268);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-SG').amountMonthly).toBe(230);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-SG').amountMonthly).toBe(280);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-TI').amountMonthly).toBe(215);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-TI').amountMonthly).toBe(268);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-BL').amountMonthly).toBe(215);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-BL').amountMonthly).toBe(268);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-VS').amountMonthly).toBe(305);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 2, 'CH-VS').amountMonthly).toBe(405);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-VS').amountMonthly).toBe(445);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 2, 'CH-VS').amountMonthly).toBe(545);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-TG').amountMonthly).toBe(215);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-TG').amountMonthly).toBe(268);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-FR').amountMonthly).toBe(265);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 2, 'CH-FR').amountMonthly).toBe(285);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-FR').amountMonthly).toBe(325);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 2, 'CH-FR').amountMonthly).toBe(345);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateGrossNet } from '../engine';
+import { estimateChEffectiveTaxRatePct } from '../tables';
 import { convertCurrencyAmount, type GrossNetInput } from '../types';
 
 function makeInput(overrides: Partial<GrossNetInput>): GrossNetInput {
@@ -259,5 +260,17 @@ describe('calculateGrossNet (position-based AT/DE/CH)', () => {
     expect(chRes.warnings.find((w) => w.code === 'gross_net_fx_applied')?.params?.currencies).toBe(
       'CHF, USD, GBP',
     );
+  });
+
+  it('orders indicative CH cantonal tax rates monotonically (ZG < LU < ZH < BE < GE)', () => {
+    const zg = estimateChEffectiveTaxRatePct(100000, 'CH-ZG');
+    const lu = estimateChEffectiveTaxRatePct(100000, 'CH-LU');
+    const zh = estimateChEffectiveTaxRatePct(100000, 'CH-ZH');
+    const be = estimateChEffectiveTaxRatePct(100000, 'CH-BE');
+    const ge = estimateChEffectiveTaxRatePct(100000, 'CH-GE');
+    expect(zg).toBeLessThan(lu);
+    expect(lu).toBeLessThan(zh);
+    expect(zh).toBeLessThan(be);
+    expect(be).toBeLessThan(ge);
   });
 });
