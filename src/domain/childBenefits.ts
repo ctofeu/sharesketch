@@ -9,6 +9,14 @@ import {
 } from './rulesets/tables/atTables';
 import { resolveChFamilienzulageMonthly, resolveChTable } from './rulesets/tables/chTables';
 import { resolveDeTable } from './rulesets/tables/deTables';
+import {
+  classifyLiAgeTier,
+  LI_BASE_PCT,
+  LI_LUXUSGRENZE_MULTIPLIER,
+  resolveLiFamilienzulageMonthly,
+  resolveLiTable,
+} from './rulesets/tables/liTables';
+import { resolveLuAllocationFamilialeMonthly, resolveLuTable } from './rulesets/tables/luTables';
 import type { AgeBracket } from './types';
 import { settleParentDeltas } from './v2Engine';
 import {
@@ -27,7 +35,9 @@ export type ChildBenefitCode =
   | 'at_familienbonus_plus'
   | 'at_unterhaltsabsetzbetrag'
   | 'de_kindergeld'
-  | 'ch_familienzulage';
+  | 'ch_familienzulage'
+  | 'li_familienzulage'
+  | 'lu_allocation_familiale';
 
 export interface ChildBenefitItem {
   code: ChildBenefitCode;
@@ -49,7 +59,7 @@ export interface ChildBenefitPoolChildRow {
 }
 
 export interface ChildBenefitsSummary {
-  country: 'AT' | 'DE' | 'CH';
+  country: 'AT' | 'DE' | 'CH' | 'LI' | 'LU';
   currency: CurrencyCode;
   items: readonly ChildBenefitItem[];
   totalBenefitsAnnual: number;
@@ -73,12 +83,16 @@ function round2(value: number): number {
   return Object.is(r, -0) ? 0 : r;
 }
 
-function resolveCountry(payload: V2ScenarioPayload): 'AT' | 'DE' | 'CH' {
+function resolveCountry(payload: V2ScenarioPayload): 'AT' | 'DE' | 'CH' | 'LI' | 'LU' {
   if (payload.modelId === 'at_v1' || payload.modelId === 'at_stub') return 'AT';
   if (payload.modelId === 'de_v1') return 'DE';
   if (payload.modelId === 'ch_v1') return 'CH';
+  if (payload.modelId === 'li_v1') return 'LI';
+  if (payload.modelId === 'lu_v1') return 'LU';
   if (payload.child.c === 'DE') return 'DE';
   if (payload.child.c === 'CH') return 'CH';
+  if (payload.child.c === 'LI') return 'LI';
+  if (payload.child.c === 'LU') return 'LU';
   return 'AT';
 }
 
@@ -168,6 +182,8 @@ export function computeChildBenefitsSummary(
   const atTable = resolveAtTable(payload.year).table;
   const deTable = resolveDeTable(payload.year).table;
   const chTable = resolveChTable(payload.year).table;
+  const liTable = resolveLiTable(payload.year).table;
+  const luTable = resolveLuTable(payload.year).table;
   const siblingBonusAt =
     atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
 
@@ -251,6 +267,28 @@ export function computeChildBenefitsSummary(
         amountMonthly: round2(kgAnnual / 12),
         payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
       });
+    } else if (country === 'LI') {
+      const liMonthly = resolveLiFamilienzulageMonthly(liTable, age, allChildren.length);
+      const liAnnual = round2(liMonthly * 12);
+      childItems.push({
+        code: 'li_familienzulage',
+        childId: child.id,
+        originalTerm: 'Familienzulage (AHV-IV-FAK)',
+        amountAnnual: liAnnual,
+        amountMonthly: round2(liAnnual / 12),
+        payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+      });
+    } else if (country === 'LU') {
+      const luMonthly = resolveLuAllocationFamilialeMonthly(luTable, age);
+      const luAnnual = round2(luMonthly * 12);
+      childItems.push({
+        code: 'lu_allocation_familiale',
+        childId: child.id,
+        originalTerm: 'Allocation familiale (CAE)',
+        amountAnnual: luAnnual,
+        amountMonthly: round2(luAnnual / 12),
+        payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+      });
     } else {
       const fzMonthly = resolveChFamilienzulageMonthly(
         chTable,
@@ -317,6 +355,13 @@ export function computeChildBenefitsSummary(
           atTable.regelbedarfMonthly[rbTier] * 12 * AT_LUXUSGRENZE_MULTIPLIER[tier];
         const effectivePct =
           breakdown && breakdown.pct > 0 ? breakdown.pct : AT_BASE_PCT[tier];
+        contribs[pid] = round2(Math.min(luxCap, parentNet * (effectivePct / 100)));
+      } else if (payload.modelId === 'li_v1') {
+        const tier = classifyLiAgeTier(age);
+        const luxCap =
+          liTable.regelbedarfMonthly[tier] * 12 * LI_LUXUSGRENZE_MULTIPLIER[tier];
+        const effectivePct =
+          breakdown && breakdown.pct > 0 ? breakdown.pct : LI_BASE_PCT[tier];
         contribs[pid] = round2(Math.min(luxCap, parentNet * (effectivePct / 100)));
       } else {
         contribs[pid] = round2(breakdown?.contribution ?? 0);

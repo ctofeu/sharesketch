@@ -186,6 +186,8 @@ export interface UiCatalog {
   modelAtV1Option: string;
   modelDeV1Option: string;
   modelChV1Option: string;
+  modelLiV1Option: string;
+  modelLuV1Option: string;
   nationalChildDetailsTitle: string;
   childOwnIncomeLabel: string;
   childcareCostLabel: string;
@@ -327,6 +329,8 @@ export interface UiCatalog {
   regionHintAt: string;
   regionHintDe: string;
   regionHintCh: string;
+  regionHintLi: string;
+  regionHintLu: string;
   regionHintGeneric: string;
   midYearSwitchExplanation: string;
   gnFxRateLabel: string;
@@ -362,6 +366,8 @@ export interface UiCatalog {
   benefitLabelAtUhab: string;
   benefitLabelDeKindergeld: string;
   benefitLabelChFamilienzulage: string;
+  benefitLabelLiFamilienzulage: string;
+  benefitLabelLuAllocation: string;
   btnPrintPdf: string;
   printSheetTitle: string;
   printGeneratedOn: string;
@@ -384,6 +390,9 @@ export interface UiCatalog {
   spousalSketchDe45: string;
   spousalSketchDe50: string;
   spousalSketchChTwoStage: string;
+  spousalSketchLi33: string;
+  spousalSketchLi40: string;
+  spousalSketchLu33: string;
   spousalNationalSwitchManualHint: string;
   spousalDiffPresetsLabel: string;
   childSpecialNeedsLabel: string;
@@ -587,6 +596,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     modelAtV1Option: 'Österreich (at_v1 · Entwurf)',
     modelDeV1Option: 'Deutschland (de_v1 · Entwurf)',
     modelChV1Option: 'Schweiz (ch_v1 · Entwurf)',
+    modelLiV1Option: 'Liechtenstein (li_v1 · Entwurf)',
+    modelLuV1Option: 'Luxemburg (lu_v1 · Entwurf)',
     nationalChildDetailsTitle: 'Optionale Details für Landesmodell',
     childOwnIncomeLabel: 'Eigenes Einkommen Kind / Jahr',
     childcareCostLabel: 'Fremdbetreuungskosten / Jahr',
@@ -728,6 +739,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     regionHintAt: 'Rein informativ (AT-1 bis AT-9) — österreichische Unterhaltssätze gelten bundesweit.',
     regionHintDe: 'Steuert lokal regionale Hinweise (z. B. DE-SN Pflegeversicherung, DE-BY/DE-BW Kirchensteuer).',
     regionHintCh: 'Steuert lokal kantonale Familienzulagen & Steuersatz-Schätzung (14 Kantone: ZH, GE, ZG, VD, BS, BE, AG, LU, SG, TI, BL, VS, TG, FR).',
+    regionHintLi: 'Rein informativ — Liechtensteiner Familienzulagen (AHV-IV-FAK) gelten landesweit.',
+    regionHintLu: 'Rein informativ — Luxemburger Familienleistungen (CAE) gelten landesweit.',
     regionHintGeneric: 'Optionaler lokaler Regionscode (ISO-3166-2), wird nie geteilt.',
     midYearSwitchExplanation: 'Dokumentiert einen Wohnsitzwechsel im Jahr (z. B. Umzug AT → DE ab Juli) als Hinweis im geteilten Szenario. Die Berechnung nutzt aktuell das oben gewählte Hauptmodell.',
     gnFxRateLabel: 'Wechselkurs (1 CHF =)',
@@ -763,6 +776,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     benefitLabelAtUhab: 'Unterhaltsabsetzbetrag',
     benefitLabelDeKindergeld: 'Kindergeld',
     benefitLabelChFamilienzulage: 'Familienzulage',
+    benefitLabelLiFamilienzulage: 'Familienzulage (AHV-IV-FAK)',
+    benefitLabelLuAllocation: 'Allocation familiale (CAE)',
     btnPrintPdf: 'Drucken / PDF',
     printSheetTitle: 'ShareSketch — Szenario-Übersicht (unverbindlich)',
     printGeneratedOn: 'Erstellt am',
@@ -785,6 +800,9 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSketchDe45: 'DE-Skizze: 45 % der Differenz (9/20, erwerbstätig)',
     spousalSketchDe50: 'DE-Skizze: 50 % der Differenz (nicht erwerbstätig)',
     spousalSketchChTwoStage: 'CH-Skizze: Zweistufig (Existenzminimum + 50/50-Überschuss)',
+    spousalSketchLi33: 'LI-Skizze: 33 % (Alleinverdiener)',
+    spousalSketchLi40: 'LI-Skizze: 40 % gesamt − Eigeneinkommen',
+    spousalSketchLu33: 'LU-Skizze: 33 % der Differenz nach Kindesunterhalt',
     spousalNationalSwitchManualHint: 'Für individuelle Beträge oben auf „Fester Jahresbetrag“ wechseln.',
     spousalDiffPresetsLabel: 'Richtwerte:',
     childSpecialNeedsLabel: 'Sonder- / Mehrbedarf / Jahr (optional, separat)',
@@ -985,6 +1003,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     modelAtV1Option: 'Austria (at_v1 · draft)',
     modelDeV1Option: 'Germany (de_v1 · draft)',
     modelChV1Option: 'Switzerland (ch_v1 · draft)',
+    modelLiV1Option: 'Liechtenstein (li_v1 · draft)',
+    modelLuV1Option: 'Luxembourg (lu_v1 · draft)',
     nationalChildDetailsTitle: 'Optional national-model details',
     childOwnIncomeLabel: 'Child own income / year',
     childcareCostLabel: 'Childcare costs / year',
@@ -1126,6 +1146,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     regionHintAt: 'Informational only (AT-1 to AT-9) — Austrian child-support rates apply federally.',
     regionHintDe: 'Controls local regional hints (e.g. DE-SN care insurance, DE-BY/DE-BW church tax).',
     regionHintCh: 'Controls local cantonal family allowances & tax estimate (14 cantons: ZH, GE, ZG, VD, BS, BE, AG, LU, SG, TI, BL, VS, TG, FR).',
+    regionHintLi: 'Informational only — Liechtenstein AHV-IV-FAK family allowances apply nationwide.',
+    regionHintLu: 'Informational only — Luxembourg CAE family allowances apply nationwide.',
     regionHintGeneric: 'Optional local region code (ISO-3166-2), never shared.',
     midYearSwitchExplanation: 'Records a mid-year move (e.g. AT → DE from July) as a note in the shared scenario. Calculations currently use the main model above.',
     gnFxRateLabel: 'Exchange rate (1 CHF =)',
@@ -1161,6 +1183,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     benefitLabelAtUhab: 'Unterhaltsabsetzbetrag',
     benefitLabelDeKindergeld: 'Kindergeld',
     benefitLabelChFamilienzulage: 'Familienzulage',
+    benefitLabelLiFamilienzulage: 'Family allowance (AHV-IV-FAK)',
+    benefitLabelLuAllocation: 'Allocation familiale (CAE)',
     btnPrintPdf: 'Print / PDF',
     printSheetTitle: 'ShareSketch — Scenario Summary (non-binding)',
     printGeneratedOn: 'Generated on',
@@ -1183,6 +1207,9 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSketchDe45: 'DE sketch: 45% of difference (9/20, employed)',
     spousalSketchDe50: 'DE sketch: 50% of difference (not employed)',
     spousalSketchChTwoStage: 'CH sketch: Two-stage (Existenzminimum + 50/50 surplus)',
+    spousalSketchLi33: 'LI sketch: 33% (single earner)',
+    spousalSketchLi40: 'LI sketch: 40% combined − own income',
+    spousalSketchLu33: 'LU sketch: 33% of difference after child support',
     spousalNationalSwitchManualHint: 'Switch to "Fixed annual amount" above for custom values.',
     spousalDiffPresetsLabel: 'Reference:',
     childSpecialNeedsLabel: 'Special / extra needs / year (optional, separate)',

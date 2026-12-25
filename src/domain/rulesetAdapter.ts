@@ -3,11 +3,20 @@ import { calculateGenericV1 } from './engine';
 import { atV1Adapter } from './rulesets/atRuleset';
 import { chV1Adapter } from './rulesets/chRuleset';
 import { deV1Adapter } from './rulesets/deRuleset';
+import { liV1Adapter } from './rulesets/liRuleset';
+import { luV1Adapter } from './rulesets/luRuleset';
 import type { CalculationResult, IsoCountry, V1ScenarioPayload } from './types';
 import { calculateScenarioV2 } from './v2Engine';
 import type { CurrencyCode, V2CalculationResult, V2ScenarioPayload } from './v2Types';
 
-export type RulesetModelId = 'generic_v1' | 'at_stub' | 'at_v1' | 'de_v1' | 'ch_v1';
+export type RulesetModelId =
+  | 'generic_v1'
+  | 'at_stub'
+  | 'at_v1'
+  | 'de_v1'
+  | 'ch_v1'
+  | 'li_v1'
+  | 'lu_v1';
 
 export interface RulesetWarning {
   code: string;
@@ -254,6 +263,38 @@ export const RULESET_ADAPTERS: Readonly<Record<RulesetModelId, RulesetAdapter>> 
         ctx,
       ),
   },
+  li_v1: {
+    modelId: 'li_v1',
+    supportedCountries: ['LI'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      liV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'li_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
+  lu_v1: {
+    modelId: 'lu_v1',
+    supportedCountries: ['LU'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      luV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'lu_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
 };
 
 export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapter>> = {
@@ -262,6 +303,8 @@ export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapt
   at_v1: atV1Adapter,
   de_v1: deV1Adapter,
   ch_v1: chV1Adapter,
+  li_v1: liV1Adapter,
+  lu_v1: luV1Adapter,
 };
 
 export function getRulesetAdapter(modelId: string): RulesetAdapter | undefined {

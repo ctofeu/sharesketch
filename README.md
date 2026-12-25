@@ -19,12 +19,14 @@ Client-only scenario and compensation sketch calculator for income shares, care 
   - URL hash (`#s=z.<base64url(deflate-raw(json))>`, 2500-char guard with `cp` trimming & JSON fallback) and SVG QR code (`errorCorrectionLevel: "L"`).
   - Backward-compatible `v: 1` export when no V2-only features are active; strict validation for `v: 1`, `v: 2`, and `partial: true` imports (stripping optional Markdown code fences).
   - Separate local-only **Store Backup (JSON)** (includes local `region`/`label`; rejected by share importers).
-- **Ruleset adapters (`generic_v1`, `at_v1`, `de_v1`, `ch_v1`):**
+- **Ruleset adapters (`generic_v1`, `at_v1`, `de_v1`, `ch_v1`, `li_v1`, `lu_v1`):**
   - Header selector switches between `generic_v1` (neutral proportional sketch) and non-binding national draft adapters using versioned `2025`/`2026` tables:
     - **AT (`at_v1`, EUR):** Percentage method, `Regelbedarf`, `Luxusgrenze`, competing deductions, extended contact / Wechselmodell, maintenance-neutral **Familienbonus Plus** & **Unterhaltsabsetzbetrag** hints, `Anspannungsgrundsatz`, `Sonderbedarf`, and `18+` self-sufficiency notes.
     - **DE (`de_v1`, EUR):** `Düsseldorfer Tabelle` (15 income groups), `Kindergeld`, active `Bedarfskontrollbetrag` step-down, `Mangelfall`/`Selbstbehalt` scaling, `Erwerbsobliegenheit`, and `Mehr-/Sonderbedarf` notes.
     - **CH (`ch_v1`, CHF):** Two-stage method (`BGE 147 III 265`) with explicit **`Barunterhalt` vs. `Betreuungsunterhalt` & `Überschussanteil`** breakdown (in result panel and print sheet), `Manko` protection, federal + cantonal `Familienzulagen` (**14 cantons:** `CH-ZH`, `CH-GE`, `CH-ZG`, `CH-VD`, `CH-BS`, `CH-BE`, `CH-AG`, `CH-LU`, `CH-SG`, `CH-TI`, `CH-BL`, `CH-VS`, `CH-TG`, `CH-FR`), `Schulstufenmodell` hypothetical income note, and `Art. 286(3) ZGB` notes.
-  - **Refined national spousal-support orientation sketches:** Automatic mode adapts to the active ruleset — **AT** `33 %` (single earner) / `40 %` combined minus own income, **DE** `45 %` (`9/20`, employed) / `50 %` (not employed) with `Selbstbehalt` warning, and **CH** two-stage `Existenzminimum` + `50/50` surplus split with `Manko` protection (clearly labeled in form, result panel, and print sheet; switchable to fixed annual amount).
+    - **LI (`li_v1`, CHF):** Percentage method (`§ 140 ABGB FL` orientation), competing deductions, `Luxusgrenze`, `Existenzminimum` check, and **AHV-IV-FAK Familienzulagen** (`290 / 340 CHF/mo`).
+    - **LU (`lu_v1`, EUR):** Needs-and-resources proportional draft (`Code civil LU`, no statutory table), subsistence floor protection, and **CAE *Allocation familiale*** (`299.86 / 323.38 / 358.58 EUR/mo`).
+  - **Refined national spousal-support orientation sketches:** Automatic mode adapts to the active ruleset — **AT/LI** `33 %` (single earner) / `40 %` combined minus own income, **DE** `45 %` (`9/20`, employed) / `50 %` (not employed) with `Selbstbehalt` warning, **CH** two-stage `Existenzminimum` + `50/50` surplus split with `Manko` protection, and **LU** `33 %` of post-child difference (clearly labeled in form, result panel, and print sheet; switchable to fixed annual amount).
   - All ruleset and gross-to-net warnings are localized in **DE/EN** (`src/i18n/warningCatalog.ts`).
   - Switching from a national ruleset (`at_v1`, `de_v1`, `ch_v1`) to `generic_v1` automatically carries over effective/implied child percentages, country, and currency.
 - **Child-directed tax measures & alternative Child-Pool mode (`src/domain/childBenefits.ts`):**
@@ -55,6 +57,8 @@ Client-only scenario and compensation sketch calculator for income shares, care 
     - **AT:** RIS (`ABGB § 231`, `Ehegesetz`), `oesterreich.gv.at`
     - **DE:** BMJ (`BGB § 1601`, `BGB § 1612b`), OLG Düsseldorf (`Düsseldorfer Tabelle`)
     - **CH:** Fedlex (`ZGB`, `FamZG`), BSV (`Familienzulagen`)
+    - **LI:** `gesetze.li` (`ABGB FL`, `EheG FL`), `ahv.li` (`Familienzulagen`)
+    - **LU:** Legilux (`Code civil LU`), `guichet.public.lu` (`Pension alimentaire`), CAE (`Allocation familiale`)
 
 ## Roadmap Status
 

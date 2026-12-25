@@ -46,6 +46,10 @@ function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
       return ui.benefitLabelDeKindergeld;
     case 'ch_familienzulage':
       return ui.benefitLabelChFamilienzulage;
+    case 'li_familienzulage':
+      return ui.benefitLabelLiFamilienzulage;
+    case 'lu_allocation_familiale':
+      return ui.benefitLabelLuAllocation;
   }
 }
 
@@ -61,6 +65,12 @@ function spousalSketchLabel(code: SpousalSketchCode, ui: UiCatalog): string {
       return ui.spousalSketchDe50;
     case 'ch_two_stage':
       return ui.spousalSketchChTwoStage;
+    case 'li_33':
+      return ui.spousalSketchLi33;
+    case 'li_40':
+      return ui.spousalSketchLi40;
+    case 'lu_33':
+      return ui.spousalSketchLu33;
   }
 }
 

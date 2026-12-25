@@ -558,9 +558,11 @@ export function App() {
           ? 'AT'
           : payload.modelId === 'de_v1'
             ? 'DE'
-            : payload.modelId === 'ch_v1'
+            : payload.modelId === 'ch_v1' || payload.modelId === 'li_v1'
               ? 'CH'
-              : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
+              : payload.modelId === 'lu_v1'
+                ? 'DE'
+                : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
       const country: GrossNetCountry =
         countryRaw === 'DE' ? 'DE' : countryRaw === 'CH' ? 'CH' : 'AT';
 
@@ -655,13 +657,16 @@ export function App() {
     const prevIsNational = prevModelId !== 'generic_v1' && prevModelId !== 'at_stub';
     const prevCurrency = activeCurrency;
     const nextCurrency: CurrencyCode =
-      modelId === 'ch_v1'
+      modelId === 'ch_v1' || modelId === 'li_v1'
         ? 'CHF'
-        : modelId === 'at_v1' || modelId === 'at_stub' || modelId === 'de_v1'
+        : modelId === 'at_v1' ||
+            modelId === 'at_stub' ||
+            modelId === 'de_v1' ||
+            modelId === 'lu_v1'
           ? 'EUR'
           : prevIsNational
             ? prevCurrency
-            : countryPeriods[0]?.[0] === 'CH'
+            : countryPeriods[0]?.[0] === 'CH' || countryPeriods[0]?.[0] === 'LI'
               ? 'CHF'
               : 'EUR';
     const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
@@ -688,7 +693,11 @@ export function App() {
             ? 'DE'
             : modelId === 'ch_v1'
               ? 'CH'
-              : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+              : modelId === 'li_v1'
+                ? 'LI'
+                : modelId === 'lu_v1'
+                  ? 'LU'
+                  : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
       const nextPeriods: CountryPeriod[] =
         prev.countryPeriods.length >= 2
           ? [[nextCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
@@ -1446,6 +1455,8 @@ export function App() {
             <option value="at_v1">{ui.modelAtV1Option}</option>
             <option value="de_v1">{ui.modelDeV1Option}</option>
             <option value="ch_v1">{ui.modelChV1Option}</option>
+            <option value="li_v1">{ui.modelLiV1Option}</option>
+            <option value="lu_v1">{ui.modelLuV1Option}</option>
           </select>
           <div className="lang-toggle" role="group" aria-label={ui.languageLabel}>
             <button

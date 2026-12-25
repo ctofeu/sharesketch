@@ -130,6 +130,36 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
         return 'Skizze Ehegattenunterhalt (CH, zweistufig): Deckt zuerst das Existenzminimum des empfangenden Teils und teilt den verbleibenden Überschuss 50/50 (Existenzminimum der zahlenden Person geschützt).';
       case 'ch_spousal_manko_info':
         return `Manko beim Ehegattenunterhalt (${parent}): Das Existenzminimum bleibt geschützt; das Defizit kann nicht vollständig gedeckt werden.`;
+      case 'li_luxusgrenze_cap':
+        return child
+          ? `${child}: Anspruch bei der Liechtensteiner Luxusgrenze gedeckelt.`
+          : warning.message;
+      case 'li_wechselmodell_info':
+        return child
+          ? `${child}: Geteilte Betreuung (FL) — proportionaler Ausgleich zwischen den Elternteilen.`
+          : warning.message;
+      case 'li_existenzminimum_warning':
+        return parent
+          ? `${parent}: Resteinkommen nach Kindesunterhalt liegt unter dem FL-Existenzminimum-Richtwert (${str(p, 'floorMonthly')} CHF/Monat).`
+          : warning.message;
+      case 'li_anspannung_info':
+        return str(p, 'triggered') === '1'
+          ? `Hinweis Anspannung FL (${fmtParentList(str(p, 'parentIds'), locale)}): Bei 0 CHF oder sehr geringem Einkommen kann in Liechtenstein ein fiktives Einkommen angesetzt werden.`
+          : 'Vermerk Anspannung FL: Zumutbare Erwerbstätigkeit (§ 140 ABGB FL) wird nicht automatisch simuliert.';
+      case 'li_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (FL): Außerordentliche Kosten sind nicht im Prozentunterhalt enthalten und werden separat aufgeteilt.';
+      case 'li_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (LI): 33 % bei Alleinverdiener bzw. 40 % gesamt abzüglich Eigeneinkommen (ohne Einzelfall-/Verschuldensfaktoren).';
+      case 'lu_case_by_case_info':
+        return 'Hinweis Luxemburg: Es existiert keine starre Unterhaltstabelle — die Werte sind eine unverbindliche bedarfs- und leistungsfähigkeitsproportionale Skizze (Code civil LU).';
+      case 'lu_subsistence_warning':
+        return parent
+          ? `${parent}: Zahlbetrag auf ${str(p, 'pct')} % begrenzt, um den Orientierungs-Selbstbehalt (${str(p, 'floorMonthly')} €/Monat) zu wahren.`
+          : warning.message;
+      case 'lu_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (LU / frais extraordinaires): Außerordentliche Kosten werden separat neben dem laufenden Unterhalt aufgeteilt.';
+      case 'lu_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (LU): 33 % der Einkommensdifferenz nach Kindesunterhalt (ohne individuelle Bedarfsprüfung).';
       default:
         return warning.message;
     }
@@ -239,6 +269,36 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
       return 'Spousal support sketch (CH, two-stage): Covers recipient minimum need first, then splits remaining surplus 50/50 while protecting payer Existenzminimum.';
     case 'ch_spousal_manko_info':
       return `Spousal support Manko (${parent}): Payer Existenzminimum remains protected; deficit cannot be fully covered.`;
+    case 'li_luxusgrenze_cap':
+      return child
+        ? `${child}: Claim capped at the Liechtenstein Luxusgrenze.`
+        : warning.message;
+    case 'li_wechselmodell_info':
+      return child
+        ? `${child}: Shared care (LI) settled via proportional offset between parents.`
+        : warning.message;
+    case 'li_existenzminimum_warning':
+      return parent
+        ? `${parent}: Remaining net after child support falls below the LI Existenzminimum sketch (${str(p, 'floorMonthly')} CHF/mo).`
+        : warning.message;
+    case 'li_anspannung_info':
+      return str(p, 'triggered') === '1'
+        ? `Imputed-income note LI (${fmtParentList(str(p, 'parentIds'), locale)}): Under § 140 ABGB FL, courts may impute earning capacity if income is zero or unreasonably low.`
+        : 'Imputed-income note LI (§ 140 ABGB FL): Reasonable earning capacity is not simulated automatically.';
+    case 'li_sonderbedarf_info':
+      return 'Special-needs note (LI): Extraordinary expenses are separate from percentage-based maintenance.';
+    case 'li_spousal_sketch_info':
+      return 'Spousal support sketch (LI): 33% (single earner) or 40% combined minus own income (individual factors excluded).';
+    case 'lu_case_by_case_info':
+      return 'Luxembourg note: There is no statutory child-support table — figures use a non-binding needs-and-resources proportional sketch (Code civil LU).';
+    case 'lu_subsistence_warning':
+      return parent
+        ? `${parent}: Outgoing support scaled to ${str(p, 'pct')}% to preserve the indicative subsistence floor (€${str(p, 'floorMonthly')}/mo).`
+        : warning.message;
+    case 'lu_sonderbedarf_info':
+      return 'Extraordinary expenses note (LU / frais extraordinaires): Extraordinary child costs are split separately from ongoing support.';
+    case 'lu_spousal_sketch_info':
+      return 'Spousal support sketch (LU): 33% of income difference after child support (individual needs not modeled).';
     default:
       return warning.message;
   }

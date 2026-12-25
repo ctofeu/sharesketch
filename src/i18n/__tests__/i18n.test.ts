@@ -31,7 +31,7 @@ describe('i18n catalogs & locale separation', () => {
     expect(LEGAL_CATALOG.en.nonBindingDisclaimer.toLowerCase()).toContain('non-binding');
 
     for (const locale of ['de', 'en'] as const) {
-      for (const key of ['generic', 'AT', 'DE', 'CH'] as const) {
+      for (const key of ['generic', 'AT', 'DE', 'CH', 'LI', 'LU'] as const) {
         expect(LEGAL_CATALOG[locale].jurisdictions[key].originalTerm.length).toBeGreaterThan(0);
         if (key !== 'generic') {
           expect(LEGAL_CATALOG[locale].jurisdictions[key].officialLinks.length).toBeGreaterThan(0);
@@ -50,6 +50,8 @@ describe('i18n catalogs & locale separation', () => {
     expect(resolveJurisdictionKey('AT')).toBe('AT');
     expect(resolveJurisdictionKey('de')).toBe('DE');
     expect(resolveJurisdictionKey('CH')).toBe('CH');
+    expect(resolveJurisdictionKey('LI')).toBe('LI');
+    expect(resolveJurisdictionKey('lu')).toBe('LU');
     expect(resolveJurisdictionKey('US')).toBe('generic');
     expect(resolveJurisdictionKey(undefined)).toBe('generic');
   });
@@ -129,6 +131,16 @@ describe('i18n catalogs & locale separation', () => {
         severity: 'warning' as const,
         message: 'fallback',
         params: { parentId: 'parent_a' },
+      },
+      {
+        code: 'li_spousal_sketch_info',
+        severity: 'info' as const,
+        message: 'fallback',
+      },
+      {
+        code: 'lu_case_by_case_info',
+        severity: 'info' as const,
+        message: 'fallback',
       },
     ];
 

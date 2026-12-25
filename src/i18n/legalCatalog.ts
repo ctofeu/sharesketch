@@ -1,6 +1,6 @@
 import type { Locale } from './locale';
 
-export type JurisdictionKey = 'generic' | 'AT' | 'DE' | 'CH';
+export type JurisdictionKey = 'generic' | 'AT' | 'DE' | 'CH' | 'LI' | 'LU';
 
 export interface LegalReferenceLink {
   label: string;
@@ -118,6 +118,44 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
           },
         ],
       },
+      LI: {
+        label: 'Liechtenstein (ABGB FL / Prozentmethode)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt (FL)',
+        note: 'Unverbindliche LI-Skizze (§ 140 ABGB FL, Prozentmethode, Luxusgrenze, AHV-IV-FAK Familienzulagen).',
+        officialLinks: [
+          {
+            label: 'gesetze.li: ABGB FL',
+            url: 'https://www.gesetze.li/konso/1003.001',
+          },
+          {
+            label: 'gesetze.li: EheG FL',
+            url: 'https://www.gesetze.li/konso/1974.020',
+          },
+          {
+            label: 'AHV-IV-FAK: Familienzulagen',
+            url: 'https://www.ahv.li/fak/familienzulagen',
+          },
+        ],
+      },
+      LU: {
+        label: 'Luxemburg (Code civil LU)',
+        originalTerm: 'Pension alimentaire (LU)',
+        note: 'Unverbindliche LU-Skizze (einkommens-/bedarfsproportional, keine starre Tabelle, CAE Allocation familiale).',
+        officialLinks: [
+          {
+            label: 'Legilux: Code civil LU',
+            url: 'https://legilux.public.lu/eli/etat/leg/code/civil',
+          },
+          {
+            label: 'guichet.public.lu: Unterhalt',
+            url: 'https://guichet.public.lu/de/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html',
+          },
+          {
+            label: 'CAE: Allocation familiale',
+            url: 'https://cae.public.lu/de/allocations/allocation-familiale.html',
+          },
+        ],
+      },
     },
   },
   en: {
@@ -204,6 +242,44 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
           },
         ],
       },
+      LI: {
+        label: 'Liechtenstein (ABGB FL / percentage method)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt (FL)',
+        note: 'Non-binding LI sketch (§ 140 ABGB FL, percentage method, Luxusgrenze, AHV-IV-FAK family allowances).',
+        officialLinks: [
+          {
+            label: 'gesetze.li: ABGB FL',
+            url: 'https://www.gesetze.li/konso/1003.001',
+          },
+          {
+            label: 'gesetze.li: EheG FL',
+            url: 'https://www.gesetze.li/konso/1974.020',
+          },
+          {
+            label: 'AHV-IV-FAK: Family allowances',
+            url: 'https://www.ahv.li/fak/familienzulagen',
+          },
+        ],
+      },
+      LU: {
+        label: 'Luxembourg (Code civil LU)',
+        originalTerm: 'Pension alimentaire (LU)',
+        note: 'Non-binding LU sketch (needs-and-resources proportionality, no statutory table, CAE family allowance).',
+        officialLinks: [
+          {
+            label: 'Legilux: Code civil LU',
+            url: 'https://legilux.public.lu/eli/etat/leg/code/civil',
+          },
+          {
+            label: 'guichet.public.lu: Maintenance',
+            url: 'https://guichet.public.lu/en/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html',
+          },
+          {
+            label: 'CAE: Allocation familiale',
+            url: 'https://cae.public.lu/en/allocations/allocation-familiale.html',
+          },
+        ],
+      },
     },
   },
 };
@@ -211,6 +287,8 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
 export function resolveJurisdictionKey(isoCountry: string | undefined): JurisdictionKey {
   if (!isoCountry) return 'generic';
   const upper = isoCountry.trim().toUpperCase();
-  if (upper === 'AT' || upper === 'DE' || upper === 'CH') return upper;
+  if (upper === 'AT' || upper === 'DE' || upper === 'CH' || upper === 'LI' || upper === 'LU') {
+    return upper;
+  }
   return 'generic';
 }

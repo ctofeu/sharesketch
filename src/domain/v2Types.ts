@@ -358,7 +358,15 @@ export function getAllV2Spousals(payload: V2ScenarioPayload): NormalizedV2Spousa
   });
 }
 
-export type SpousalSketchCode = 'at_33' | 'at_40' | 'de_45' | 'de_50' | 'ch_two_stage';
+export type SpousalSketchCode =
+  | 'at_33'
+  | 'at_40'
+  | 'de_45'
+  | 'de_50'
+  | 'ch_two_stage'
+  | 'li_33'
+  | 'li_40'
+  | 'lu_33';
 
 export interface V2SpousalClaimResult {
   id: string;

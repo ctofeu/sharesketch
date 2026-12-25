@@ -226,7 +226,8 @@ function canonicalizeParentExtras(p: {
 
 export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPayload {
   const child = canonicalizeChildBase(payload.child);
-  const defaultCurrency: CurrencyCode = payload.modelId === 'ch_v1' ? 'CHF' : 'EUR';
+  const defaultCurrency: CurrencyCode =
+    payload.modelId === 'ch_v1' || payload.modelId === 'li_v1' ? 'CHF' : 'EUR';
 
   const out: V2ScenarioPayload = {
     v: 2,
