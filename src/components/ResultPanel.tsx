@@ -474,6 +474,75 @@ export function ResultPanel({
         )}
       </div>
 
+      {sortedPerChild.some((c) => c.chBreakdown !== undefined) && (
+        <div className="benefits-card">
+          <div className="benefits-card-header">
+            <strong>{ui.chBreakdownTitle}</strong>
+            <span className="badge badge-model">BGE 147 III 265 · {currency}</span>
+          </div>
+          <table className="breakdown-table benefits-table">
+            <thead>
+              <tr>
+                <th>{ui.compareMetric}</th>
+                <th className="num">{ui.chColBarunterhalt}</th>
+                <th className="num">{ui.chColBetreuungsunterhalt}</th>
+                <th className="num">{ui.chColSurplus}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sortedPerChild
+                .filter((c) => c.chBreakdown !== undefined)
+                .map((c) => {
+                  const bd = c.chBreakdown!;
+                  return (
+                    <tr key={`ch-${c.childId}`}>
+                      <td>{formatChildName(c.childId, locale)}</td>
+                      <td className="num">
+                        {fmt(bd.barunterhaltAnnual)}
+                        {showMonthly ? (
+                          <div className="hint-text">{fmt(bd.barunterhaltAnnual / 12)}/Mo</div>
+                        ) : null}
+                      </td>
+                      <td className="num">
+                        {fmt(bd.betreuungsunterhaltAnnual)}
+                        {showMonthly ? (
+                          <div className="hint-text">{fmt(bd.betreuungsunterhaltAnnual / 12)}/Mo</div>
+                        ) : null}
+                      </td>
+                      <td className="num">
+                        {fmt(bd.surplusShareAnnual)}
+                        {showMonthly ? (
+                          <div className="hint-text">{fmt(bd.surplusShareAnnual / 12)}/Mo</div>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+          {sortedPerChild.some(
+            (c) =>
+              (c.chBreakdown?.barShortfallAnnual ?? 0) > 0 ||
+              (c.chBreakdown?.betreuungShortfallAnnual ?? 0) > 0,
+          ) && (
+            <p className="hint-text" style={{ margin: 0 }}>
+              {ui.chMankoShortfallPrefix}:{' '}
+              {sortedPerChild
+                .filter(
+                  (c) =>
+                    (c.chBreakdown?.barShortfallAnnual ?? 0) > 0 ||
+                    (c.chBreakdown?.betreuungShortfallAnnual ?? 0) > 0,
+                )
+                .map((c) => {
+                  const bd = c.chBreakdown!;
+                  return `${formatChildName(c.childId, locale)} (${ui.chColBarunterhalt}: ${fmt(bd.barShortfallAnnual)}, ${ui.chColBetreuungsunterhalt}: ${fmt(bd.betreuungShortfallAnnual)})`;
+                })
+                .join(' · ')}
+            </p>
+          )}
+        </div>
+      )}
+
       {shortfalls && shortfalls.length > 0 && (
         <div className="shortfall-box" role="alert">
           <strong>{ui.shortfallTitle}</strong>

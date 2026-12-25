@@ -18,6 +18,12 @@ describe('CH ruleset adapter (ch_v1)', () => {
     const res = calculateChV1(scenario);
     expect(res.currency).toBe('CHF');
     expect(res.childSupport.betweenParentsTransfer?.monthlyAmount).toBeCloseTo(1478, 2);
+    const bd = res.childSupport.perChild[0].chBreakdown;
+    expect(bd?.barunterhaltAnnual).toBeCloseTo(585 * 12, 2);
+    expect(bd?.betreuungsunterhaltAnnual).toBe(0);
+    expect(bd?.surplusShareAnnual).toBeCloseTo(893 * 12, 2);
+    expect(bd?.barShortfallAnnual).toBe(0);
+    expect(bd?.betreuungShortfallAnnual).toBe(0);
   });
 
   it('case 2: Betreuungsunterhalt covers caring parent deficit -> 2,328 CHF/mo', () => {
@@ -34,6 +40,12 @@ describe('CH ruleset adapter (ch_v1)', () => {
     const res = calculateChV1(scenario);
     // Bar 585 + Betreuung 1450 + Surplus (1465/5=293) = 2328 CHF/mo
     expect(res.childSupport.betweenParentsTransfer?.monthlyAmount).toBeCloseTo(2328, 2);
+    const bd = res.childSupport.perChild[0].chBreakdown;
+    expect(bd?.barunterhaltAnnual).toBeCloseTo(585 * 12, 2);
+    expect(bd?.betreuungsunterhaltAnnual).toBeCloseTo(1450 * 12, 2);
+    expect(bd?.surplusShareAnnual).toBeCloseTo(293 * 12, 2);
+    expect(bd?.barShortfallAnnual).toBe(0);
+    expect(bd?.betreuungShortfallAnnual).toBe(0);
   });
 
   it('case 3: strict Manko rule protects payer Existenzminimum', () => {
@@ -51,6 +63,12 @@ describe('CH ruleset adapter (ch_v1)', () => {
     expect(res.childSupport.betweenParentsTransfer?.monthlyAmount).toBeCloseTo(400, 2);
     expect(res.shortfalls).toHaveLength(1);
     expect(res.warnings.some((w) => w.code === 'ch_manko_detected')).toBe(true);
+    const bd = res.childSupport.perChild[0].chBreakdown;
+    expect(bd?.barunterhaltAnnual).toBeCloseTo(400 * 12, 2);
+    expect(bd?.betreuungsunterhaltAnnual).toBe(0);
+    expect(bd?.surplusShareAnnual).toBe(0);
+    expect(bd?.barShortfallAnnual).toBeCloseTo(185 * 12, 2);
+    expect(bd?.betreuungShortfallAnnual).toBeCloseTo(1450 * 12, 2);
   });
 
   it('case 4: Alternierende Obhut 50/50 splits Barbedarf proportionally to surplus', () => {
@@ -68,6 +86,11 @@ describe('CH ruleset adapter (ch_v1)', () => {
     expect(res.childSupport.betweenParentsTransfer?.from).toBe('parent_a');
     expect(res.childSupport.betweenParentsTransfer?.monthlyAmount).toBeGreaterThan(0);
     expect(res.currency).toBe('CHF');
+    const bd = res.childSupport.perChild[0].chBreakdown;
+    expect(bd?.barunterhaltAnnual).toBeCloseTo(785 * 12, 2);
+    expect(bd?.betreuungsunterhaltAnnual).toBe(0);
+    expect(bd?.surplusShareAnnual).toBeGreaterThan(0);
+    expect(bd?.barShortfallAnnual).toBe(0);
   });
 
   it('case 5: cantonal CH-GE localRegion applies 311 CHF/mo Kinderzulage and emits info warning', () => {

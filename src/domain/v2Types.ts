@@ -385,6 +385,14 @@ export interface V2ChildParentBreakdown {
   delta: number;
 }
 
+export interface ChMaintenanceBreakdown {
+  barunterhaltAnnual: number;
+  betreuungsunterhaltAnnual: number;
+  surplusShareAnnual: number;
+  barShortfallAnnual: number;
+  betreuungShortfallAnnual: number;
+}
+
 export interface V2ChildCalculation {
   childId: string;
   ageBracket?: AgeBracket;
@@ -402,6 +410,7 @@ export interface V2ChildCalculation {
   direction: FlowDirection | 'direct_to_child' | 'multi_parent';
   transfers: readonly DirectedTransfer[];
   parentBreakdown: Readonly<Record<string, V2ChildParentBreakdown>>;
+  chBreakdown?: ChMaintenanceBreakdown;
 }
 
 export interface V2ParentTotals {

@@ -3,6 +3,7 @@ import type { AgeBracket } from '../types';
 import {
   getAllV2Children,
   getAllV2Parents,
+  type ChMaintenanceBreakdown,
   type V2ChildCalculation,
   type V2ChildParentBreakdown,
   type V2ScenarioPayload,
@@ -190,6 +191,7 @@ export function calculateChV1(
     let direction: V2ChildCalculation['direction'] = 'balanced';
     const transfers = [];
     const parentBreakdown: Record<string, V2ChildParentBreakdown> = {};
+    let chBreakdown: ChMaintenanceBreakdown;
 
     if (child.payoutMode === 'direct_to_child') {
       const availSum = availFirstMo + availSecondMo;
@@ -206,6 +208,14 @@ export function calculateChV1(
         transfers.push(makeDirectedTransfer(pSecond, child.id, 'child', cSecondMo * 12, child.id));
       }
       direction = 'direct_to_child';
+      const barCoveredMo = Math.min(availSum, barbedarfNetMo);
+      chBreakdown = {
+        barunterhaltAnnual: normZero(barCoveredMo * 12),
+        betreuungsunterhaltAnnual: 0,
+        surplusShareAnnual: normZero(Math.max(0, totalChildMo - barCoveredMo) * 12),
+        barShortfallAnnual: normZero(Math.max(0, barbedarfNetMo - availSum) * 12),
+        betreuungShortfallAnnual: 0,
+      };
     } else if (isSharedCare) {
       // Alternierende Obhut (40–60%)
       const availSum = availFirstMo + availSecondMo;
@@ -231,6 +241,14 @@ export function calculateChV1(
           direction = pFirst === 'parent_a' && pSecond === 'parent_b' ? 'b_to_a' : 'multi_parent';
         }
       }
+
+      chBreakdown = {
+        barunterhaltAnnual: normZero(barbedarfNetMo * 12),
+        betreuungsunterhaltAnnual: 0,
+        surplusShareAnnual: normZero(childSurplus * 12),
+        barShortfallAnnual: normZero(Math.max(0, barbedarfNetMo - availSum) * 12),
+        betreuungShortfallAnnual: 0,
+      };
 
       trace.push({
         code: `ch_shared_${child.id}`,
@@ -308,6 +326,14 @@ export function calculateChV1(
               : 'multi_parent';
       }
 
+      chBreakdown = {
+        barunterhaltAnnual: normZero(barPaidMo * 12),
+        betreuungsunterhaltAnnual: normZero(betreuungPaidMo * 12),
+        surplusShareAnnual: normZero(childSurplusMo * 12),
+        barShortfallAnnual: normZero(barShortfallMo * 12),
+        betreuungShortfallAnnual: normZero(betreuungShortfallMo * 12),
+      };
+
       trace.push({
         code: `ch_res_${child.id}`,
         label: `${child.id} (CH Zweistufige Methode)`,
@@ -353,6 +379,7 @@ export function calculateChV1(
       direction,
       transfers,
       parentBreakdown,
+      chBreakdown,
     });
   }
 

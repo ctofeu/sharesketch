@@ -373,6 +373,11 @@ export interface UiCatalog {
   printPrivateExcludedNote: string;
   printQrCaption: string;
   printQrTooLongNote: string;
+  chBreakdownTitle: string;
+  chColBarunterhalt: string;
+  chColBetreuungsunterhalt: string;
+  chColSurplus: string;
+  chMankoShortfallPrefix: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -751,6 +756,11 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     printPrivateExcludedNote: 'Hinweis: Private Brutto-Netto-Detaildaten sind aus Datenschutzgründen nicht in diesem Ausdruck enthalten.',
     printQrCaption: 'Szenario scannen',
     printQrTooLongNote: 'QR-Code übersprungen (> 2500 Zeichen — JSON-Export nutzen)',
+    chBreakdownTitle: 'CH-Aufschlüsselung (Barunterhalt vs. Betreuungsunterhalt)',
+    chColBarunterhalt: 'Barunterhalt',
+    chColBetreuungsunterhalt: 'Betreuungsunterhalt',
+    chColSurplus: 'Überschussanteil',
+    chMankoShortfallPrefix: 'Manko-Fehlbetrag',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1126,5 +1136,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     printPrivateExcludedNote: 'Note: Private Gross-to-Net calculator details are excluded from this printout for privacy.',
     printQrCaption: 'Scan scenario',
     printQrTooLongNote: 'QR skipped (> 2500 chars — use JSON export)',
+    chBreakdownTitle: 'CH breakdown (Barunterhalt vs. Betreuungsunterhalt)',
+    chColBarunterhalt: 'Barunterhalt (cash)',
+    chColBetreuungsunterhalt: 'Betreuungsunterhalt (care)',
+    chColSurplus: 'Surplus share',
+    chMankoShortfallPrefix: 'Manko shortfall',
   },
 };

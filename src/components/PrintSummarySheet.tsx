@@ -216,6 +216,65 @@ export function PrintSummarySheet({
         )}
       </section>
 
+      {result.childSupport.perChild.some((c) => c.chBreakdown !== undefined) && (
+        <section className="print-box">
+          <h2>{ui.chBreakdownTitle}</h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>{ui.compareMetric}</th>
+                <th className="num">{ui.chColBarunterhalt}</th>
+                <th className="num">{ui.chColBetreuungsunterhalt}</th>
+                <th className="num">{ui.chColSurplus}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...result.childSupport.perChild]
+                .filter((c) => c.chBreakdown !== undefined)
+                .sort((a, b) => compareNaturalId(a.childId, b.childId))
+                .map((c) => {
+                  const bd = c.chBreakdown!;
+                  return (
+                    <tr key={`pch-${c.childId}`}>
+                      <td>{formatChildName(c.childId, locale)}</td>
+                      <td className="num">
+                        {fmt(bd.barunterhaltAnnual)} ({fmt(bd.barunterhaltAnnual / 12)}/Mo)
+                      </td>
+                      <td className="num">
+                        {fmt(bd.betreuungsunterhaltAnnual)} ({fmt(bd.betreuungsunterhaltAnnual / 12)}/Mo)
+                      </td>
+                      <td className="num">
+                        {fmt(bd.surplusShareAnnual)} ({fmt(bd.surplusShareAnnual / 12)}/Mo)
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+          {result.childSupport.perChild.some(
+            (c) =>
+              (c.chBreakdown?.barShortfallAnnual ?? 0) > 0 ||
+              (c.chBreakdown?.betreuungShortfallAnnual ?? 0) > 0,
+          ) && (
+            <div className="print-shortfall">
+              <strong>{ui.chMankoShortfallPrefix}:</strong>{' '}
+              {[...result.childSupport.perChild]
+                .filter(
+                  (c) =>
+                    (c.chBreakdown?.barShortfallAnnual ?? 0) > 0 ||
+                    (c.chBreakdown?.betreuungShortfallAnnual ?? 0) > 0,
+                )
+                .sort((a, b) => compareNaturalId(a.childId, b.childId))
+                .map((c) => {
+                  const bd = c.chBreakdown!;
+                  return `${formatChildName(c.childId, locale)} (${ui.chColBarunterhalt}: ${fmt(bd.barShortfallAnnual)}, ${ui.chColBetreuungsunterhalt}: ${fmt(bd.betreuungShortfallAnnual)})`;
+                })
+                .join(' · ')}
+            </div>
+          )}
+        </section>
+      )}
+
       {childBenefits.items.length > 0 && (
         <section className="print-box">
           <h2>
