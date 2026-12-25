@@ -68,6 +68,14 @@ function clonePayload(payload: V1ScenarioPayload | V2ScenarioPayload): V1Scenari
         ...payload.child,
         ...(cp ? { cp } : {}),
       },
+      ...(payload.children
+        ? {
+            children: payload.children.map((entry) => ({
+              ...entry,
+              ...(entry.cp ? { cp: entry.cp.map((p) => [...p] as CountryPeriod) } : {}),
+            })),
+          }
+        : {}),
       parents: {
         a: { ...payload.parents.a },
         b: { ...payload.parents.b },

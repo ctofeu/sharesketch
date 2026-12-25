@@ -114,6 +114,12 @@ export interface UiCatalog {
   spousalBaseB: string;
   netSummaryTitle: string;
   netSummaryNote: string;
+  btnAddChild: string;
+  btnRemoveChild: string;
+  totalContributionPreview: string;
+  perChildBreakdownTitle: string;
+  betweenParentsSummaryTitle: string;
+  childCountBadge: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -231,6 +237,12 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalBaseB: 'Basis nach Kindesunterhalt (parent_b)',
     netSummaryTitle: 'Informative Gesamtsumme (parent_a ↔ parent_b)',
     netSummaryNote: 'Rein informativ — Kindes- und Ehegattenunterhalt sind rechtlich getrennte Ansprüche.',
+    btnAddChild: '+ Kind hinzufügen',
+    btnRemoveChild: 'Kind entfernen',
+    totalContributionPreview: 'Summe alle Kinder',
+    perChildBreakdownTitle: 'Übersicht je Kind',
+    betweenParentsSummaryTitle: 'Ausgleich zwischen Eltern (parent_a ↔ parent_b)',
+    childCountBadge: 'Kinder',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -346,5 +358,11 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalBaseB: 'Post-child base (parent_b)',
     netSummaryTitle: 'Informative combined total (parent_a ↔ parent_b)',
     netSummaryNote: 'Informative only — child and spousal support are legally separate claims.',
+    btnAddChild: '+ Add child',
+    btnRemoveChild: 'Remove child',
+    totalContributionPreview: 'All children total',
+    perChildBreakdownTitle: 'Per-child summary',
+    betweenParentsSummaryTitle: 'Between parents offset (parent_a ↔ parent_b)',
+    childCountBadge: 'children',
   },
 };

@@ -147,4 +147,54 @@ describe('V2 migration, validation & share codec', () => {
       expect(importScenarioV2Json(JSON.stringify(candidate)).ok).toBe(false);
     }
   });
+
+  it('roundtrips multi-child payloads and rejects duplicate IDs or >8 children', () => {
+    const multiChild: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      children: [
+        {
+          id: 'child_2',
+          ageBracket: '19+',
+          careShareA: 0.5,
+          payoutMode: 'direct_to_child',
+          pctA: 18,
+          pctB: 12,
+        },
+        {
+          id: 'child_3',
+          ageBracket: '10-18',
+          careShareA: 0.4,
+          // between_parents omitted on canonicalize
+        },
+      ],
+    };
+
+    const encoded = encodeShareV2Url(multiChild, BASE_URL);
+    expect(encoded.ok).toBe(true);
+    if (!encoded.ok) return;
+
+    const decoded = decodeShareV2Hash(encoded.url);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+
+    expect(decoded.payload).toEqual(multiChild);
+    expect(decoded.payload.children?.[1]?.payoutMode).toBeUndefined();
+
+    // Duplicate ID
+    const dupId = {
+      ...createDefaultV2Scenario(),
+      children: [{ id: 'child_1', careShareA: 0.5 }],
+    };
+    expect(validateV2ScenarioPayload(dupId).ok).toBe(false);
+
+    // >8 total children
+    const tooMany = {
+      ...createDefaultV2Scenario(),
+      children: Array.from({ length: 8 }, (_, i) => ({
+        id: `child_${i + 2}`,
+        careShareA: 0.5,
+      })),
+    };
+    expect(validateV2ScenarioPayload(tooMany).ok).toBe(false);
+  });
 });

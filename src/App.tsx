@@ -25,8 +25,10 @@ import { calculateScenarioV2 } from './domain/v2Engine';
 import { migrateV1ToV2 } from './domain/v2Migration';
 import {
   createDefaultV2Scenario,
+  nextChildId,
   type ChildPayoutMode,
   type SpousalSupportInput,
+  type V2ChildEntry,
   type V2ScenarioPayload,
 } from './domain/v2Types';
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
@@ -62,6 +64,7 @@ function withCompactedCountryV2(
     modelId: base.modelId,
     year: base.year,
     child,
+    ...(base.children && base.children.length > 0 ? { children: base.children } : {}),
     parents: {
       a: { ...base.parents.a },
       b: { ...base.parents.b },
@@ -74,6 +77,7 @@ function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null 
   if (
     payload.modelId !== 'generic_v1' ||
     payload.child.payoutMode === 'direct_to_child' ||
+    (payload.children?.length ?? 0) > 0 ||
     payload.spousal?.enabled
   ) {
     return null;
@@ -224,54 +228,152 @@ export function App() {
     setPayload((prev) => ({ ...prev, year }));
   };
 
-  const handleAgeBracketChange = (ageBracket: AgeBracket | undefined) => {
+  const handleAgeBracketChange = (childIndex: number, ageBracket: AgeBracket | undefined) => {
     setPayload((prev) => {
-      const child: V2ScenarioPayload['child'] = {
-        id: prev.child.id,
-        careShareA: prev.child.careShareA,
-      };
-      if (ageBracket !== undefined) child.ageBracket = ageBracket;
-      if (prev.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-      if (prev.child.c !== undefined) child.c = prev.child.c;
-      if (prev.child.cp !== undefined) child.cp = prev.child.cp;
-      return { ...prev, child };
+      if (childIndex === 0) {
+        const child: V2ScenarioPayload['child'] = {
+          id: prev.child.id,
+          careShareA: prev.child.careShareA,
+        };
+        if (ageBracket !== undefined) child.ageBracket = ageBracket;
+        if (prev.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
+        if (prev.child.c !== undefined) child.c = prev.child.c;
+        if (prev.child.cp !== undefined) child.cp = prev.child.cp;
+        return { ...prev, child };
+      }
+      const extras = [...(prev.children ?? [])];
+      const target = extras[childIndex - 1];
+      if (!target) return prev;
+      const updated: V2ChildEntry = { ...target };
+      if (ageBracket !== undefined) {
+        updated.ageBracket = ageBracket;
+      } else {
+        delete updated.ageBracket;
+      }
+      extras[childIndex - 1] = updated;
+      return { ...prev, children: extras };
     });
   };
 
-  const handleParentChange = (parent: 'a' | 'b', field: 'netAnnual' | 'pct', value: number) => {
+  const handleParentNetChange = (parent: 'a' | 'b', value: number) => {
     setPayload((prev) => ({
       ...prev,
       parents: {
         ...prev.parents,
         [parent]: {
           ...prev.parents[parent],
-          [field]: value,
+          netAnnual: value,
         },
       },
     }));
   };
 
-  const handleCareShareAChange = (careShareA: number) => {
-    setPayload((prev) => ({
-      ...prev,
-      child: {
-        ...prev.child,
-        careShareA,
-      },
-    }));
+  const handleChildPctChange = (childIndex: number, parent: 'a' | 'b', value: number) => {
+    setPayload((prev) => {
+      if (childIndex === 0) {
+        return {
+          ...prev,
+          parents: {
+            ...prev.parents,
+            [parent]: {
+              ...prev.parents[parent],
+              pct: value,
+            },
+          },
+        };
+      }
+      const extras = [...(prev.children ?? [])];
+      const target = extras[childIndex - 1];
+      if (!target) return prev;
+      extras[childIndex - 1] = {
+        ...target,
+        ...(parent === 'a' ? { pctA: value } : { pctB: value }),
+      };
+      return { ...prev, children: extras };
+    });
   };
 
-  const handlePayoutModeChange = (mode: ChildPayoutMode) => {
+  const handleCareShareAChange = (childIndex: number, careShareA: number) => {
     setPayload((prev) => {
-      const child: V2ScenarioPayload['child'] = {
-        id: prev.child.id,
+      if (childIndex === 0) {
+        return {
+          ...prev,
+          child: {
+            ...prev.child,
+            careShareA,
+          },
+        };
+      }
+      const extras = [...(prev.children ?? [])];
+      const target = extras[childIndex - 1];
+      if (!target) return prev;
+      extras[childIndex - 1] = { ...target, careShareA };
+      return { ...prev, children: extras };
+    });
+  };
+
+  const handlePayoutModeChange = (childIndex: number, mode: ChildPayoutMode) => {
+    setPayload((prev) => {
+      if (childIndex === 0) {
+        const child: V2ScenarioPayload['child'] = {
+          id: prev.child.id,
+          careShareA: prev.child.careShareA,
+        };
+        if (prev.child.ageBracket !== undefined) child.ageBracket = prev.child.ageBracket;
+        if (mode === 'direct_to_child') child.payoutMode = 'direct_to_child';
+        if (prev.child.c !== undefined) child.c = prev.child.c;
+        if (prev.child.cp !== undefined) child.cp = prev.child.cp;
+        return { ...prev, child };
+      }
+      const extras = [...(prev.children ?? [])];
+      const target = extras[childIndex - 1];
+      if (!target) return prev;
+      const updated: V2ChildEntry = { ...target };
+      if (mode === 'direct_to_child') {
+        updated.payoutMode = 'direct_to_child';
+      } else {
+        delete updated.payoutMode;
+      }
+      extras[childIndex - 1] = updated;
+      return { ...prev, children: extras };
+    });
+  };
+
+  const handleAddChild = () => {
+    setPayload((prev) => {
+      const id = nextChildId(prev);
+      const entry: V2ChildEntry = {
+        id,
         careShareA: prev.child.careShareA,
+        pctA: prev.parents.a.pct,
+        pctB: prev.parents.b.pct,
       };
-      if (prev.child.ageBracket !== undefined) child.ageBracket = prev.child.ageBracket;
-      if (mode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-      if (prev.child.c !== undefined) child.c = prev.child.c;
-      if (prev.child.cp !== undefined) child.cp = prev.child.cp;
-      return { ...prev, child };
+      return {
+        ...prev,
+        children: [...(prev.children ?? []), entry],
+      };
+    });
+  };
+
+  const handleRemoveChild = (childIndex: number) => {
+    if (childIndex <= 0) return;
+    setPayload((prev) => {
+      const nextExtras = (prev.children ?? []).filter((_, idx) => idx !== childIndex - 1);
+      const next: V2ScenarioPayload = {
+        v: 2,
+        modelId: prev.modelId,
+        year: prev.year,
+        child: { ...prev.child },
+        parents: {
+          a: { ...prev.parents.a },
+          b: { ...prev.parents.b },
+        },
+        ...(prev.spousal?.enabled ? { spousal: { ...prev.spousal } } : {}),
+      };
+      if (nextExtras.length > 0) {
+        next.children = nextExtras;
+      }
+      return next;
     });
   };
 
@@ -282,6 +384,7 @@ export function App() {
         modelId: prev.modelId,
         year: prev.year,
         child: { ...prev.child },
+        ...(prev.children && prev.children.length > 0 ? { children: prev.children } : {}),
         parents: {
           a: { ...prev.parents.a },
           b: { ...prev.parents.b },
@@ -473,9 +576,12 @@ export function App() {
           ui={ui}
           onYearChange={handleYearChange}
           onAgeBracketChange={handleAgeBracketChange}
-          onParentChange={handleParentChange}
+          onParentNetChange={handleParentNetChange}
+          onChildPctChange={handleChildPctChange}
           onCareShareAChange={handleCareShareAChange}
           onPayoutModeChange={handlePayoutModeChange}
+          onAddChild={handleAddChild}
+          onRemoveChild={handleRemoveChild}
           onSpousalChange={handleSpousalChange}
           onCountryPeriodsChange={handleCountryPeriodsChange}
           onLocalRegionChange={setLocalRegion}

@@ -568,6 +568,52 @@ textarea:focus-visible,
   gap: 6px;
 }
 
+.child-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.child-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.child-tab-pill.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.child-tab-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.child-tab-remove {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 2px 8px 2px 0;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.child-tab-remove:hover {
+  opacity: 1;
+}
+
 .direct-child-diagram {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

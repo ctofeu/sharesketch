@@ -9,20 +9,32 @@ import {
   type V1ScenarioPayload,
 } from './types';
 import { validateV1ScenarioPayload, type ValidationIssue } from './validation';
-import type {
-  ChildPayoutMode,
-  ParentPartyId,
-  SpousalSupportInput,
-  SpousalSupportMode,
-  V2ScenarioPayload,
+import {
+  MAX_CHILDREN,
+  type ChildPayoutMode,
+  type ParentPartyId,
+  type SpousalSupportInput,
+  type SpousalSupportMode,
+  type V2ChildEntry,
+  type V2ScenarioPayload,
 } from './v2Types';
 
 export type V2ValidationResult =
   | { ok: true; payload: V2ScenarioPayload; migratedFromV1?: boolean }
   | { ok: false; issues: ValidationIssue[] };
 
-const ROOT_ALLOWED_KEYS = new Set(['v', 'modelId', 'year', 'child', 'parents', 'spousal']);
+const ROOT_ALLOWED_KEYS = new Set(['v', 'modelId', 'year', 'child', 'children', 'parents', 'spousal']);
 const CHILD_ALLOWED_KEYS = new Set(['id', 'ageBracket', 'careShareA', 'payoutMode', 'c', 'cp']);
+const EXTRA_CHILD_ALLOWED_KEYS = new Set([
+  'id',
+  'ageBracket',
+  'careShareA',
+  'payoutMode',
+  'pctA',
+  'pctB',
+  'c',
+  'cp',
+]);
 const PARENTS_ALLOWED_KEYS = new Set(['a', 'b']);
 const PARENT_ALLOWED_KEYS = new Set(['netAnnual', 'pct']);
 const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'manualAnnual', 'manualPayer', 'diffPct']);
@@ -68,9 +80,26 @@ function normalizeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
 }
 
+function canonicalizeExtraChild(entry: V2ChildEntry): V2ChildEntry {
+  const out: V2ChildEntry = {
+    id: entry.id,
+    careShareA: normalizeZero(entry.careShareA),
+  };
+  if (entry.ageBracket !== undefined) out.ageBracket = entry.ageBracket;
+  if (entry.payoutMode === 'direct_to_child') out.payoutMode = 'direct_to_child';
+  if (entry.pctA !== undefined) out.pctA = normalizeZero(entry.pctA);
+  if (entry.pctB !== undefined) out.pctB = normalizeZero(entry.pctB);
+  if (entry.c !== undefined) out.c = entry.c;
+  if (entry.cp !== undefined && entry.cp.length > 0) {
+    out.cp = entry.cp.map((p) => [...p] as CountryPeriod);
+  }
+  return out;
+}
+
 /**
  * Produces a compact, canonical V2 payload:
- * - Omits `child.payoutMode` when undefined or `'between_parents'`.
+ * - Omits `child.payoutMode` (and extra child `payoutMode`) when undefined or `'between_parents'`.
+ * - Omits `children` when empty.
  * - Omits `spousal` completely when disabled.
  * - Drops irrelevant spousal fields for the active mode.
  */
@@ -79,15 +108,9 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
     id: payload.child.id,
     careShareA: normalizeZero(payload.child.careShareA),
   };
-  if (payload.child.ageBracket !== undefined) {
-    child.ageBracket = payload.child.ageBracket;
-  }
-  if (payload.child.payoutMode === 'direct_to_child') {
-    child.payoutMode = 'direct_to_child';
-  }
-  if (payload.child.c !== undefined) {
-    child.c = payload.child.c;
-  }
+  if (payload.child.ageBracket !== undefined) child.ageBracket = payload.child.ageBracket;
+  if (payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
+  if (payload.child.c !== undefined) child.c = payload.child.c;
   if (payload.child.cp !== undefined && payload.child.cp.length > 0) {
     child.cp = payload.child.cp.map((entry) => [...entry] as CountryPeriod);
   }
@@ -108,6 +131,10 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
       },
     },
   };
+
+  if (payload.children && payload.children.length > 0) {
+    out.children = payload.children.map(canonicalizeExtraChild);
+  }
 
   if (payload.spousal?.enabled) {
     if (payload.spousal.mode === 'manual') {
@@ -289,6 +316,132 @@ function validateCountryPeriods(
   return out;
 }
 
+function validateChildEntry(
+  input: unknown,
+  path: string,
+  allowedKeys: ReadonlySet<string>,
+  allowPctOverrides: boolean,
+  issues: ValidationIssue[],
+): V2ChildEntry | undefined {
+  if (!isPlainObject(input)) {
+    issues.push({ path, code: 'invalid_type', message: `${path} must be an object.` });
+    return undefined;
+  }
+
+  checkAllowedKeys(input, allowedKeys, path, issues);
+
+  const id = input.id;
+  const idOk = typeof id === 'string' && CHILD_ID_RE.test(id);
+  if (!idOk) {
+    issues.push({
+      path: `${path}.id`,
+      code: 'invalid_id',
+      message: `${path}.id must be a pseudonymized identifier (1-32 chars, a-z, A-Z, 0-9, _, -).`,
+    });
+  }
+
+  let ageBracket: AgeBracket | undefined;
+  if (input.ageBracket !== undefined) {
+    if (
+      typeof input.ageBracket === 'string' &&
+      (AGE_BRACKETS as readonly string[]).includes(input.ageBracket)
+    ) {
+      ageBracket = input.ageBracket as AgeBracket;
+    } else {
+      issues.push({
+        path: `${path}.ageBracket`,
+        code: 'invalid_age_bracket',
+        message: `${path}.ageBracket must be one of ${AGE_BRACKETS.join(', ')}.`,
+      });
+    }
+  }
+
+  let payoutMode: ChildPayoutMode | undefined;
+  if (input.payoutMode !== undefined) {
+    if (
+      typeof input.payoutMode === 'string' &&
+      PAYOUT_MODES.has(input.payoutMode as ChildPayoutMode)
+    ) {
+      payoutMode = input.payoutMode as ChildPayoutMode;
+    } else {
+      issues.push({
+        path: `${path}.payoutMode`,
+        code: 'invalid_payout_mode',
+        message: `${path}.payoutMode must be "between_parents" or "direct_to_child".`,
+      });
+    }
+  }
+
+  const careShareA = input.careShareA;
+  const careOk = isFiniteNumber(careShareA) && careShareA >= 0 && careShareA <= 1;
+  if (!careOk) {
+    issues.push({
+      path: `${path}.careShareA`,
+      code: 'invalid_number',
+      message: `${path}.careShareA must be a finite number between 0 and 1.`,
+    });
+  }
+
+  let pctA: number | undefined;
+  let pctB: number | undefined;
+  if (allowPctOverrides) {
+    if (input.pctA !== undefined) {
+      if (isFiniteNumber(input.pctA) && input.pctA >= 0 && input.pctA <= 100) {
+        pctA = normalizeZero(input.pctA);
+      } else {
+        issues.push({
+          path: `${path}.pctA`,
+          code: 'invalid_number',
+          message: `${path}.pctA must be a finite number between 0 and 100.`,
+        });
+      }
+    }
+    if (input.pctB !== undefined) {
+      if (isFiniteNumber(input.pctB) && input.pctB >= 0 && input.pctB <= 100) {
+        pctB = normalizeZero(input.pctB);
+      } else {
+        issues.push({
+          path: `${path}.pctB`,
+          code: 'invalid_number',
+          message: `${path}.pctB must be a finite number between 0 and 100.`,
+        });
+      }
+    }
+  }
+
+  let c: IsoCountry | undefined;
+  if (input.c !== undefined) {
+    if (isValidIsoCountry(input.c)) {
+      c = input.c;
+    } else {
+      issues.push({
+        path: `${path}.c`,
+        code: 'invalid_country',
+        message: `${path}.c must be an uppercase ISO-3166-1 alpha-2 code.`,
+      });
+    }
+  }
+
+  let cp: CountryPeriod[] | undefined;
+  if (input.cp !== undefined) {
+    cp = validateCountryPeriods(input.cp, `${path}.cp`, issues);
+  }
+
+  if (!idOk || !careOk) return undefined;
+
+  const validated: V2ChildEntry = {
+    id: id as string,
+    careShareA: normalizeZero(careShareA as number),
+  };
+  if (ageBracket !== undefined) validated.ageBracket = ageBracket;
+  if (payoutMode !== undefined) validated.payoutMode = payoutMode;
+  if (pctA !== undefined) validated.pctA = pctA;
+  if (pctB !== undefined) validated.pctB = pctB;
+  if (c !== undefined) validated.c = c;
+  if (cp !== undefined && cp.length > 0) validated.cp = cp;
+  return validated;
+}
+
 function validateSpousal(
   input: unknown,
   issues: ValidationIssue[],
@@ -375,7 +528,7 @@ function validateSpousal(
 
 /**
  * Strictly validates an unknown value against the V2ScenarioPayload schema.
- * Rejects `lang`, `region`, unknown/PII keys, invalid bounds, and malformed spousal settings.
+ * Rejects `lang`, `region`, unknown/PII keys, duplicate child IDs, invalid bounds, and bad spousal settings.
  */
 export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
   const issues: ValidationIssue[] = [];
@@ -419,91 +572,50 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
     });
   }
 
-  let validatedChild: V2ScenarioPayload['child'] | undefined;
-  if (!isPlainObject(input.child)) {
-    issues.push({ path: 'child', code: 'invalid_type', message: 'child must be an object.' });
-  } else {
-    checkAllowedKeys(input.child, CHILD_ALLOWED_KEYS, 'child', issues);
+  const validatedChild = validateChildEntry(
+    input.child,
+    'child',
+    CHILD_ALLOWED_KEYS,
+    false,
+    issues,
+  );
 
-    const id = input.child.id;
-    const idOk = typeof id === 'string' && CHILD_ID_RE.test(id);
-    if (!idOk) {
+  const seenIds = new Set<string>();
+  if (validatedChild) seenIds.add(validatedChild.id);
+
+  let validatedExtras: V2ChildEntry[] | undefined;
+  if (input.children !== undefined) {
+    if (!Array.isArray(input.children)) {
+      issues.push({ path: 'children', code: 'invalid_type', message: 'children must be an array.' });
+    } else if (input.children.length > MAX_CHILDREN - 1) {
       issues.push({
-        path: 'child.id',
-        code: 'invalid_id',
-        message: 'child.id must be a pseudonymized identifier (1-32 chars, a-z, A-Z, 0-9, _, -).',
+        path: 'children',
+        code: 'too_many_children',
+        message: `Total children must not exceed ${MAX_CHILDREN}.`,
       });
-    }
-
-    let ageBracket: AgeBracket | undefined;
-    if (input.child.ageBracket !== undefined) {
-      if (
-        typeof input.child.ageBracket === 'string' &&
-        (AGE_BRACKETS as readonly string[]).includes(input.child.ageBracket)
-      ) {
-        ageBracket = input.child.ageBracket as AgeBracket;
-      } else {
-        issues.push({
-          path: 'child.ageBracket',
-          code: 'invalid_age_bracket',
-          message: `child.ageBracket must be one of ${AGE_BRACKETS.join(', ')}.`,
-        });
+    } else {
+      validatedExtras = [];
+      for (let i = 0; i < input.children.length; i++) {
+        const entry = validateChildEntry(
+          input.children[i],
+          `children[${i}]`,
+          EXTRA_CHILD_ALLOWED_KEYS,
+          true,
+          issues,
+        );
+        if (entry) {
+          if (seenIds.has(entry.id)) {
+            issues.push({
+              path: `children[${i}].id`,
+              code: 'duplicate_child_id',
+              message: `Duplicate child id "${entry.id}".`,
+            });
+          } else {
+            seenIds.add(entry.id);
+            validatedExtras.push(entry);
+          }
+        }
       }
-    }
-
-    let payoutMode: ChildPayoutMode | undefined;
-    if (input.child.payoutMode !== undefined) {
-      if (
-        typeof input.child.payoutMode === 'string' &&
-        PAYOUT_MODES.has(input.child.payoutMode as ChildPayoutMode)
-      ) {
-        payoutMode = input.child.payoutMode as ChildPayoutMode;
-      } else {
-        issues.push({
-          path: 'child.payoutMode',
-          code: 'invalid_payout_mode',
-          message: 'child.payoutMode must be "between_parents" or "direct_to_child".',
-        });
-      }
-    }
-
-    const careShareA = input.child.careShareA;
-    const careOk = isFiniteNumber(careShareA) && careShareA >= 0 && careShareA <= 1;
-    if (!careOk) {
-      issues.push({
-        path: 'child.careShareA',
-        code: 'invalid_number',
-        message: 'child.careShareA must be a finite number between 0 and 1.',
-      });
-    }
-
-    let c: IsoCountry | undefined;
-    if (input.child.c !== undefined) {
-      if (isValidIsoCountry(input.child.c)) {
-        c = input.child.c;
-      } else {
-        issues.push({
-          path: 'child.c',
-          code: 'invalid_country',
-          message: 'child.c must be an uppercase ISO-3166-1 alpha-2 code.',
-        });
-      }
-    }
-
-    let cp: CountryPeriod[] | undefined;
-    if (input.child.cp !== undefined) {
-      cp = validateCountryPeriods(input.child.cp, 'child.cp', issues);
-    }
-
-    if (idOk && careOk) {
-      validatedChild = {
-        id: id as string,
-        careShareA: normalizeZero(careShareA as number),
-      };
-      if (ageBracket !== undefined) validatedChild.ageBracket = ageBracket;
-      if (payoutMode !== undefined) validatedChild.payoutMode = payoutMode;
-      if (c !== undefined) validatedChild.c = c;
-      if (cp !== undefined && cp.length > 0) validatedChild.cp = cp;
     }
   }
 
@@ -533,6 +645,7 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
       modelId: input.modelId as RulesetModelId,
       year: input.year as number,
       child: validatedChild,
+      ...(validatedExtras && validatedExtras.length > 0 ? { children: validatedExtras } : {}),
       parents: {
         a: validatedA,
         b: validatedB,
@@ -571,7 +684,7 @@ export function validateAndUpgradeScenarioPayload(input: unknown): V2ValidationR
 }
 
 /**
- * Strips `cp` when shrinking a V2 payload to fit URL/QR budgets,
+ * Strips `cp` from `child` (and optional `children`) when shrinking a V2 payload to fit URL/QR budgets,
  * keeping `c` only when the first period's country differs from defaultCountry.
  */
 export function stripV2CountryPeriodsForBudget(
@@ -589,11 +702,28 @@ export function stripV2CountryPeriodsForBudget(
     child.c = firstCountry;
   }
 
+  const children = payload.children?.map((entry) => {
+    const entryFirst = entry.cp?.[0]?.[0] ?? entry.c;
+    const stripped: V2ChildEntry = {
+      id: entry.id,
+      careShareA: entry.careShareA,
+    };
+    if (entry.ageBracket !== undefined) stripped.ageBracket = entry.ageBracket;
+    if (entry.payoutMode === 'direct_to_child') stripped.payoutMode = 'direct_to_child';
+    if (entry.pctA !== undefined) stripped.pctA = entry.pctA;
+    if (entry.pctB !== undefined) stripped.pctB = entry.pctB;
+    if (entryFirst && isValidIsoCountry(entryFirst) && entryFirst !== defaultCountry.toUpperCase()) {
+      stripped.c = entryFirst;
+    }
+    return stripped;
+  });
+
   return canonicalizeV2Payload({
     v: 2,
     modelId: payload.modelId,
     year: payload.year,
     child,
+    ...(children && children.length > 0 ? { children } : {}),
     parents: {
       a: { ...payload.parents.a },
       b: { ...payload.parents.b },

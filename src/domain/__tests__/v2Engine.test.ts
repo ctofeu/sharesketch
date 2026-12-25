@@ -59,6 +59,7 @@ describe('calculateScenarioV2', () => {
         from: 'parent_a',
         to: 'child_1',
         category: 'child',
+        childId: 'child_1',
         annualAmount: 10000,
         monthlyAmount: 10000 / 12,
       },
@@ -66,6 +67,7 @@ describe('calculateScenarioV2', () => {
         from: 'parent_b',
         to: 'child_1',
         category: 'child',
+        childId: 'child_1',
         annualAmount: 4500,
         monthlyAmount: 4500 / 12,
       },
@@ -163,5 +165,69 @@ describe('calculateScenarioV2', () => {
       monthlyNet: 0,
       informativeOnly: true,
     });
+  });
+
+  it('aggregates multiple children cleanly and never nets direct_to_child children into parentNetSummary', () => {
+    const mixed: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: {
+        id: 'child_1',
+        ageBracket: '3-9',
+        careShareA: 0.5, // A: 50000*20%=10000, B: 30000*20%=6000 -> total 16000, expA=8000, deltaA=+2000 (a->b)
+      },
+      children: [
+        {
+          id: 'child_2',
+          ageBracket: '19+',
+          careShareA: 0.9, // ignored (direct_to_child)
+          payoutMode: 'direct_to_child',
+          pctA: 15, // 7500 -> child_2
+          pctB: 10, // 3000 -> child_2
+        },
+      ],
+      parents: {
+        a: { netAnnual: 50000, pct: 20 },
+        b: { netAnnual: 30000, pct: 20 },
+      },
+      spousal: {
+        enabled: true,
+        mode: 'manual',
+        manualAnnual: 1000,
+        manualPayer: 'parent_b', // b->a
+      },
+    };
+
+    const res = calculateScenarioV2(mixed);
+    expect(res.childSupport.direction).toBe('mixed');
+    expect(res.childSupport.perChild).toHaveLength(2);
+    expect(res.childSupport.contributionA).toBe(17500);
+    expect(res.childSupport.contributionB).toBe(9000);
+    expect(res.childSupport.totalDemand).toBe(26500);
+    expect(res.childSupport.betweenParentsTransfer).toMatchObject({
+      from: 'parent_a',
+      to: 'parent_b',
+      annualAmount: 2000,
+    });
+    expect(res.childSupport.directChildTransfers).toEqual([
+      { from: 'parent_a', to: 'child_2', category: 'child', childId: 'child_2', annualAmount: 7500, monthlyAmount: 625 },
+      { from: 'parent_b', to: 'child_2', category: 'child', childId: 'child_2', annualAmount: 3000, monthlyAmount: 250 },
+    ]);
+    // Post-child bases deduct ALL children (both child_1 and child_2)
+    expect(res.spousalSupport.postChildBaseA).toBe(32500);
+    expect(res.spousalSupport.postChildBaseB).toBe(21000);
+    // Informative summary nets ONLY child_1 (between_parents: +2000) + spousal (-1000) = +1000 (a->b)
+    expect(res.parentNetSummary).toEqual({
+      direction: 'a_to_b',
+      annualNet: 1000,
+      monthlyNet: 1000 / 12,
+      informativeOnly: true,
+    });
+
+    // When ALL children are direct_to_child, parentNetSummary MUST be null even with spousal enabled
+    const allDirect: V2ScenarioPayload = {
+      ...mixed,
+      child: { ...mixed.child, payoutMode: 'direct_to_child' },
+    };
+    expect(calculateScenarioV2(allDirect).parentNetSummary).toBeNull();
   });
 });

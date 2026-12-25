@@ -28,16 +28,23 @@ export function ResultPanel({
   const jurisdictionKey = resolveJurisdictionKey(primaryCountry);
   const jurisdiction = legal.jurisdictions[jurisdictionKey];
 
-  const { childSupport, spousalSupport, parentNetSummary, payoutMode } = result;
+  const { childSupport, spousalSupport, parentNetSummary } = result;
+  const hasMultipleChildren = childSupport.perChild.length > 1;
+  const betweenChildren = childSupport.perChild.filter((c) => c.payoutMode === 'between_parents');
+  const directChildren = childSupport.perChild.filter((c) => c.payoutMode === 'direct_to_child');
 
-  const childTransfer = childSupport.transfers[0];
-  const arrowSymbol =
-    childSupport.direction === 'a_to_b' ? '→' : childSupport.direction === 'b_to_a' ? '←' : '⇌';
+  const bpDirection =
+    childSupport.betweenParentsTransfer === null
+      ? 'balanced'
+      : childSupport.betweenParentsTransfer.from === 'parent_a'
+        ? 'a_to_b'
+        : 'b_to_a';
 
-  const summaryText =
-    childSupport.direction === 'a_to_b'
+  const bpArrow = bpDirection === 'a_to_b' ? '→' : bpDirection === 'b_to_a' ? '←' : '⇌';
+  const bpSummaryText =
+    bpDirection === 'a_to_b'
       ? ui.flowAToB
-      : childSupport.direction === 'b_to_a'
+      : bpDirection === 'b_to_a'
         ? ui.flowBToA
         : ui.flowBalanced;
 
@@ -69,62 +76,22 @@ export function ResultPanel({
         {ui.sectionResult}
       </h2>
 
-      {payoutMode === 'direct_to_child' ? (
-        <div className="flow-card direct_to_child" role="status" aria-live="polite">
+      {betweenChildren.length > 0 && (
+        <div className={`flow-card ${bpDirection}`} role="status" aria-live="polite">
           <span className="flow-label">
-            {ui.childFlowBadge} · {ui.directToChildSummary}
-          </span>
-
-          <div className="direct-child-diagram">
-            <div className="direct-child-leg">
-              <div className="flow-node active-payer">parent_a</div>
-              <div className="direct-leg-amount">
-                <strong>{formatCurrency(childSupport.contributionA, locale)}</strong>
-                {showMonthly && (
-                  <span>{formatCurrency(childSupport.contributionA / 12, locale)} / mo</span>
-                )}
-              </div>
-              <div className="flow-arrow" aria-hidden="true">→</div>
-            </div>
-
-            <div className="flow-node child-node">child_1</div>
-
-            <div className="direct-child-leg">
-              <div className="flow-arrow" aria-hidden="true">←</div>
-              <div className="direct-leg-amount">
-                <strong>{formatCurrency(childSupport.contributionB, locale)}</strong>
-                {showMonthly && (
-                  <span>{formatCurrency(childSupport.contributionB / 12, locale)} / mo</span>
-                )}
-              </div>
-              <div className="flow-node active-payer">parent_b</div>
-            </div>
-          </div>
-
-          <div className="amount-block">
-            <div className="amount-caption">{ui.directToChildTotalLabel}</div>
-            <div className="amount-primary">{formatCurrency(childSupport.totalDemand, locale)}</div>
-
-            {showMonthly && (
-              <div className="amount-secondary">
-                {ui.monthlySecondaryLabel}:{' '}
-                <strong>{formatCurrency(childSupport.totalDemand / 12, locale)}</strong>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className={`flow-card ${childSupport.direction}`} role="status" aria-live="polite">
-          <span className="flow-label">
-            {spousalSupport.enabled ? `${ui.childFlowBadge} · ${ui.flowTitle}` : ui.flowTitle}
+            {hasMultipleChildren
+              ? `${ui.betweenParentsSummaryTitle} (${betweenChildren.map((c) => c.childId).join(', ')})`
+              : spousalSupport.enabled
+                ? `${ui.childFlowBadge} · ${ui.flowTitle}`
+                : ui.flowTitle}
           </span>
 
           <div className="flow-diagram">
             <div
               className={`flow-node ${
-                childSupport.direction === 'a_to_b'
+                bpDirection === 'a_to_b'
                   ? 'active-payer'
-                  : childSupport.direction === 'b_to_a'
+                  : bpDirection === 'b_to_a'
                     ? 'active-receiver'
                     : ''
               }`}
@@ -132,13 +99,13 @@ export function ResultPanel({
               parent_a
             </div>
             <div className="flow-arrow" aria-hidden="true">
-              {arrowSymbol}
+              {bpArrow}
             </div>
             <div
               className={`flow-node ${
-                childSupport.direction === 'b_to_a'
+                bpDirection === 'b_to_a'
                   ? 'active-payer'
-                  : childSupport.direction === 'a_to_b'
+                  : bpDirection === 'a_to_b'
                     ? 'active-receiver'
                     : ''
               }`}
@@ -147,23 +114,75 @@ export function ResultPanel({
             </div>
           </div>
 
-          <div className="flow-summary-text">{summaryText}</div>
+          <div className="flow-summary-text">{bpSummaryText}</div>
 
           <div className="amount-block">
             <div className="amount-caption">{ui.annualAmountLabel}</div>
             <div className="amount-primary">
-              {formatCurrency(childTransfer?.annualAmount ?? 0, locale)}
+              {formatCurrency(childSupport.betweenParentsTransfer?.annualAmount ?? 0, locale)}
             </div>
 
             {showMonthly && (
               <div className="amount-secondary">
                 {ui.monthlySecondaryLabel}:{' '}
-                <strong>{formatCurrency(childTransfer?.monthlyAmount ?? 0, locale)}</strong>
+                <strong>
+                  {formatCurrency(childSupport.betweenParentsTransfer?.monthlyAmount ?? 0, locale)}
+                </strong>
               </div>
             )}
           </div>
         </div>
       )}
+
+      {directChildren.map((child) => (
+        <div key={child.childId} className="flow-card direct_to_child" role="status" aria-live="polite">
+          <span className="flow-label">
+            {ui.childFlowBadge} · {ui.directToChildSummary.replace('child_1', child.childId)}
+          </span>
+
+          <div className="direct-child-diagram">
+            <div className="direct-child-leg">
+              <div className="flow-node active-payer">parent_a</div>
+              <div className="direct-leg-amount">
+                <strong>{formatCurrency(child.contributionA, locale)}</strong>
+                {showMonthly && (
+                  <span>{formatCurrency(child.contributionA / 12, locale)} / mo</span>
+                )}
+              </div>
+              <div className="flow-arrow" aria-hidden="true">→</div>
+            </div>
+
+            <div className="flow-node child-node">{child.childId}</div>
+
+            <div className="direct-child-leg">
+              <div className="flow-arrow" aria-hidden="true">←</div>
+              <div className="direct-leg-amount">
+                <strong>{formatCurrency(child.contributionB, locale)}</strong>
+                {showMonthly && (
+                  <span>{formatCurrency(child.contributionB / 12, locale)} / mo</span>
+                )}
+              </div>
+              <div className="flow-node active-payer">parent_b</div>
+            </div>
+          </div>
+
+          <div className="amount-block">
+            <div className="amount-caption">
+              {ui.directToChildTotalLabel.replace('child_1', child.childId)}
+            </div>
+            <div className="amount-primary" style={hasMultipleChildren ? { fontSize: '1.65rem' } : undefined}>
+              {formatCurrency(child.totalDemand, locale)}
+            </div>
+
+            {showMonthly && (
+              <div className="amount-secondary">
+                {ui.monthlySecondaryLabel}:{' '}
+                <strong>{formatCurrency(child.totalDemand / 12, locale)}</strong>
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
 
       {spousalSupport.enabled && (
         <div className="flow-card spousal-card" role="status" aria-live="polite">
@@ -235,6 +254,34 @@ export function ResultPanel({
         {ui.monthlyToggleLabel}
       </label>
 
+      {hasMultipleChildren && (
+        <div>
+          <h3 className="panel-heading" style={{ fontSize: '0.88rem', marginBottom: 6 }}>
+            {ui.perChildBreakdownTitle}
+          </h3>
+          <table className="breakdown-table">
+            <tbody>
+              {childSupport.perChild.map((c) => (
+                <tr key={c.childId}>
+                  <td>
+                    <strong>{c.childId}</strong>
+                    {c.ageBracket ? ` (${c.ageBracket})` : ''} ·{' '}
+                    {c.payoutMode === 'direct_to_child'
+                      ? `→ ${c.childId}`
+                      : `${formatPercent(c.careShareA * 100, locale)}/${formatPercent(c.careShareB * 100, locale)} %`}
+                  </td>
+                  <td>
+                    {c.payoutMode === 'direct_to_child'
+                      ? formatCurrency(c.totalDemand, locale)
+                      : `${c.deltaA >= 0 ? 'A→B ' : 'B→A '}${formatCurrency(Math.abs(c.deltaA), locale)}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div>
         <h3 className="panel-heading" style={{ fontSize: '0.88rem', marginBottom: 6 }}>
           {ui.breakdownTitle}
@@ -253,7 +300,7 @@ export function ResultPanel({
               <td>{ui.breakdownTotalDemand}</td>
               <td>{formatCurrency(childSupport.totalDemand, locale)}</td>
             </tr>
-            {payoutMode === 'between_parents' && (
+            {betweenChildren.length > 0 && !hasMultipleChildren && (
               <>
                 <tr>
                   <td>
@@ -267,15 +314,17 @@ export function ResultPanel({
                   </td>
                   <td>{formatCurrency(childSupport.expectedByCareB, locale)}</td>
                 </tr>
-                <tr className="total-row">
-                  <td>{ui.breakdownDeltaA}</td>
-                  <td>{formatCurrency(childSupport.deltaA, locale)}</td>
-                </tr>
               </>
+            )}
+            {betweenChildren.length > 0 && (
+              <tr className="total-row">
+                <td>{ui.breakdownDeltaA}</td>
+                <td>{formatCurrency(childSupport.deltaA, locale)}</td>
+              </tr>
             )}
           </tbody>
         </table>
-        {payoutMode === 'between_parents' && (
+        {betweenChildren.length > 0 && (
           <p className="hint-text" style={{ marginTop: 6 }}>
             {ui.deltaFormulaNote}
           </p>

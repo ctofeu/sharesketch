@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AGE_BRACKETS, type AgeBracket, type CountryPeriod } from '../domain/types';
-import type {
-  ChildPayoutMode,
-  ParentPartyId,
-  SpousalSupportInput,
-  V2CalculationResult,
-  V2ScenarioPayload,
+import {
+  getAllV2Children,
+  MAX_CHILDREN,
+  type ChildPayoutMode,
+  type ParentPartyId,
+  type SpousalSupportInput,
+  type V2CalculationResult,
+  type V2ScenarioPayload,
 } from '../domain/v2Types';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
 import { formatCurrency, type Locale } from '../i18n/locale';
@@ -20,10 +22,13 @@ interface ScenarioFormProps {
   locale: Locale;
   ui: UiCatalog;
   onYearChange: (year: number) => void;
-  onAgeBracketChange: (ageBracket: AgeBracket | undefined) => void;
-  onParentChange: (parent: 'a' | 'b', field: 'netAnnual' | 'pct', value: number) => void;
-  onCareShareAChange: (careShareA: number) => void;
-  onPayoutModeChange: (mode: ChildPayoutMode) => void;
+  onAgeBracketChange: (childIndex: number, ageBracket: AgeBracket | undefined) => void;
+  onParentNetChange: (parent: 'a' | 'b', value: number) => void;
+  onChildPctChange: (childIndex: number, parent: 'a' | 'b', value: number) => void;
+  onCareShareAChange: (childIndex: number, careShareA: number) => void;
+  onPayoutModeChange: (childIndex: number, mode: ChildPayoutMode) => void;
+  onAddChild: () => void;
+  onRemoveChild: (childIndex: number) => void;
   onSpousalChange: (spousal: SpousalSupportInput | undefined) => void;
   onCountryPeriodsChange: (periods: CountryPeriod[]) => void;
   onLocalRegionChange: (region: string) => void;
@@ -43,18 +48,34 @@ export function ScenarioForm({
   ui,
   onYearChange,
   onAgeBracketChange,
-  onParentChange,
+  onParentNetChange,
+  onChildPctChange,
   onCareShareAChange,
   onPayoutModeChange,
+  onAddChild,
+  onRemoveChild,
   onSpousalChange,
   onCountryPeriodsChange,
   onLocalRegionChange,
 }: ScenarioFormProps) {
   const [yearDraft, setYearDraft] = useState<string>(() => String(payload.year));
+  const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
+
+  const allChildren = getAllV2Children(payload);
+  const safeChildIndex = Math.min(activeChildIndex, allChildren.length - 1);
+  const activeChild = allChildren[safeChildIndex];
+  const activeChildResult = result.childSupport.perChild[safeChildIndex];
+  const hasMultipleChildren = allChildren.length > 1;
 
   useEffect(() => {
     setYearDraft(String(payload.year));
   }, [payload.year]);
+
+  useEffect(() => {
+    if (activeChildIndex > allChildren.length - 1) {
+      setActiveChildIndex(Math.max(0, allChildren.length - 1));
+    }
+  }, [activeChildIndex, allChildren.length]);
 
   const ageOptions: readonly (AgeBracket | undefined)[] = [undefined, ...AGE_BRACKETS];
 
@@ -70,7 +91,7 @@ export function ScenarioForm({
   });
 
   const ageWheelRef = useWheelStep<HTMLSelectElement>((deltaSteps) => {
-    const currentIndex = ageOptions.indexOf(payload.child.ageBracket);
+    const currentIndex = ageOptions.indexOf(activeChild.ageBracket);
     const safeIndex = currentIndex >= 0 ? currentIndex : 0;
     const nextIndex = applyWheelStep(safeIndex, deltaSteps, {
       step: 1,
@@ -78,7 +99,7 @@ export function ScenarioForm({
       max: ageOptions.length - 1,
       decimals: 0,
     });
-    onAgeBracketChange(ageOptions[nextIndex]);
+    onAgeBracketChange(safeChildIndex, ageOptions[nextIndex]);
   });
 
   const parentANetWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
@@ -87,17 +108,17 @@ export function ScenarioForm({
       min: 0,
       decimals: 0,
     });
-    onParentChange('a', 'netAnnual', next);
+    onParentNetChange('a', next);
   });
 
   const parentAPctWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
-    const next = applyWheelStep(payload.parents.a.pct, deltaSteps, {
+    const next = applyWheelStep(activeChild.pctA, deltaSteps, {
       step: 0.5,
       min: 0,
       max: 100,
       decimals: 1,
     });
-    onParentChange('a', 'pct', next);
+    onChildPctChange(safeChildIndex, 'a', next);
   });
 
   const parentBNetWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
@@ -106,17 +127,17 @@ export function ScenarioForm({
       min: 0,
       decimals: 0,
     });
-    onParentChange('b', 'netAnnual', next);
+    onParentNetChange('b', next);
   });
 
   const parentBPctWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
-    const next = applyWheelStep(payload.parents.b.pct, deltaSteps, {
+    const next = applyWheelStep(activeChild.pctB, deltaSteps, {
       step: 0.5,
       min: 0,
       max: 100,
       decimals: 1,
     });
-    onParentChange('b', 'pct', next);
+    onChildPctChange(safeChildIndex, 'b', next);
   });
 
   const spousalEnabled = Boolean(payload.spousal?.enabled);
@@ -153,7 +174,7 @@ export function ScenarioForm({
     });
   }, spousalEnabled && spousalMode === 'income_diff_pct');
 
-  const isDirectToChild = payload.child.payoutMode === 'direct_to_child';
+  const isDirectToChild = activeChild.payoutMode === 'direct_to_child';
   const hasMidYearSwitch = countryPeriods.length >= 2;
   const period1: CountryPeriod = countryPeriods[0] ?? ['AT'];
   const period2: CountryPeriod = countryPeriods[1] ?? ['DE', `${payload.year}-07`, `${payload.year}-12`];
@@ -190,11 +211,64 @@ export function ScenarioForm({
     onCountryPeriodsChange(next);
   };
 
+  const handleAddClick = () => {
+    onAddChild();
+    setActiveChildIndex(allChildren.length);
+  };
+
+  const handleRemoveClick = (index: number) => {
+    onRemoveChild(index);
+    if (safeChildIndex >= index && safeChildIndex > 0) {
+      setActiveChildIndex(safeChildIndex - 1);
+    }
+  };
+
   return (
     <section className="panel" aria-labelledby="inputs-heading">
-      <h2 id="inputs-heading" className="panel-heading">
-        {ui.sectionInputs}
-      </h2>
+      <div className="panel-heading">
+        <h2 id="inputs-heading" style={{ margin: 0, fontSize: '1rem' }}>
+          {ui.sectionInputs}
+        </h2>
+        {allChildren.length < MAX_CHILDREN && (
+          <button type="button" className="btn btn-sm" onClick={handleAddClick}>
+            {ui.btnAddChild}
+          </button>
+        )}
+      </div>
+
+      {hasMultipleChildren && (
+        <div className="child-tabs" role="tablist" aria-label={ui.childCountBadge}>
+          {allChildren.map((child, idx) => (
+            <div
+              key={child.id}
+              className={`child-tab-pill ${idx === safeChildIndex ? 'active' : ''}`}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={idx === safeChildIndex}
+                className="child-tab-btn"
+                onClick={() => setActiveChildIndex(idx)}
+              >
+                {child.id}
+                {child.ageBracket ? ` (${child.ageBracket})` : ''}
+                {child.payoutMode === 'direct_to_child' ? ' →' : ''}
+              </button>
+              {idx > 0 && (
+                <button
+                  type="button"
+                  className="child-tab-remove"
+                  aria-label={`${ui.btnRemoveChild} ${child.id}`}
+                  title={ui.btnRemoveChild}
+                  onClick={() => handleRemoveClick(idx)}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="field-row-2">
         <div className="field">
@@ -230,14 +304,16 @@ export function ScenarioForm({
         </div>
 
         <div className="field">
-          <label htmlFor="child-age-bracket">{ui.ageBracketLabel}</label>
+          <label htmlFor="child-age-bracket">
+            {hasMultipleChildren ? `${ui.ageBracketLabel} (${activeChild.id})` : ui.ageBracketLabel}
+          </label>
           <select
             ref={ageWheelRef}
             id="child-age-bracket"
-            value={payload.child.ageBracket ?? ''}
+            value={activeChild.ageBracket ?? ''}
             onChange={(e) => {
               const val = e.target.value;
-              onAgeBracketChange(val ? (val as AgeBracket) : undefined);
+              onAgeBracketChange(safeChildIndex, val ? (val as AgeBracket) : undefined);
             }}
           >
             <option value="">{ui.ageBracketNone}</option>
@@ -262,11 +338,13 @@ export function ScenarioForm({
               min={0}
               step={100}
               value={payload.parents.a.netAnnual}
-              onChange={(e) => onParentChange('a', 'netAnnual', Math.max(0, Number(e.target.value) || 0))}
+              onChange={(e) => onParentNetChange('a', Math.max(0, Number(e.target.value) || 0))}
             />
           </div>
           <div className="field">
-            <label htmlFor="parent-a-pct">{ui.pctLabel}</label>
+            <label htmlFor="parent-a-pct">
+              {hasMultipleChildren ? `${ui.pctLabel} (${activeChild.id})` : ui.pctLabel}
+            </label>
             <input
               ref={parentAPctWheelRef}
               id="parent-a-pct"
@@ -274,14 +352,22 @@ export function ScenarioForm({
               min={0}
               max={100}
               step={0.5}
-              value={payload.parents.a.pct}
-              onChange={(e) => onParentChange('a', 'pct', clamp(Number(e.target.value) || 0, 0, 100))}
+              value={activeChild.pctA}
+              onChange={(e) =>
+                onChildPctChange(safeChildIndex, 'a', clamp(Number(e.target.value) || 0, 0, 100))
+              }
             />
           </div>
           <div className="parent-card-preview">
-            <span>{ui.contributionPreview}</span>
-            <strong>{formatCurrency(result.childSupport.contributionA, locale)}</strong>
+            <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChild.id})` : ui.contributionPreview}</span>
+            <strong>{formatCurrency(activeChildResult?.contributionA ?? 0, locale)}</strong>
           </div>
+          {hasMultipleChildren && (
+            <div className="parent-card-preview">
+              <span>{ui.totalContributionPreview}</span>
+              <strong>{formatCurrency(result.childSupport.contributionA, locale)}</strong>
+            </div>
+          )}
         </div>
 
         <div className="parent-card parent-b">
@@ -295,11 +381,13 @@ export function ScenarioForm({
               min={0}
               step={100}
               value={payload.parents.b.netAnnual}
-              onChange={(e) => onParentChange('b', 'netAnnual', Math.max(0, Number(e.target.value) || 0))}
+              onChange={(e) => onParentNetChange('b', Math.max(0, Number(e.target.value) || 0))}
             />
           </div>
           <div className="field">
-            <label htmlFor="parent-b-pct">{ui.pctLabel}</label>
+            <label htmlFor="parent-b-pct">
+              {hasMultipleChildren ? `${ui.pctLabel} (${activeChild.id})` : ui.pctLabel}
+            </label>
             <input
               ref={parentBPctWheelRef}
               id="parent-b-pct"
@@ -307,14 +395,22 @@ export function ScenarioForm({
               min={0}
               max={100}
               step={0.5}
-              value={payload.parents.b.pct}
-              onChange={(e) => onParentChange('b', 'pct', clamp(Number(e.target.value) || 0, 0, 100))}
+              value={activeChild.pctB}
+              onChange={(e) =>
+                onChildPctChange(safeChildIndex, 'b', clamp(Number(e.target.value) || 0, 0, 100))
+              }
             />
           </div>
           <div className="parent-card-preview">
-            <span>{ui.contributionPreview}</span>
-            <strong>{formatCurrency(result.childSupport.contributionB, locale)}</strong>
+            <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChild.id})` : ui.contributionPreview}</span>
+            <strong>{formatCurrency(activeChildResult?.contributionB ?? 0, locale)}</strong>
           </div>
+          {hasMultipleChildren && (
+            <div className="parent-card-preview">
+              <span>{ui.totalContributionPreview}</span>
+              <strong>{formatCurrency(result.childSupport.contributionB, locale)}</strong>
+            </div>
+          )}
         </div>
       </div>
 
@@ -323,20 +419,27 @@ export function ScenarioForm({
           type="checkbox"
           checked={isDirectToChild}
           onChange={(e) =>
-            onPayoutModeChange(e.target.checked ? 'direct_to_child' : 'between_parents')
+            onPayoutModeChange(
+              safeChildIndex,
+              e.target.checked ? 'direct_to_child' : 'between_parents',
+            )
           }
         />
-        {ui.directToChildToggle}
+        {hasMultipleChildren
+          ? ui.directToChildToggle.replace('child_1', activeChild.id)
+          : ui.directToChildToggle}
       </label>
 
       {isDirectToChild ? (
         <div className="direct-child-notice" role="note">
-          {ui.directToChildHint}
+          {hasMultipleChildren
+            ? ui.directToChildHint.replace('child_1', activeChild.id)
+            : ui.directToChildHint}
         </div>
       ) : (
         <CareShareControl
-          careShareA={payload.child.careShareA}
-          onChange={onCareShareAChange}
+          careShareA={activeChild.careShareA}
+          onChange={(nextShare) => onCareShareAChange(safeChildIndex, nextShare)}
           locale={locale}
           ui={ui}
         />

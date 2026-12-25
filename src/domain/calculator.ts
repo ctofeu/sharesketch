@@ -1,5 +1,5 @@
 import type { V1ScenarioPayload } from './types';
-import type { V2ScenarioPayload } from './v2Types';
+import { getAllV2Children, type V2ScenarioPayload } from './v2Types';
 
 export type CalcEvalResult =
   | { ok: true; value: number; formatted: string }
@@ -220,8 +220,30 @@ export function buildScenarioExpression(
   options: { monthly?: boolean } = {},
 ): string {
   const netA = formatCalcNumber(payload.parents.a.netAnnual);
-  const pctA = formatCalcNumber(payload.parents.a.pct);
   const netB = formatCalcNumber(payload.parents.b.netAnnual);
+
+  if (payload.v === 2 && payload.children && payload.children.length > 0) {
+    const all = getAllV2Children(payload);
+    const hasBetween = all.some((c) => c.payoutMode === 'between_parents');
+    const parts = hasBetween
+      ? all
+          .filter((c) => c.payoutMode === 'between_parents')
+          .map((c) => {
+            const pA = formatCalcNumber(c.pctA);
+            const pB = formatCalcNumber(c.pctB);
+            const csA = formatCalcNumber(c.careShareA);
+            return `((${netA} * (${pA} / 100)) - (((${netA} * (${pA} / 100)) + (${netB} * (${pB} / 100))) * ${csA}))`;
+          })
+      : all.map((c) => {
+          const pA = formatCalcNumber(c.pctA);
+          const pB = formatCalcNumber(c.pctB);
+          return `((${netA} * (${pA} / 100)) + (${netB} * (${pB} / 100)))`;
+        });
+    const combined = parts.join(' + ');
+    return options.monthly ? `(${combined}) / 12` : combined;
+  }
+
+  const pctA = formatCalcNumber(payload.parents.a.pct);
   const pctB = formatCalcNumber(payload.parents.b.pct);
 
   const isDirectToChild =

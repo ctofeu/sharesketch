@@ -1,12 +1,13 @@
 import { calculateGenericV1 } from './engine';
 import type { FlowDirection, V1ScenarioPayload } from './types';
-import type {
-  ChildPayoutMode,
-  DirectedTransfer,
-  InformativeParentNetSummary,
-  ParentPartyId,
-  V2CalculationResult,
-  V2ScenarioPayload,
+import {
+  getAllV2Children,
+  type DirectedTransfer,
+  type InformativeParentNetSummary,
+  type ParentPartyId,
+  type V2CalculationResult,
+  type V2ChildCalculation,
+  type V2ScenarioPayload,
 } from './v2Types';
 
 const BALANCED_EPSILON = 1e-9;
@@ -17,76 +18,162 @@ function normalizeZero(value: number): number {
 
 function makeTransfer(
   from: ParentPartyId,
-  to: ParentPartyId | 'child_1',
+  to: string,
   category: 'child' | 'spousal',
   annualAmount: number,
+  childId?: string,
 ): DirectedTransfer {
   const safeAnnual = normalizeZero(annualAmount);
-  return {
+  const transfer: DirectedTransfer = {
     from,
     to,
     category,
     annualAmount: safeAnnual,
     monthlyAmount: safeAnnual === 0 ? 0 : safeAnnual / 12,
   };
+  if (childId !== undefined) {
+    transfer.childId = childId;
+  }
+  return transfer;
 }
 
 /**
- * Pure two-stage V2 calculation engine (per `specs/v2-ruleset-adapter.md` Section 4):
+ * Pure two-stage V2 calculation engine supporting 1..N children (`child_1..N`):
  * - Stage 1 (child support):
- *   - `'between_parents'`: identical to `generic_v1` (`parent_a <-> parent_b`).
- *   - `'direct_to_child'`: emits up to two independent transfers (`parent_a -> child_1`,
- *     `parent_b -> child_1`); care-share split is inactive.
+ *   - Per child, reuses `calculateGenericV1` unchanged.
+ *   - `'between_parents'` children aggregate into a single `parent_a <-> parent_b` transfer.
+ *   - `'direct_to_child'` children emit separate transfers (`parent_a -> child.id`,
+ *     `parent_b -> child.id`) and ignore `careShareA`.
  * - Stage 2 (optional spousal support):
- *   - Runs strictly separately on post-child income bases (`netAnnual - contribution`).
- *   - Never nets transfers addressed to `child_1` against `parent_a <-> parent_b` spousal support.
+ *   - Uses post-child income bases (`netAnnual - sum(all child contributions)`).
+ *   - Strictly separated; NEVER nets transfers addressed to `child_k` against spousal support.
  */
 export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationResult {
-  const payoutMode: ChildPayoutMode = payload.child.payoutMode ?? 'between_parents';
+  const allChildren = getAllV2Children(payload);
+  const perChild: V2ChildCalculation[] = [];
+  const directChildTransfers: DirectedTransfer[] = [];
 
-  // Reuse V1 calculation unchanged for Stage 1 math & bounds validation
-  const v1Input: V1ScenarioPayload = {
-    v: 1,
-    modelId: 'generic_v1',
-    year: payload.year,
-    child: {
-      id: payload.child.id,
-      careShareA: payload.child.careShareA,
-    },
-    parents: {
-      a: { ...payload.parents.a },
-      b: { ...payload.parents.b },
-    },
-  };
-  const v1 = calculateGenericV1(v1Input);
+  let totalContributionA = 0;
+  let totalContributionB = 0;
+  let totalDemand = 0;
+  let betweenParentsDeltaA = 0;
+  let hasBetweenParents = false;
+  let hasDirect = false;
 
-  // Stage 1: Child support
-  const childTransfers: DirectedTransfer[] = [];
-  let childDirection: FlowDirection | 'direct_to_child';
-  let childDeltaA = 0;
+  for (const child of allChildren) {
+    const v1Input: V1ScenarioPayload = {
+      v: 1,
+      modelId: 'generic_v1',
+      year: payload.year,
+      child: {
+        id: child.id,
+        careShareA: child.careShareA,
+      },
+      parents: {
+        a: { netAnnual: payload.parents.a.netAnnual, pct: child.pctA },
+        b: { netAnnual: payload.parents.b.netAnnual, pct: child.pctB },
+      },
+    };
+    const v1 = calculateGenericV1(v1Input);
 
-  if (payoutMode === 'direct_to_child') {
-    childDirection = 'direct_to_child';
-    childDeltaA = 0;
-    if (v1.contributionA >= BALANCED_EPSILON) {
-      childTransfers.push(makeTransfer('parent_a', 'child_1', 'child', v1.contributionA));
+    totalContributionA += v1.contributionA;
+    totalContributionB += v1.contributionB;
+    totalDemand += v1.totalDemand;
+
+    const childTransfers: DirectedTransfer[] = [];
+    let childDirection: FlowDirection | 'direct_to_child';
+    let childDeltaA = 0;
+
+    if (child.payoutMode === 'direct_to_child') {
+      hasDirect = true;
+      childDirection = 'direct_to_child';
+      childDeltaA = 0;
+      if (v1.contributionA >= BALANCED_EPSILON) {
+        const tA = makeTransfer('parent_a', child.id, 'child', v1.contributionA, child.id);
+        childTransfers.push(tA);
+        directChildTransfers.push(tA);
+      }
+      if (v1.contributionB >= BALANCED_EPSILON) {
+        const tB = makeTransfer('parent_b', child.id, 'child', v1.contributionB, child.id);
+        childTransfers.push(tB);
+        directChildTransfers.push(tB);
+      }
+    } else {
+      hasBetweenParents = true;
+      childDirection = v1.direction;
+      childDeltaA = v1.deltaA;
+      betweenParentsDeltaA += v1.deltaA;
+      if (v1.direction === 'a_to_b') {
+        childTransfers.push(makeTransfer('parent_a', 'parent_b', 'child', v1.annualTransfer, child.id));
+      } else if (v1.direction === 'b_to_a') {
+        childTransfers.push(makeTransfer('parent_b', 'parent_a', 'child', v1.annualTransfer, child.id));
+      }
     }
-    if (v1.contributionB >= BALANCED_EPSILON) {
-      childTransfers.push(makeTransfer('parent_b', 'child_1', 'child', v1.contributionB));
-    }
-  } else {
-    childDirection = v1.direction;
-    childDeltaA = v1.deltaA;
-    if (v1.direction === 'a_to_b') {
-      childTransfers.push(makeTransfer('parent_a', 'parent_b', 'child', v1.annualTransfer));
-    } else if (v1.direction === 'b_to_a') {
-      childTransfers.push(makeTransfer('parent_b', 'parent_a', 'child', v1.annualTransfer));
-    }
+
+    perChild.push({
+      childId: child.id,
+      ...(child.ageBracket !== undefined ? { ageBracket: child.ageBracket } : {}),
+      payoutMode: child.payoutMode,
+      pctA: child.pctA,
+      pctB: child.pctB,
+      contributionA: v1.contributionA,
+      contributionB: v1.contributionB,
+      totalDemand: v1.totalDemand,
+      careShareA: v1.careShareA,
+      careShareB: v1.careShareB,
+      expectedByCareA: v1.expectedByCareA,
+      expectedByCareB: v1.expectedByCareB,
+      deltaA: childDeltaA,
+      direction: childDirection,
+      transfers: childTransfers,
+    });
   }
 
-  // Stage 2: Optional spousal support (uses post-child income bases)
-  const postChildBaseA = normalizeZero(Math.max(0, payload.parents.a.netAnnual - v1.contributionA));
-  const postChildBaseB = normalizeZero(Math.max(0, payload.parents.b.netAnnual - v1.contributionB));
+  totalContributionA = normalizeZero(totalContributionA);
+  totalContributionB = normalizeZero(totalContributionB);
+  totalDemand = normalizeZero(totalDemand);
+  betweenParentsDeltaA = normalizeZero(betweenParentsDeltaA);
+
+  let betweenParentsTransfer: DirectedTransfer | null = null;
+  if (hasBetweenParents && Math.abs(betweenParentsDeltaA) >= BALANCED_EPSILON) {
+    betweenParentsTransfer = makeTransfer(
+      betweenParentsDeltaA > 0 ? 'parent_a' : 'parent_b',
+      betweenParentsDeltaA > 0 ? 'parent_b' : 'parent_a',
+      'child',
+      Math.abs(betweenParentsDeltaA),
+    );
+  }
+
+  let aggregateDirection: FlowDirection | 'direct_to_child' | 'mixed';
+  if (hasBetweenParents && hasDirect) {
+    aggregateDirection = 'mixed';
+  } else if (hasDirect) {
+    aggregateDirection = 'direct_to_child';
+  } else if (Math.abs(betweenParentsDeltaA) < BALANCED_EPSILON) {
+    aggregateDirection = 'balanced';
+  } else {
+    aggregateDirection = betweenParentsDeltaA > 0 ? 'a_to_b' : 'b_to_a';
+  }
+
+  const childTransfersAll: DirectedTransfer[] = [
+    ...(betweenParentsTransfer ? [betweenParentsTransfer] : []),
+    ...directChildTransfers,
+  ];
+
+  // For single-child compatibility, expose child_1 expectedByCare values
+  const primary = perChild[0];
+  const expectedByCareA =
+    perChild.length === 1
+      ? primary.expectedByCareA
+      : normalizeZero(perChild.reduce((sum, c) => sum + (c.payoutMode === 'between_parents' ? c.expectedByCareA : 0), 0));
+  const expectedByCareB =
+    perChild.length === 1
+      ? primary.expectedByCareB
+      : normalizeZero(perChild.reduce((sum, c) => sum + (c.payoutMode === 'between_parents' ? c.expectedByCareB : 0), 0));
+
+  // Stage 2: Optional spousal support (uses post-child income bases across ALL children)
+  const postChildBaseA = normalizeZero(Math.max(0, payload.parents.a.netAnnual - totalContributionA));
+  const postChildBaseB = normalizeZero(Math.max(0, payload.parents.b.netAnnual - totalContributionB));
 
   let spousalTransfer: DirectedTransfer | null = null;
   let spousalDirection: FlowDirection = 'balanced';
@@ -122,14 +209,14 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
   }
 
   const allTransfers: DirectedTransfer[] = [
-    ...childTransfers,
+    ...childTransfersAll,
     ...(spousalTransfer ? [spousalTransfer] : []),
   ];
 
-  // Strict netting rule: informative net summary ONLY when both claims run between parent_a <-> parent_b
+  // Strict netting rule: informative summary covers parent_a <-> parent_b claims ONLY
   let parentNetSummary: InformativeParentNetSummary | null = null;
-  if (payoutMode === 'between_parents' && spousalEnabled) {
-    const signedChild = v1.deltaA; // >0: a->b, <0: b->a
+  if (hasBetweenParents && spousalEnabled) {
+    const signedChild = betweenParentsDeltaA; // >0: a->b, <0: b->a
     const signedSpousal = spousalTransfer
       ? spousalTransfer.from === 'parent_a'
         ? spousalTransfer.annualAmount
@@ -154,20 +241,25 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
     }
   }
 
+  const topPayoutMode = hasDirect && !hasBetweenParents ? 'direct_to_child' : 'between_parents';
+
   return {
     modelId: payload.modelId,
-    payoutMode,
+    payoutMode: topPayoutMode,
     childSupport: {
-      contributionA: v1.contributionA,
-      contributionB: v1.contributionB,
-      totalDemand: v1.totalDemand,
-      careShareA: v1.careShareA,
-      careShareB: v1.careShareB,
-      expectedByCareA: v1.expectedByCareA,
-      expectedByCareB: v1.expectedByCareB,
-      deltaA: childDeltaA,
-      direction: childDirection,
-      transfers: childTransfers,
+      contributionA: totalContributionA,
+      contributionB: totalContributionB,
+      totalDemand,
+      careShareA: primary.careShareA,
+      careShareB: primary.careShareB,
+      expectedByCareA,
+      expectedByCareB,
+      deltaA: betweenParentsDeltaA,
+      direction: aggregateDirection,
+      transfers: childTransfersAll,
+      perChild,
+      betweenParentsTransfer,
+      directChildTransfers,
     },
     spousalSupport: {
       enabled: spousalEnabled,

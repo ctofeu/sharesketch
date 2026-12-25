@@ -107,6 +107,28 @@ describe('buildScenarioExpression', () => {
       expect(monthly.value).toBeCloseTo(14500 / 12, 8);
     }
   });
+
+  it('builds combined multi-child delta expression across between_parents children', () => {
+    const multiV2 = {
+      v: 2 as const,
+      modelId: 'generic_v1' as const,
+      year: 2026,
+      child: { id: 'child_1', careShareA: 0.5 }, // 50k*20%=10k, 30k*20%=6k -> deltaA=+2000
+      children: [
+        { id: 'child_2', careShareA: 0.5, pctA: 10, pctB: 10 }, // 5k, 3k -> deltaA=+1000
+      ],
+      parents: {
+        a: { netAnnual: 50000, pct: 20 },
+        b: { netAnnual: 30000, pct: 20 },
+      },
+    };
+
+    const res = evaluateExpression(buildScenarioExpression(multiV2));
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.value).toBeCloseTo(3000, 8);
+    }
+  });
 });
 
 describe('computeCareShareFromRatio', () => {
