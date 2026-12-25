@@ -50,17 +50,31 @@ export function resolveChFamilienzulageMonthly(
   localRegion?: string,
 ): { amountMonthly: number; cantonalApplied: boolean } {
   const region = localRegion?.trim().toUpperCase();
-  if (region === 'CH-ZH') {
-    if (age >= 12) return { amountMonthly: 268, cantonalApplied: true };
-    return { amountMonthly: 215, cantonalApplied: true };
+  const isThirdPlus = childOrderIndex >= 2;
+  switch (region) {
+    case 'CH-ZH':
+      return { amountMonthly: age >= 12 ? 268 : 215, cantonalApplied: true };
+    case 'CH-GE':
+      if (age >= 16) return { amountMonthly: isThirdPlus ? 515 : 415, cantonalApplied: true };
+      return { amountMonthly: isThirdPlus ? 411 : 311, cantonalApplied: true };
+    case 'CH-ZG':
+      return { amountMonthly: age >= 18 ? 385 : 330, cantonalApplied: true };
+    case 'CH-VD':
+      if (age >= 16) return { amountMonthly: isThirdPlus ? 468 : 425, cantonalApplied: true };
+      return { amountMonthly: isThirdPlus ? 365 : 322, cantonalApplied: true };
+    case 'CH-BS':
+      return { amountMonthly: age >= 16 ? 325 : 275, cantonalApplied: true };
+    case 'CH-BE':
+      return { amountMonthly: age >= 16 ? 310 : 250, cantonalApplied: true };
+    case 'CH-AG':
+      if (table.year >= 2026) {
+        return { amountMonthly: age >= 16 ? 278 : 225, cantonalApplied: true };
+      }
+      return { amountMonthly: age >= 16 ? 268 : 215, cantonalApplied: true };
+    default:
+      return {
+        amountMonthly: age >= 16 ? table.famzgFederalMonthly.ausbildung : table.famzgFederalMonthly.kinder,
+        cantonalApplied: false,
+      };
   }
-  if (region === 'CH-GE') {
-    const isThirdPlus = childOrderIndex >= 2;
-    if (age >= 16) return { amountMonthly: isThirdPlus ? 515 : 415, cantonalApplied: true };
-    return { amountMonthly: isThirdPlus ? 411 : 311, cantonalApplied: true };
-  }
-  return {
-    amountMonthly: age >= 16 ? table.famzgFederalMonthly.ausbildung : table.famzgFederalMonthly.kinder,
-    cantonalApplied: false,
-  };
 }

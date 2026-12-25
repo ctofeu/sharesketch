@@ -138,4 +138,23 @@ describe('AT ruleset adapter (at_v1)', () => {
     };
     expect(calculateAtV1(coParent).warnings.some((w) => w.code === 'multi_parent_national_fallback')).toBe(true);
   });
+
+  it('emits Anspannung, Sonderbedarf, and adult self-sufficiency notices', () => {
+    const lowIncomeAdult: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'at_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2006-01', careShareA: 0 },
+      parents: {
+        a: { netAnnual: 0, pct: 0 },
+        b: { netAnnual: 30000, pct: 0 },
+      },
+    };
+    const res = calculateAtV1(lowIncomeAdult);
+    const anspannung = res.warnings.find((w) => w.code === 'at_anspannung_info');
+    expect(anspannung?.severity).toBe('warning');
+    expect(anspannung?.params?.triggered).toBe(1);
+    expect(res.warnings.some((w) => w.code === 'at_sonderbedarf_info')).toBe(true);
+    expect(res.warnings.some((w) => w.code === 'at_adult_self_support_info')).toBe(true);
+  });
 });

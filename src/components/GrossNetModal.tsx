@@ -34,6 +34,7 @@ import {
 import { formatParentName } from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
+import { formatRulesetWarning } from '../i18n/warningCatalog';
 import { WheelNumberInput } from './WheelNumberInput';
 
 interface GrossNetModalProps {
@@ -556,7 +557,7 @@ export function GrossNetModal({
               {result.warnings.map((w, idx) => (
                 <li key={`${w.code}-${idx}`}>
                   {w.originalTerm ? <strong>{w.originalTerm}: </strong> : null}
-                  {w.message}
+                  {formatRulesetWarning(w, locale)}
                 </li>
               ))}
             </ul>

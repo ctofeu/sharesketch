@@ -64,6 +64,7 @@ export function calculateDeV1(
       code: 'table_year_fallback',
       severity: 'warning',
       message: `No DE Düsseldorfer Tabelle for ${payload.year}; using ${table.year}.`,
+      params: { year: payload.year, tableYear: table.year },
     });
   }
   if (context?.localRegion && isValidRegionCode(context.localRegion)) {
@@ -71,6 +72,7 @@ export function calculateDeV1(
       code: 'local_region_not_exported',
       severity: 'info',
       message: `Local region ${context.localRegion} stays strictly local (check regional OLG Leitlinien).`,
+      params: { region: context.localRegion },
     });
   }
 
@@ -126,6 +128,7 @@ export function calculateDeV1(
         code: 'age_bracket_coarse_mapping',
         severity: 'warning',
         message: `${child.id}: V1 age bracket mapped to DE tier ${ageInfo.segments[0].tier}; enter birth date for exact tier.`,
+        params: { childId: child.id, tier: ageInfo.segments[0].tier },
       });
     }
     if (ageInfo.midYearTransition && ageInfo.switchMonth !== undefined) {
@@ -133,6 +136,7 @@ export function calculateDeV1(
         code: 'age_tier_mid_year_transition',
         severity: 'info',
         message: `${child.id}: DE Altersstufe changes in month ${ageInfo.switchMonth}/${payload.year}; month-weighted.`,
+        params: { childId: child.id, month: ageInfo.switchMonth, year: payload.year },
       });
     }
 
@@ -141,6 +145,7 @@ export function calculateDeV1(
         code: 'multi_parent_national_fallback',
         severity: 'warning',
         message: `${child.id}: 3+ parents use proportional fallback settlement.`,
+        params: { childId: child.id },
       });
       const fb = computeMultiParentFallbackChild(child, parentMap);
       for (const pid of child.parentIds) {
@@ -281,10 +286,12 @@ export function calculateDeV1(
           code: 'de_above_table_cap',
           severity: 'warning',
           message: `${child.id}: Income exceeds DE Group 15; capped at Group 15.`,
+          params: { childId: child.id },
         });
       }
 
-      let groupIdx = lookup.groupIndex;
+      const initialGroupIdx = lookup.groupIndex;
+      let groupIdx = initialGroupIdx;
       let tabMo = weightedTabellenbetrag(groupIdx);
       let kgDeduct = table.kindergeldMonthly * 0.5;
       if (child.benefitRecipient === payerId) {
@@ -297,6 +304,16 @@ export function calculateDeV1(
         groupIdx--;
         tabMo = weightedTabellenbetrag(groupIdx);
         zahlbetragMo = Math.max(0, tabMo - kgDeduct - ownIncomeMo * 0.5 + childcareMo * 0.5);
+      }
+
+      if (groupIdx < initialGroupIdx) {
+        warnings.push({
+          code: 'de_bedarfskontrollbetrag_stepdown',
+          severity: 'info',
+          message: `${child.id}: Bedarfskontrollbetrag lowered income group from ${initialGroupIdx + 1} to ${groupIdx + 1}.`,
+          originalTerm: 'Bedarfskontrollbetrag',
+          params: { childId: child.id, fromGroup: initialGroupIdx + 1, toGroup: groupIdx + 1 },
+        });
       }
 
       const annual = normZero(zahlbetragMo * 12);
@@ -386,6 +403,7 @@ export function calculateDeV1(
         severity: 'warning',
         message: `${p.id}: Mangelfall — claims scaled to ${Math.round(factor * 1000) / 10}% to preserve Selbstbehalt (${sbMonthly} €/mo).`,
         originalTerm: 'Mangelfall / Selbstbehalt',
+        params: { parentId: p.id, pct: Math.round(factor * 1000) / 10, sbMonthly },
       });
 
       // Scale local perChild transfers & contributions proportionally to preserve Selbstbehalt
@@ -422,6 +440,41 @@ export function calculateDeV1(
     }
   }
 
+  // Gesteigerte Erwerbsobliegenheit (§ 1603 Abs. 2 BGB)
+  const hasMinorChild = resolvedAges.some((a) => a.representativeAge < 18);
+  const anspannungParents = hasMinorChild
+    ? allParents
+        .filter(
+          (p) =>
+            (childCountByParent[p.id] ?? 0) > 0 &&
+            (p.employmentStatus === 'not_employed' ||
+              p.netAnnual <= 0 ||
+              shortfalls.some((sf) => sf.parentId === p.id)),
+        )
+        .map((p) => p.id)
+    : [];
+  const deAnspannungTriggered = anspannungParents.length > 0;
+  warnings.push({
+    code: 'de_anspannung_info',
+    severity: deAnspannungTriggered ? 'warning' : 'info',
+    message: deAnspannungTriggered
+      ? `Enhanced duty to work (${anspannungParents.join(', ')}): Imputed income may apply for minor children (§ 1603(2) BGB).`
+      : 'Gesteigerte Erwerbsobliegenheit (§ 1603 Abs. 2 BGB): Imputed earning capacity is not simulated automatically.',
+    originalTerm: 'Gesteigerte Erwerbsobliegenheit (§ 1603 Abs. 2 BGB)',
+    params: {
+      triggered: deAnspannungTriggered ? 1 : 0,
+      ...(anspannungParents.length > 0 ? { parentIds: anspannungParents.join(',') } : {}),
+    },
+  });
+
+  // Mehrbedarf / Sonderbedarf reminder
+  warnings.push({
+    code: 'de_sonderbedarf_info',
+    severity: 'info',
+    message: 'Additional and special needs (Mehrbedarf / Sonderbedarf) are shared separately from table support.',
+    originalTerm: 'Mehrbedarf / Sonderbedarf (§ 1613 BGB)',
+  });
+
   return assembleRulesetResult({
     modelId: 'de_v1',
     currency: 'EUR',
@@ -444,6 +497,7 @@ export function calculateDeV1(
           severity: 'warning',
           message: `Spousal support sketch touches Ehegatten-Selbstbehalt (${table.selbstbehaltSpousalMonthly} €/mo).`,
           originalTerm: 'Ehegatten-Selbstbehalt',
+          params: { sbMonthly: table.selbstbehaltSpousalMonthly },
         });
       }
       return {

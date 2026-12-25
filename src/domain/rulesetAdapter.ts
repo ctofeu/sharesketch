@@ -14,6 +14,7 @@ export interface RulesetWarning {
   severity: 'info' | 'warning';
   message: string;
   originalTerm?: string;
+  params?: Readonly<Record<string, string | number>>;
 }
 
 export interface RulesetTraceStep {

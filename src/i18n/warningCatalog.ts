@@ -1,0 +1,219 @@
+import type { RulesetWarning } from '../domain/rulesetAdapter';
+import { formatChildName, formatParentName } from './entityLabels';
+import type { Locale } from './locale';
+
+function str(params: Readonly<Record<string, string | number>> | undefined, key: string): string {
+  const v = params?.[key];
+  return v === undefined ? '' : String(v);
+}
+
+function fmtParentList(raw: string, locale: Locale): string {
+  if (!raw) return '';
+  return raw
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .map((id) => formatParentName(id, locale))
+    .join(', ');
+}
+
+/**
+ * Renders RulesetWarning & Gross-to-Net warning messages in DE or EN
+ * using structured `warning.params` when available, falling back to `warning.message`.
+ */
+export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): string {
+  const p = warning.params;
+  const child = str(p, 'childId') ? formatChildName(str(p, 'childId'), locale) : '';
+  const parent = str(p, 'parentId') ? formatParentName(str(p, 'parentId'), locale) : '';
+
+  if (locale === 'de') {
+    switch (warning.code) {
+      case 'generic_non_binding':
+        return 'Unverbindliches generisches Proportionsmodell (generic_v1).';
+      case 'at_stub_placeholder':
+        return 'Unverbindlicher AT-Platzhalter; es sind noch keine österreichischen Rechenregeln aktiv.';
+      case 'local_region_not_exported':
+        return str(p, 'region')
+          ? `Region ${str(p, 'region')} bleibt strikt lokal und wird nicht in Share-Links exportiert.`
+          : 'Die lokale Region wird nur lokal gespeichert und nicht in Share-Links exportiert.';
+      case 'table_year_fallback':
+        return `Für ${str(p, 'year')} liegt keine Tabelle vor; ersatzweise wird ${str(p, 'tableYear')} verwendet.`;
+      case 'age_bracket_coarse_mapping':
+        return child
+          ? `${child}: Altersgruppe grob auf Stufe ${str(p, 'tier')} abgebildet — für exakte Einstufung Geburtsdatum eingeben.`
+          : warning.message;
+      case 'age_tier_mid_year_transition':
+        return child
+          ? `${child}: Altersstufenwechsel im Monat ${str(p, 'month')}/${str(p, 'year')} (monatsanteilig gewichtet).`
+          : warning.message;
+      case 'multi_parent_national_fallback':
+        return child
+          ? `${child}: Bei 3+ Elternteilen erfolgt ein proportionaler Ausgleich.`
+          : warning.message;
+      case 'at_existenzminimum_warning':
+        return parent
+          ? `${parent}: Resteinkommen nach Kindesunterhalt liegt unter dem AT-Existenzminimum-Richtwert (${str(p, 'floorMonthly')} €/Monat).`
+          : warning.message;
+      case 'at_familienbonus_plus_info':
+        return `Steuerhinweis (laut OGH unterhaltsneutral): Familienbonus Plus bis ${str(p, 'total')} €/Jahr (${str(p, 'half')} €/Jahr je Elternteil bei 50/50 über L 1k) verändert den Kindesunterhalt nicht. Unterhaltsabsetzbetrag: ${str(p, 'uab1')} / ${str(p, 'uab2')} / ${str(p, 'uab3')} €/Monat (1./2./3.+ Kind).`;
+      case 'at_anspannung_info':
+        return str(p, 'triggered') === '1'
+          ? `Hinweis Anspannung (${fmtParentList(str(p, 'parentIds'), locale)}): Bei 0 € oder sehr geringem Einkommen ohne triftigen Grund kann in Österreich ein fiktives Einkommen (zumutbare Erwerbstätigkeit) angesetzt werden.`
+          : 'Vermerk Anspannung: Bei fehlendem oder nicht leistungsadäquatem Einkommen kann laut § 231 ABGB / OGH ein fiktives Einkommen angesetzt werden (hier nicht automatisch simuliert).';
+      case 'at_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf: Außerordentliche Kosten (z. B. Zahnspange, Brille, Nachhilfe, Schikurs) sind nicht im Prozentunterhalt enthalten und werden separat (meist einkommensanteilig) aufgeteilt.';
+      case 'at_adult_self_support_info':
+        return 'Vermerk Volljährigkeit (18+): Laufender Unterhalt besteht nur bis zur Selbsterhaltungsfähigkeit; eigenes Einkommen, Lehrlingsentschädigung oder Studienbeihilfe können mindernd wirken.';
+      case 'de_above_table_cap':
+        return child
+          ? `${child}: Einkommen liegt über Gruppe 15 der Düsseldorfer Tabelle (bei Gruppe 15 gedeckelt).`
+          : warning.message;
+      case 'de_bedarfskontrollbetrag_stepdown':
+        return child
+          ? `${child}: Bedarfskontrollbetrag griff — Einstufung von Gruppe ${str(p, 'fromGroup')} auf Gruppe ${str(p, 'toGroup')} abgesenkt.`
+          : warning.message;
+      case 'de_mangelfall_scaling':
+        return parent
+          ? `${parent}: Mangelfall — Ansprüche auf ${str(p, 'pct')} % gekürzt, um den Selbstbehalt (${str(p, 'sbMonthly')} €/Monat) zu schützen.`
+          : warning.message;
+      case 'de_spousal_selbstbehalt_info':
+        return `Skizze Ehegattenunterhalt berührt den Ehegatten-Selbstbehalt (${str(p, 'sbMonthly')} €/Monat).`;
+      case 'de_anspannung_info':
+        return str(p, 'triggered') === '1'
+          ? `Hinweis Anspannung / Erwerbsobliegenheit (${fmtParentList(str(p, 'parentIds'), locale)}): Gegenüber minderjährigen Kindern gilt eine gesteigerte Erwerbsobliegenheit — es kann fiktives Einkommen angesetzt werden.`
+          : 'Vermerk Anspannung / Erwerbsobliegenheit: Bei nicht oder nur geringfügig genutzter Erwerbsfähigkeit kann laut § 1603 Abs. 2 BGB ein fiktives Einkommen zugerechnet werden (nicht automatisch simuliert).';
+      case 'de_sonderbedarf_info':
+        return 'Vermerk Mehr-/Sonderbedarf: Laufender Mehrbedarf (z. B. Kita) und Sonderbedarf (z. B. Zahnspange, Klassenfahrt) sind separat neben dem Tabellenunterhalt aufzuteilen.';
+      case 'ch_default_living_costs_used':
+        return `Geschätzte Wohn-/Krankenkassenkosten verwendet (${str(p, 'defaultMonthly')} CHF/Monat je Erwachsener). Für genauere Werte bitte tatsächliche Kosten eintragen.`;
+      case 'ch_high_surplus_info':
+        return child
+          ? `${child}: Kinder-Überschuss liegt über ${str(p, 'threshold')} CHF/Monat (Sparquote / Begrenzung prüfen).`
+          : warning.message;
+      case 'ch_manko_detected':
+        return child
+          ? `${child}: Manko — Existenzminimum bleibt geschützt (Bar-Fehlbetrag ${str(p, 'barShortfall')} CHF/Monat, Betreuung-Fehlbetrag ${str(p, 'betreuungShortfall')} CHF/Monat).`
+          : warning.message;
+      case 'ch_cantonal_allowance_local':
+        return `Kantonale Familienzulagen (${str(p, 'region')}) lokal angewandt; geteilte Links ohne Region nutzen das Bundesminimum.`;
+      case 'ch_anspannung_schulstufen_info': {
+        const age = str(p, 'youngestAge');
+        const pct = str(p, 'expectedPct');
+        return str(p, 'triggered') === '1'
+          ? `Hinweis hypothetisches Einkommen (Schulstufenmodell, jüngstes Kind ca. ${age} J. → Richtwert ${pct} % Pensum): Bei Manko oder 0 CHF Einkommen prüft die Praxis ein zumutbares hypothetisches Einkommen.`
+          : `Vermerk hypothetisches Einkommen (Schulstufenmodell, jüngstes Kind ca. ${age} J. → Richtwert ${pct} % Pensum): Zumutbare Erwerbstätigkeit nicht automatisch simuliert.`;
+      }
+      case 'ch_sonderbedarf_info':
+        return 'Vermerk ausserordentliche Kinderkosten: Unvorhergesehene Mehrkosten (z. B. Zahnkorrektur, medizinische Spezialkosten) sind separat über Art. 286 Abs. 3 ZGB aufzuteilen.';
+      case 'at_fabo_maintenance_neutral':
+        return 'Familienbonus Plus erhöht nur das Kontonetto und wird beim unterhaltsrelevanten Netto nicht angerechnet (OGH).';
+      case 'at_combined_sv_differenz':
+        return 'Bei gleichzeitiger ASVG- und SVS-Pflicht kann eine Differenzvorschreibung (gedeckt durch HBGL) greifen — bei Bedarf eigene SV-Summe eintragen.';
+      case 'benefit_progression_hint':
+        return 'Lohnersatzleistungen neben steuerpflichtigem Einkommen können in der Jahresveranlagung einen Progressionsvorbehalt auslösen.';
+      case 'de_tax_class_orientation':
+        return `Steuerklasse ${str(p, 'taxClass')} dient nur als Orientierung; maßgeblich ist die Jahresveranlagung.`;
+      case 'ch_tax_estimate_hint':
+        return `Indikativer effektiver Steuersatz (${str(p, 'ratePct')} %) verwendet. Für mehr Genauigkeit eigenen Gemeindesatz eintragen.`;
+      case 'gross_net_fx_applied':
+        return `Gemischte Positionswährungen wurden mit 1 CHF = ${str(p, 'fxRate')} EUR in ${str(p, 'currency')} umgerechnet.`;
+      default:
+        return warning.message;
+    }
+  }
+
+  // English localization
+  switch (warning.code) {
+    case 'generic_non_binding':
+      return 'Non-binding generic proportional model (generic_v1).';
+    case 'at_stub_placeholder':
+      return 'Non-binding AT stub placeholder; no Austrian legal calculation rules are implemented yet.';
+    case 'local_region_not_exported':
+      return str(p, 'region')
+        ? `Region ${str(p, 'region')} stays strictly local and is excluded from shared links.`
+        : 'Local region is stored locally only and excluded from shared payloads.';
+    case 'table_year_fallback':
+      return `No reference table for ${str(p, 'year')}; using nearest available year ${str(p, 'tableYear')}.`;
+    case 'age_bracket_coarse_mapping':
+      return child
+        ? `${child}: Age bracket mapped coarsely to tier ${str(p, 'tier')}; enter birth date for exact tier.`
+        : warning.message;
+    case 'age_tier_mid_year_transition':
+      return child
+        ? `${child}: Age tier changes in month ${str(p, 'month')}/${str(p, 'year')} (month-weighted).`
+        : warning.message;
+    case 'multi_parent_national_fallback':
+      return child
+        ? `${child}: 3+ parents use proportional fallback settlement.`
+        : warning.message;
+    case 'at_existenzminimum_warning':
+      return parent
+        ? `${parent}: Remaining net after child support falls below AT Existenzminimum sketch (€${str(p, 'floorMonthly')}/mo).`
+        : warning.message;
+    case 'at_familienbonus_plus_info':
+      return `Tax note (maintenance-neutral per OGH): Familienbonus Plus up to €${str(p, 'total')}/yr (€${str(p, 'half')}/yr each at 50/50 via form L 1k) does NOT change child support. Unterhaltsabsetzbetrag: €${str(p, 'uab1')} / €${str(p, 'uab2')} / €${str(p, 'uab3')}/mo.`;
+    case 'at_anspannung_info':
+      return str(p, 'triggered') === '1'
+        ? `Imputed-income note (${fmtParentList(str(p, 'parentIds'), locale)}): Under Austrian Anspannungsgrundsatz (§ 231 ABGB), imputed earning capacity may apply if actual income is zero or unreasonably low.`
+        : 'Imputed-income note (Anspannungsgrundsatz, § 231 ABGB): Courts may impute reasonable earning capacity if income is voluntarily reduced (not simulated automatically).';
+    case 'at_sonderbedarf_info':
+      return 'Special-needs note (Sonderbedarf): Extraordinary expenses (braces, glasses, tutoring, school trips) are separate from percentage-based maintenance.';
+    case 'at_adult_self_support_info':
+      return 'Adult-child note (18+): Support continues only until self-sufficiency (Selbsterhaltungsfähigkeit); own earnings or grants may reduce claims.';
+    case 'de_above_table_cap':
+      return child
+        ? `${child}: Income exceeds DE Düsseldorfer Tabelle Group 15 (capped at Group 15).`
+        : warning.message;
+    case 'de_bedarfskontrollbetrag_stepdown':
+      return child
+        ? `${child}: Bedarfskontrollbetrag triggered — stepped down from Group ${str(p, 'fromGroup')} to Group ${str(p, 'toGroup')}.`
+        : warning.message;
+    case 'de_mangelfall_scaling':
+      return parent
+        ? `${parent}: Shortfall (Mangelfall) — claims scaled to ${str(p, 'pct')}% to preserve Selbstbehalt (€${str(p, 'sbMonthly')}/mo).`
+        : warning.message;
+    case 'de_spousal_selbstbehalt_info':
+      return `Spousal support sketch touches the Ehegatten-Selbstbehalt (€${str(p, 'sbMonthly')}/mo).`;
+    case 'de_anspannung_info':
+      return str(p, 'triggered') === '1'
+        ? `Imputed-income note (${fmtParentList(str(p, 'parentIds'), locale)}): Enhanced duty to work applies for minor children (§ 1603(2) BGB) — imputed income may be assessed.`
+        : 'Imputed-income note (Erwerbsobliegenheit, § 1603(2) BGB): Courts may impute reasonable earning capacity for minor children (not simulated automatically).';
+    case 'de_sonderbedarf_info':
+      return 'Additional/special needs note: Ongoing extra needs and extraordinary one-off expenses (e.g. braces, school trips) are shared separately.';
+    case 'ch_default_living_costs_used':
+      return `Default CH living cost estimate used (${str(p, 'defaultMonthly')} CHF/mo per adult). Enter actual costs for precision.`;
+    case 'ch_high_surplus_info':
+      return child
+        ? `${child}: Child surplus exceeds ${str(p, 'threshold')} CHF/mo (review savings share / cap).`
+        : warning.message;
+    case 'ch_manko_detected':
+      return child
+        ? `${child}: Manko — Existenzminimum protected (cash shortfall ${str(p, 'barShortfall')} CHF/mo, care shortfall ${str(p, 'betreuungShortfall')} CHF/mo).`
+        : warning.message;
+    case 'ch_cantonal_allowance_local':
+      return `Cantonal Familienzulagen (${str(p, 'region')}) applied locally; shared links without region default to the federal minimum.`;
+    case 'ch_anspannung_schulstufen_info': {
+      const age = str(p, 'youngestAge');
+      const pct = str(p, 'expectedPct');
+      return str(p, 'triggered') === '1'
+        ? `Hypothetical income note (school-tier guideline, youngest child ~${age} yrs → ${pct}% workload): Courts may impute earning capacity on shortfall or zero income.`
+        : `Hypothetical income note (school-tier guideline, youngest child ~${age} yrs → ${pct}% workload): Imputed capacity is not simulated automatically.`;
+    }
+    case 'ch_sonderbedarf_info':
+      return 'Extraordinary child costs note (Art. 286(3) ZGB): Unforeseen major expenses (e.g. orthodontics) are split separately.';
+    case 'at_fabo_maintenance_neutral':
+      return 'Familienbonus Plus increases take-home Kontonetto only and is excluded from maintenance-relevant net (OGH).';
+    case 'at_combined_sv_differenz':
+      return 'Combined ASVG+SVS income may trigger a Differenzvorschreibung capped at HBGL; adjust custom SV if needed.';
+    case 'benefit_progression_hint':
+      return 'Wage-replacement benefits alongside taxable income may trigger progression effects (Progressionsvorbehalt) in the annual assessment.';
+    case 'de_tax_class_orientation':
+      return `Tax class ${str(p, 'taxClass')} is an orientation only; the final tax depends on annual assessment.`;
+    case 'ch_tax_estimate_hint':
+      return `Using indicative effective tax rate (${str(p, 'ratePct')}%). Enter your municipal rate to refine.`;
+    case 'gross_net_fx_applied':
+      return `Mixed position currencies were converted into ${str(p, 'currency')} using 1 CHF = ${str(p, 'fxRate')} EUR.`;
+    default:
+      return warning.message;
+  }
+}

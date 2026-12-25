@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exportScenarioJson } from '../../codec/shareCodec';
+import type { RulesetWarning } from '../../domain/rulesetAdapter';
 import { createDefaultScenario } from '../../domain/types';
 import {
   compareNaturalId,
@@ -11,6 +12,7 @@ import { LEGAL_CATALOG, resolveJurisdictionKey } from '../legalCatalog';
 import { detectInitialLocale } from '../locale';
 import { PROMPT_TEMPLATES, renderPromptTemplate } from '../promptTemplates';
 import { UI_CATALOG } from '../uiCatalog';
+import { formatRulesetWarning } from '../warningCatalog';
 
 describe('i18n catalogs & locale separation', () => {
   it('keeps UI_CATALOG keys complete across de and en', () => {
@@ -73,5 +75,52 @@ describe('i18n catalogs & locale separation', () => {
       'child_2',
       'child_10',
     ]);
+  });
+
+  it('localizes ruleset and gross-to-net warnings in de and en', () => {
+    const samples: RulesetWarning[] = [
+      {
+        code: 'at_anspannung_info',
+        severity: 'warning' as const,
+        message: 'fallback',
+        params: { triggered: 1, parentIds: 'parent_a' },
+      },
+      {
+        code: 'de_anspannung_info',
+        severity: 'info' as const,
+        message: 'fallback',
+        params: { triggered: 0 },
+      },
+      {
+        code: 'ch_anspannung_schulstufen_info',
+        severity: 'info' as const,
+        message: 'fallback',
+        params: { youngestAge: 7, expectedPct: 50, triggered: 0 },
+      },
+      {
+        code: 'at_familienbonus_plus_info',
+        severity: 'info' as const,
+        message: 'fallback',
+        params: { total: '2000.16', half: '1000.08', uab1: 38, uab2: 56, uab3: 75 },
+      },
+      {
+        code: 'gross_net_fx_applied',
+        severity: 'info' as const,
+        message: 'fallback',
+        params: { currency: 'EUR', fxRate: 1.05 },
+      },
+    ];
+
+    for (const w of samples) {
+      const de = formatRulesetWarning(w, 'de');
+      const en = formatRulesetWarning(w, 'en');
+      expect(de.length).toBeGreaterThan(15);
+      expect(en.length).toBeGreaterThan(15);
+      expect(de).not.toBe('fallback');
+      expect(en).not.toBe('fallback');
+      expect(de).not.toBe(en);
+    }
+    expect(formatRulesetWarning(samples[0], 'de')).toContain('Elternteil A');
+    expect(formatRulesetWarning(samples[0], 'en')).toContain('Parent A');
   });
 });

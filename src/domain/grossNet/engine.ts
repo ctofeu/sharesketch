@@ -89,6 +89,7 @@ function maybeWarnMixedCurrency(
       severity: 'info',
       message: `Mixed position currencies were converted into ${calcCurrency} using 1 CHF = ${fxRate} EUR.`,
       originalTerm: 'Wechselkurs',
+      params: { currency: calcCurrency, fxRate },
     });
   }
 }
@@ -187,6 +188,7 @@ function calculateAtGrossNet(input: GrossNetInput): GrossNetResult {
       code: 'table_year_fallback',
       severity: 'info',
       message: `No gross-net table for ${input.year}; using nearest available year ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
     });
   }
 
@@ -443,6 +445,7 @@ function calculateDeGrossNet(input: GrossNetInput, localRegion?: string): GrossN
       code: 'table_year_fallback',
       severity: 'info',
       message: `No gross-net table for ${input.year}; using nearest available year ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
     });
   }
 
@@ -462,6 +465,7 @@ function calculateDeGrossNet(input: GrossNetInput, localRegion?: string): GrossN
       severity: 'info',
       message: `Tax class ${de.taxClass} is shown as orientation; final tax depends on annual joint assessment.`,
       originalTerm: `Steuerklasse ${de.taxClass}`,
+      params: { taxClass: de.taxClass },
     });
   }
 
@@ -643,6 +647,7 @@ function calculateChGrossNet(input: GrossNetInput, localRegion?: string): GrossN
       code: 'table_year_fallback',
       severity: 'info',
       message: `No gross-net table for ${input.year}; using nearest available year ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
     });
   }
 
@@ -737,6 +742,7 @@ function calculateChGrossNet(input: GrossNetInput, localRegion?: string): GrossN
       severity: 'info',
       message: `Using indicative effective tax rate (${taxRatePct} %). Enter your municipal rate to refine.`,
       originalTerm: 'Effektiver Steuersatz (Schätzung)',
+      params: { ratePct: taxRatePct },
     });
   }
 

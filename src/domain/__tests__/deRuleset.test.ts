@@ -87,5 +87,25 @@ describe('DE ruleset adapter (de_v1)', () => {
     expect(res.shortfalls).toHaveLength(1);
     expect(res.shortfalls?.[0].scalingFactor).toBeCloseTo(450 / 785, 3);
     expect(res.warnings.some((w) => w.code === 'de_mangelfall_scaling')).toBe(true);
+    const anspannung = res.warnings.find((w) => w.code === 'de_anspannung_info');
+    expect(anspannung?.severity).toBe('warning');
+    expect(res.warnings.some((w) => w.code === 'de_sonderbedarf_info')).toBe(true);
+  });
+
+  it('emits de_anspannung_info warning for not_employed parent with minor child', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'de_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2018-01', careShareA: 0 },
+      parents: {
+        a: { netAnnual: 24000, pct: 0, employmentStatus: 'not_employed' },
+        b: { netAnnual: 30000, pct: 0 },
+      },
+    };
+    const res = calculateDeV1(scenario);
+    const anspannung = res.warnings.find((w) => w.code === 'de_anspannung_info');
+    expect(anspannung?.severity).toBe('warning');
+    expect(anspannung?.params?.parentIds).toContain('parent_a');
   });
 });

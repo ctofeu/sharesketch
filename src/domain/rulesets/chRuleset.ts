@@ -66,12 +66,14 @@ export function calculateChV1(
       code: 'table_year_fallback',
       severity: 'warning',
       message: `No CH reference table for ${payload.year}; using ${table.year}.`,
+      params: { year: payload.year, tableYear: table.year },
     });
   }
 
   const allParents = getAllV2Parents(payload);
   const parentMap = new Map(allParents.map((p) => [p.id, p]));
   const allChildren = getAllV2Children(payload);
+  const allChildAges: number[] = [];
 
   const usedDefaultLiving = allParents.some((p) => p.livingCostAnnual === undefined);
   if (usedDefaultLiving) {
@@ -79,6 +81,7 @@ export function calculateChV1(
       code: 'ch_default_living_costs_used',
       severity: 'warning',
       message: `Default CH living cost estimate used (${table.defaultAdultLivingCostMonthly} CHF/mo adult). Enter actual living costs for precision.`,
+      params: { defaultMonthly: table.defaultAdultLivingCostMonthly },
     });
   }
 
@@ -100,6 +103,7 @@ export function calculateChV1(
   for (let i = 0; i < allChildren.length; i++) {
     const child = allChildren[i];
     const ageInfo = resolveChildAgeSegments(child, payload.year, classifyChTier, fallbackChAge);
+    allChildAges.push(ageInfo.representativeAge);
     for (const pid of child.parentIds) {
       childCountByParent[pid] = (childCountByParent[pid] ?? 0) + 1;
     }
@@ -109,6 +113,7 @@ export function calculateChV1(
         code: 'age_bracket_coarse_mapping',
         severity: 'warning',
         message: `${child.id}: V1 age bracket mapped to CH tier ${ageInfo.segments[0].tier}; enter birth date for exact tier.`,
+        params: { childId: child.id, tier: ageInfo.segments[0].tier },
       });
     }
     if (ageInfo.midYearTransition && ageInfo.switchMonth !== undefined) {
@@ -116,6 +121,7 @@ export function calculateChV1(
         code: 'age_tier_mid_year_transition',
         severity: 'info',
         message: `${child.id}: CH age tier changes in month ${ageInfo.switchMonth}/${payload.year}; month-weighted.`,
+        params: { childId: child.id, month: ageInfo.switchMonth, year: payload.year },
       });
     }
 
@@ -124,6 +130,7 @@ export function calculateChV1(
         code: 'multi_parent_national_fallback',
         severity: 'warning',
         message: `${child.id}: 3+ parents use proportional fallback settlement.`,
+        params: { childId: child.id },
       });
       const fb = computeMultiParentFallbackChild(child, parentMap);
       for (const pid of child.parentIds) {
@@ -259,6 +266,7 @@ export function calculateChV1(
             code: 'ch_high_surplus_info',
             severity: 'info',
             message: `${child.id}: Child surplus exceeds ${table.highSurplusPerChildInfoMonthly} CHF/mo (consider Sparquote/capping).`,
+            params: { childId: child.id, threshold: table.highSurplusPerChildInfoMonthly },
           });
         }
       } else {
@@ -276,6 +284,11 @@ export function calculateChV1(
           severity: 'warning',
           message: `${child.id}: Manko — payer Existenzminimum protected (Bar shortfall ${Math.round(barShortfallMo)} CHF/mo, Betreuung shortfall ${Math.round(betreuungShortfallMo)} CHF/mo).`,
           originalTerm: 'Manko (BGE 147 III 265)',
+          params: {
+            childId: child.id,
+            barShortfall: Math.round(barShortfallMo),
+            betreuungShortfall: Math.round(betreuungShortfallMo),
+          },
         });
       }
 
@@ -348,8 +361,32 @@ export function calculateChV1(
       code: 'ch_cantonal_allowance_local',
       severity: 'info',
       message: `Cantonal Familienzulagen (${localRegion}) applied locally; shared links without region default to federal minimum.`,
+      params: { region: localRegion },
     });
   }
+
+  // Hypothetisches Einkommen / Schulstufenmodell (BGE 144 III 481)
+  const youngestAge = allChildAges.length > 0 ? Math.min(...allChildAges) : 10;
+  const expectedPct = youngestAge < 4 ? 0 : youngestAge < 12 ? 50 : youngestAge < 16 ? 80 : 100;
+  const hasZeroIncomeParent = allParents.some(
+    (p) => (childCountByParent[p.id] ?? 0) > 0 && p.netAnnual <= 0,
+  );
+  const chAnspannungTriggered = shortfalls.length > 0 || (expectedPct > 0 && hasZeroIncomeParent);
+  warnings.push({
+    code: 'ch_anspannung_schulstufen_info',
+    severity: chAnspannungTriggered ? 'warning' : 'info',
+    message: `Hypothetical income (school-tier guideline, youngest child ~${youngestAge} yrs → ${expectedPct}% workload): Imputed earning capacity is not simulated automatically.`,
+    originalTerm: 'Hypothetisches Einkommen / Schulstufenmodell (BGE 144 III 481)',
+    params: { youngestAge, expectedPct, triggered: chAnspannungTriggered ? 1 : 0 },
+  });
+
+  // Extraordinary child costs (Art. 286 Abs. 3 ZGB)
+  warnings.push({
+    code: 'ch_sonderbedarf_info',
+    severity: 'info',
+    message: 'Extraordinary child costs (Art. 286(3) ZGB) are split separately from ongoing child maintenance.',
+    originalTerm: 'Ausserordentliche Kinderkosten (Art. 286 Abs. 3 ZGB)',
+  });
 
   return assembleRulesetResult({
     modelId: 'ch_v1',

@@ -63,6 +63,7 @@ function buildAtWarnings(
       code: 'table_year_fallback',
       severity: 'warning',
       message: `No AT Regelbedarf table for ${payload.year}; using ${table.year}.`,
+      params: { year: payload.year, tableYear: table.year },
     });
   }
   if (context?.localRegion && isValidRegionCode(context.localRegion)) {
@@ -70,6 +71,7 @@ function buildAtWarnings(
       code: 'local_region_not_exported',
       severity: 'info',
       message: `Local region ${context.localRegion} stays strictly local (AT rates apply federally).`,
+      params: { region: context.localRegion },
     });
   }
   return warnings;
@@ -139,6 +141,7 @@ export function calculateAtV1(
         code: 'age_bracket_coarse_mapping',
         severity: 'warning',
         message: `${child.id}: V1 age bracket mapped to AT tier ${ageInfo.segments[0].tier}; enter birth date for exact tier.`,
+        params: { childId: child.id, tier: ageInfo.segments[0].tier },
       });
     }
     if (ageInfo.midYearTransition && ageInfo.switchMonth !== undefined) {
@@ -146,6 +149,7 @@ export function calculateAtV1(
         code: 'age_tier_mid_year_transition',
         severity: 'info',
         message: `${child.id}: AT tier changes in month ${ageInfo.switchMonth}/${payload.year}; month-weighted.`,
+        params: { childId: child.id, month: ageInfo.switchMonth, year: payload.year },
       });
     }
 
@@ -154,6 +158,7 @@ export function calculateAtV1(
         code: 'multi_parent_national_fallback',
         severity: 'warning',
         message: `${child.id}: 3+ parents use proportional fallback settlement.`,
+        params: { childId: child.id },
       });
       const fallback = computeMultiParentFallbackChild(child, parentMap);
       for (const pid of child.parentIds) {
@@ -362,6 +367,7 @@ export function calculateAtV1(
         severity: 'warning',
         message: `${p.id}: Remaining net after child support falls below AT Existenzminimum sketch (${table.existenzminimumMonthlyInfo} €/mo).`,
         originalTerm: 'Belastungsgrenze / Existenzminimum',
+        params: { parentId: p.id, floorMonthly: table.existenzminimumMonthlyInfo },
       });
       shortfalls.push({
         parentId: p.id,
@@ -392,12 +398,49 @@ export function calculateAtV1(
       severity: 'info',
       message: `Tax note (maintenance-neutral per OGH): Familienbonus Plus up to ${formattedFbp} €/yr (${formattedHalf} €/yr each at 50/50 split via L 1k) does NOT alter child support. Unterhaltsabsetzbetrag: ${uab1} / ${uab2} / ${uab3} €/mo (1st/2nd/3rd+ child).`,
       originalTerm: 'Familienbonus Plus (§ 33 Abs. 3a EStG)',
+      params: { total: formattedFbp, half: formattedHalf, uab1, uab2, uab3 },
     });
     trace.push({
       code: 'at_tax_info',
       label: 'Familienbonus Plus (steuerlich, unterhaltsneutral)',
       value: normZero(totalFamilienbonusAnnual),
       formula: `50/50 = ${formattedHalf} €/yr je Elternteil; UAB ${uab1}/${uab2}/${uab3} €/mo`,
+    });
+  }
+
+  // Anspannungsgrundsatz (§ 231 ABGB / OGH)
+  const lowIncomeParents = allParents
+    .filter((p) => (childCountByParent[p.id] ?? 0) > 0 && (p.netAnnual <= 0 || p.netAnnual < floorAnnual))
+    .map((p) => p.id);
+  const anspannungTriggered = lowIncomeParents.length > 0 || shortfalls.length > 0;
+  warnings.push({
+    code: 'at_anspannung_info',
+    severity: anspannungTriggered ? 'warning' : 'info',
+    message: anspannungTriggered
+      ? `Anspannungsgrundsatz (${lowIncomeParents.join(', ')}): Imputed earning capacity may apply when income is zero or below Existenzminimum without valid reason.`
+      : 'Anspannungsgrundsatz (§ 231 ABGB): Imputed reasonable earning capacity is not simulated automatically.',
+    originalTerm: 'Anspannungsgrundsatz (§ 231 ABGB)',
+    params: {
+      triggered: anspannungTriggered ? 1 : 0,
+      ...(lowIncomeParents.length > 0 ? { parentIds: lowIncomeParents.join(',') } : {}),
+    },
+  });
+
+  // Sonderbedarf reminder
+  warnings.push({
+    code: 'at_sonderbedarf_info',
+    severity: 'info',
+    message: 'Sonderbedarf (e.g. braces, glasses, tutoring, school trips) is separate from percentage-based maintenance.',
+    originalTerm: 'Sonderbedarf',
+  });
+
+  // Adult child self-sufficiency reminder (18+)
+  if (resolvedAges.some((a) => a.representativeAge >= 18)) {
+    warnings.push({
+      code: 'at_adult_self_support_info',
+      severity: 'info',
+      message: 'Adult child (18+): Support continues only until Selbsterhaltungsfähigkeit; own income or grants may reduce claims.',
+      originalTerm: 'Selbsterhaltungsfähigkeit',
     });
   }
 

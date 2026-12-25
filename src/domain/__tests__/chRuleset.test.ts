@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateChV1 } from '../rulesets/chRuleset';
+import { resolveChFamilienzulageMonthly, resolveChTable } from '../rulesets/tables/chTables';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
 
 describe('CH ruleset adapter (ch_v1)', () => {
@@ -89,5 +90,36 @@ describe('CH ruleset adapter (ch_v1)', () => {
         (geneva.childSupport.betweenParentsTransfer?.monthlyAmount ?? 0),
     ).toBeCloseTo(76.8, 2);
     expect(geneva.warnings.some((w) => w.code === 'ch_cantonal_allowance_local')).toBe(true);
+  });
+
+  it('supports extra CH cantons (ZG, VD, BS, BE, AG 2025 vs 2026) and Schulstufenmodell Anspannung note', () => {
+    const t2025 = resolveChTable(2025).table;
+    const t2026 = resolveChTable(2026).table;
+
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-ZG').amountMonthly).toBe(330);
+    expect(resolveChFamilienzulageMonthly(t2026, 19, 0, 'CH-ZG').amountMonthly).toBe(385);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-VD').amountMonthly).toBe(322);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 2, 'CH-VD').amountMonthly).toBe(365);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-BS').amountMonthly).toBe(275);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-BE').amountMonthly).toBe(310);
+    expect(resolveChFamilienzulageMonthly(t2025, 8, 0, 'CH-AG').amountMonthly).toBe(215);
+    expect(resolveChFamilienzulageMonthly(t2026, 8, 0, 'CH-AG').amountMonthly).toBe(225);
+    expect(resolveChFamilienzulageMonthly(t2026, 17, 0, 'CH-AG').amountMonthly).toBe(278);
+
+    const makeScenario = (birth: string): V2ScenarioPayload => ({
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', birth, careShareA: 0 },
+      parents: {
+        a: { netAnnual: 7000 * 12, pct: 0, livingCostAnnual: 1800 * 12 },
+        b: { netAnnual: 4000 * 12, pct: 0, livingCostAnnual: 1600 * 12 },
+      },
+    });
+
+    expect(calculateChV1(makeScenario('2019-01')).warnings.find((w) => w.code === 'ch_anspannung_schulstufen_info')?.params?.expectedPct).toBe(50);
+    expect(calculateChV1(makeScenario('2013-01')).warnings.find((w) => w.code === 'ch_anspannung_schulstufen_info')?.params?.expectedPct).toBe(80);
+    expect(calculateChV1(makeScenario('2010-01')).warnings.find((w) => w.code === 'ch_anspannung_schulstufen_info')?.params?.expectedPct).toBe(100);
+    expect(calculateChV1(makeScenario('2019-01')).warnings.some((w) => w.code === 'ch_sonderbedarf_info')).toBe(true);
   });
 });

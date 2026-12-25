@@ -8,6 +8,7 @@ import {
 import { LEGAL_CATALOG, resolveJurisdictionKey } from '../i18n/legalCatalog';
 import { formatCurrency, formatPercent, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
+import { formatRulesetWarning } from '../i18n/warningCatalog';
 
 interface ResultPanelProps {
   result: V2RulesetCalculationResult;
@@ -472,7 +473,7 @@ export function ResultPanel({
             {warnings.map((w, idx) => (
               <li key={`${w.code}-${idx}`}>
                 {w.originalTerm ? <em>[{w.originalTerm}] </em> : null}
-                {w.message}
+                {formatRulesetWarning(w, locale)}
               </li>
             ))}
           </ul>
