@@ -341,6 +341,8 @@ export interface UiCatalog {
   gnFxQuoteAvgPrefix: string;
   gnFxOptInHint: string;
   gnFxFetchErrorPrefix: string;
+  gnFieldAmountLabel: string;
+  gnFieldMultiplierLabel: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -687,6 +689,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnFxQuoteAvgPrefix: 'EZB-Jahresschnitt',
     gnFxOptInHint: 'Abruf erst bei Klick (api.frankfurter.dev / EZB; keine Einkommens- oder Szenariodaten).',
     gnFxFetchErrorPrefix: 'Kursabruf fehlgeschlagen (manuelle Eingabe bleibt aktiv):',
+    gnFieldAmountLabel: 'Betrag',
+    gnFieldMultiplierLabel: 'Anzahl / Jahr',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1030,5 +1034,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnFxQuoteAvgPrefix: 'ECB annual average',
     gnFxOptInHint: 'Fetched only on click (api.frankfurter.dev / ECB; no income or scenario data sent).',
     gnFxFetchErrorPrefix: 'Rate fetch failed (manual entry stays active):',
+    gnFieldAmountLabel: 'Amount',
+    gnFieldMultiplierLabel: 'Count / year',
   },
 };

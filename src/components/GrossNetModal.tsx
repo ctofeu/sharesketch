@@ -319,95 +319,106 @@ export function GrossNetModal({
               const rawYear = pos.amount * pos.multiplier;
               return (
                 <div key={pos.id} className="gn-position-row">
-                  <select
-                    aria-label={ui.gnPositionTypeLabel}
-                    value={pos.kind}
-                    onChange={(e) => {
-                      const nextKind = e.target.value as GrossNetPositionKind;
-                      const def = defaultPositionConfig(nextKind, input.country);
-                      updatePosition(pos.id, {
-                        kind: nextKind,
-                        basis: nextKind === 'other_net' ? 'net' : def.basis,
-                        multiplier: def.multiplier,
-                      });
-                    }}
-                  >
-                    {POSITION_KIND_ORDER.map((k) => (
-                      <option key={k} value={k}>
-                        {kindLabel(k, ui)}
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className="segmented-toggle gn-basis-toggle" role="group" aria-label="Gross or net">
-                    {(['gross', 'net'] as GrossNetAmountBasis[]).map((basis) => (
-                      <button
-                        key={basis}
-                        type="button"
-                        disabled={isFixedNet && basis === 'gross'}
-                        className={pos.basis === basis ? 'active' : ''}
-                        aria-pressed={pos.basis === basis}
-                        onClick={() => updatePosition(pos.id, { basis })}
-                      >
-                        {basis === 'gross' ? ui.gnBasisGross : ui.gnBasisNet}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="gn-amount-cell">
-                    <WheelNumberInput
-                      id={`gn-amt-${pos.id}`}
-                      min={0}
-                      step={100}
-                      shiftStep={500}
-                      decimals={2}
-                      value={pos.amount}
-                      onValueChange={(next) => updatePosition(pos.id, { amount: next })}
-                    />
+                  <div className="gn-pos-top">
                     <select
-                      className="gn-pos-currency"
-                      aria-label={ui.scenarioCurrencyLabel}
-                      value={posCurrency}
+                      className="gn-pos-kind"
+                      aria-label={ui.gnPositionTypeLabel}
+                      value={pos.kind}
                       onChange={(e) => {
-                        const nextCur = e.target.value as GrossNetCurrency;
+                        const nextKind = e.target.value as GrossNetPositionKind;
+                        const def = defaultPositionConfig(nextKind, input.country);
                         updatePosition(pos.id, {
-                          currency: nextCur === calcCurrency ? undefined : nextCur,
+                          kind: nextKind,
+                          basis: nextKind === 'other_net' ? 'net' : def.basis,
+                          multiplier: def.multiplier,
                         });
                       }}
                     >
-                      <option value="EUR">EUR</option>
-                      <option value="CHF">CHF</option>
+                      {POSITION_KIND_ORDER.map((k) => (
+                        <option key={k} value={k}>
+                          {kindLabel(k, ui)}
+                        </option>
+                      ))}
                     </select>
+
+                    <div className="segmented-toggle gn-basis-toggle" role="group" aria-label="Gross or net">
+                      {(['gross', 'net'] as GrossNetAmountBasis[]).map((basis) => (
+                        <button
+                          key={basis}
+                          type="button"
+                          disabled={isFixedNet && basis === 'gross'}
+                          className={pos.basis === basis ? 'active' : ''}
+                          aria-pressed={pos.basis === basis}
+                          onClick={() => updatePosition(pos.id, { basis })}
+                        >
+                          {basis === 'gross' ? ui.gnBasisGross : ui.gnBasisNet}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn btn-sm gn-remove-btn"
+                      disabled={input.positions.length <= 1}
+                      aria-label={ui.gnBtnRemovePosition}
+                      title={ui.gnBtnRemovePosition}
+                      onClick={() => handleRemovePosition(pos.id)}
+                    >
+                      ×
+                    </button>
                   </div>
 
-                  <span className="gn-times" aria-hidden="true">×</span>
+                  <div className="gn-pos-bottom">
+                    <div className="field">
+                      <label htmlFor={`gn-amt-${pos.id}`}>{ui.gnFieldAmountLabel}</label>
+                      <WheelNumberInput
+                        id={`gn-amt-${pos.id}`}
+                        min={0}
+                        step={100}
+                        shiftStep={500}
+                        decimals={2}
+                        value={pos.amount}
+                        onValueChange={(next) => updatePosition(pos.id, { amount: next })}
+                      />
+                    </div>
 
-                  <div className="gn-mult-cell">
-                    <WheelNumberInput
-                      id={`gn-mult-${pos.id}`}
-                      min={0}
-                      max={36}
-                      step={1}
-                      decimals={2}
-                      value={pos.multiplier}
-                      onValueChange={(next) =>
-                        updatePosition(pos.id, { multiplier: Math.min(36, Math.max(0, next)) })
-                      }
-                    />
+                    <div className="field">
+                      <label htmlFor={`gn-cur-${pos.id}`}>{ui.scenarioCurrencyLabel}</label>
+                      <select
+                        id={`gn-cur-${pos.id}`}
+                        className="gn-pos-currency"
+                        value={posCurrency}
+                        onChange={(e) => {
+                          const nextCur = e.target.value as GrossNetCurrency;
+                          updatePosition(pos.id, {
+                            currency: nextCur === calcCurrency ? undefined : nextCur,
+                          });
+                        }}
+                      >
+                        <option value="EUR">EUR</option>
+                        <option value="CHF">CHF</option>
+                      </select>
+                    </div>
+
+                    <span className="gn-times" aria-hidden="true">×</span>
+
+                    <div className="field">
+                      <label htmlFor={`gn-mult-${pos.id}`}>{ui.gnFieldMultiplierLabel}</label>
+                      <WheelNumberInput
+                        id={`gn-mult-${pos.id}`}
+                        min={0}
+                        max={36}
+                        step={1}
+                        decimals={2}
+                        value={pos.multiplier}
+                        onValueChange={(next) =>
+                          updatePosition(pos.id, { multiplier: Math.min(36, Math.max(0, next)) })
+                        }
+                      />
+                    </div>
+
+                    <span className="gn-raw-year">= {formatCurrency(rawYear, locale, posCurrency)}</span>
                   </div>
-
-                  <span className="gn-raw-year">{formatCurrency(rawYear, locale, posCurrency)}</span>
-
-                  <button
-                    type="button"
-                    className="btn btn-sm gn-remove-btn"
-                    disabled={input.positions.length <= 1}
-                    aria-label={ui.gnBtnRemovePosition}
-                    title={ui.gnBtnRemovePosition}
-                    onClick={() => handleRemovePosition(pos.id)}
-                  >
-                    ×
-                  </button>
                 </div>
               );
             })}
