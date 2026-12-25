@@ -8,6 +8,7 @@ interface ShareBarProps {
   onOpenImportJson: () => void;
   onCopyUrl: () => void;
   onOpenQr: () => void;
+  onPrint: () => void;
   onExportBackup: () => void;
   onImportBackup: (rawJson: string) => void;
 }
@@ -19,6 +20,7 @@ export function ShareBar({
   onOpenImportJson,
   onCopyUrl,
   onOpenQr,
+  onPrint,
   onExportBackup,
   onImportBackup,
 }: ShareBarProps) {
@@ -55,6 +57,9 @@ export function ShareBar({
           </button>
           <button type="button" className="btn" onClick={onOpenQr}>
             {ui.btnShowQr}
+          </button>
+          <button type="button" className="btn" onClick={onPrint}>
+            {ui.btnPrintPdf}
           </button>
         </div>
       </div>

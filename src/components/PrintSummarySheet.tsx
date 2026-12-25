@@ -1,0 +1,320 @@
+import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
+import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
+import {
+  getAllV2Children,
+  getAllV2Parents,
+  type V2ScenarioPayload,
+} from '../domain/v2Types';
+import {
+  compareNaturalId,
+  formatChildName,
+  formatFlowArrow,
+  formatParentName,
+} from '../i18n/entityLabels';
+import { LEGAL_CATALOG, resolveJurisdictionKey } from '../i18n/legalCatalog';
+import { formatCurrency, formatPercent, type Locale } from '../i18n/locale';
+import type { UiCatalog } from '../i18n/uiCatalog';
+import { formatRulesetWarning } from '../i18n/warningCatalog';
+
+interface PrintSummarySheetProps {
+  payload: V2ScenarioPayload;
+  result: V2RulesetCalculationResult;
+  childBenefits: ChildBenefitsSummary;
+  primaryCountry: string;
+  localRegion?: string;
+  localLabel?: string;
+  locale: Locale;
+  ui: UiCatalog;
+}
+
+function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
+  switch (code) {
+    case 'at_familienbeihilfe_kab':
+      return ui.benefitLabelAtFbhKab;
+    case 'at_schulstartgeld':
+      return ui.benefitLabelAtSchulstart;
+    case 'at_familienbonus_plus':
+      return ui.benefitLabelAtFabo;
+    case 'at_unterhaltsabsetzbetrag':
+      return ui.benefitLabelAtUhab;
+    case 'de_kindergeld':
+      return ui.benefitLabelDeKindergeld;
+    case 'ch_familienzulage':
+      return ui.benefitLabelChFamilienzulage;
+  }
+}
+
+export function PrintSummarySheet({
+  payload,
+  result,
+  childBenefits,
+  primaryCountry,
+  localRegion,
+  localLabel,
+  locale,
+  ui,
+}: PrintSummarySheetProps) {
+  const legal = LEGAL_CATALOG[locale];
+  const jurisdiction = legal.jurisdictions[resolveJurisdictionKey(primaryCountry)];
+  const fmt = (amount: number) => formatCurrency(amount, locale, result.currency);
+  const allParents = getAllV2Parents(payload);
+  const allChildren = getAllV2Children(payload);
+  const isGeneric = payload.modelId === 'generic_v1' || payload.modelId === 'at_stub';
+  const generatedAt = new Intl.DateTimeFormat(locale === 'de' ? 'de-AT' : 'en-GB', {
+    dateStyle: 'medium',
+  }).format(new Date());
+
+  const childTransfers = [
+    ...(result.childSupport.interParentTransfers ?? []),
+    ...(result.childSupport.directChildTransfers ?? []),
+  ];
+
+  return (
+    <article className="print-summary-sheet" aria-hidden="true">
+      <header className="print-header">
+        <div>
+          <h1>{ui.printSheetTitle}</h1>
+          <div className="print-meta-line">
+            <span>
+              <strong>{payload.year}</strong>
+            </span>
+            <span>
+              {payload.modelId} · {primaryCountry} · {result.currency}
+            </span>
+            {localLabel ? <span>{localLabel}</span> : null}
+            {localRegion ? (
+              <span>
+                {ui.localRegionBadgePrefix}: {localRegion}
+              </span>
+            ) : null}
+          </div>
+        </div>
+        <div className="print-date">
+          {ui.printGeneratedOn}: {generatedAt}
+        </div>
+      </header>
+
+      <div className="print-grid-2">
+        <section className="print-box">
+          <h2>{ui.printParentsHeading}</h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>{ui.compareMetric}</th>
+                <th className="num">{ui.netAnnualLabel}</th>
+                <th className="num">÷ 12</th>
+                {isGeneric && <th className="num">%</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {allParents.map((p) => (
+                <tr key={p.id}>
+                  <td>{formatParentName(p.id, locale)}</td>
+                  <td className="num">{fmt(p.netAnnual)}</td>
+                  <td className="num">{fmt(p.netAnnual / 12)}</td>
+                  {isGeneric && <td className="num">{formatPercent(p.pct, locale)} %</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="print-box">
+          <h2>{ui.printChildrenHeading}</h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>{ui.compareMetric}</th>
+                <th>{ui.printColAge}</th>
+                <th>{ui.printColCare}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allChildren.map((ch) => {
+                const ageText = ch.birth ?? ch.ageBracket ?? '–';
+                const careText =
+                  ch.payoutMode === 'direct_to_child'
+                    ? ui.directToChildSummary.replace('child_1', formatChildName(ch.id, locale))
+                    : ch.parentIds
+                        .map((pid) => {
+                          const shortLetter = pid.replace('parent_', '').toUpperCase();
+                          const pct = formatPercent((ch.parentShares[pid] ?? 0) * 100, locale);
+                          return `${shortLetter} ${pct} %`;
+                        })
+                        .join(' · ');
+                return (
+                  <tr key={ch.id}>
+                    <td>{formatChildName(ch.id, locale)}</td>
+                    <td>{ageText}</td>
+                    <td>{careText}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <section className="print-result-box">
+        <h2>{ui.printResultsHeading}</h2>
+        <div className="print-flows">
+          {childTransfers.length === 0 ? (
+            <div className="print-flow-row">
+              <span>{ui.childFlowBadge}</span>
+              <strong>
+                {ui.flowBalanced} ({fmt(0)})
+              </strong>
+            </div>
+          ) : (
+            childTransfers.map((t, idx) => (
+              <div key={`${t.from}-${t.to}-${idx}`} className="print-flow-row">
+                <span>
+                  {ui.childFlowBadge}: {formatFlowArrow(t.from, t.to, locale)}
+                </span>
+                <strong>
+                  {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)}/Mo)
+                </strong>
+              </div>
+            ))
+          )}
+
+          {result.spousalSupport.enabled &&
+            result.spousalSupport.transfers.map((t, idx) => (
+              <div key={`sp-${t.from}-${t.to}-${idx}`} className="print-flow-row">
+                <span>
+                  {ui.spousalFlowTitle}: {formatFlowArrow(t.from, t.to, locale)}
+                </span>
+                <strong>
+                  {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)}/Mo)
+                </strong>
+              </div>
+            ))}
+        </div>
+
+        {result.shortfalls && result.shortfalls.length > 0 && (
+          <div className="print-shortfall">
+            <strong>{ui.shortfallTitle}:</strong>{' '}
+            {result.shortfalls
+              .map(
+                (sf) =>
+                  `${formatParentName(sf.parentId, locale)}: ${fmt(sf.availableAnnual)} / ${fmt(sf.requiredAnnual)} (−${fmt(sf.shortfallAnnual)})`,
+              )
+              .join(' · ')}
+          </div>
+        )}
+      </section>
+
+      {childBenefits.items.length > 0 && (
+        <section className="print-box">
+          <h2>
+            {ui.benefitsCardTitle} ({childBenefits.country} · {childBenefits.currency})
+          </h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>{ui.benefitsColMeasure}</th>
+                <th className="num">{ui.benefitsColAnnual}</th>
+                <th className="num">÷ 12</th>
+                <th>{ui.benefitsColRecipient}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {childBenefits.items.map((item) => {
+                const recipientText = Object.entries(item.payoutShares)
+                  .sort(([a], [b]) => compareNaturalId(a, b))
+                  .map(([party, share]) => {
+                    const name =
+                      party === 'child'
+                        ? formatChildName(item.childId, locale)
+                        : formatParentName(party, locale);
+                    return share >= 0.999
+                      ? name
+                      : `${name} (${formatPercent(share * 100, locale)} %)`;
+                  })
+                  .join(' · ');
+                return (
+                  <tr key={`${item.code}-${item.childId}`}>
+                    <td>
+                      {allChildren.length > 1 ? `${formatChildName(item.childId, locale)}: ` : ''}
+                      {benefitLabel(item.code, ui)}
+                    </td>
+                    <td className="num">{fmt(item.amountAnnual)}</td>
+                    <td className="num">{fmt(item.amountMonthly)}</td>
+                    <td>{recipientText}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="print-totals-line">
+            {ui.benefitsPayoutTotalsLabel}:{' '}
+            {Object.entries(childBenefits.payoutTotalsByParty)
+              .sort(([a], [b]) => compareNaturalId(a, b))
+              .map(([party, amount]) => {
+                const name =
+                  party === 'child'
+                    ? locale === 'de'
+                      ? 'Kind'
+                      : 'Child'
+                    : formatParentName(party, locale);
+                return `${name}: ${fmt(amount)}`;
+              })
+              .join(' · ')}{' '}
+            ({fmt(childBenefits.totalBenefitsAnnual)})
+          </div>
+
+          {childBenefits.poolEnabled && childBenefits.pool && (
+            <div className="print-pool-box">
+              <strong>{ui.benefitsPoolResultTitle}:</strong>{' '}
+              <span>
+                {ui.benefitsPoolFormulaLabel}:{' '}
+                {fmt(childBenefits.pool.totalParentContributionsAnnual)} +{' '}
+                {fmt(childBenefits.pool.totalBenefitsAnnual)} ={' '}
+                <strong>{fmt(childBenefits.pool.totalPoolAnnual)}</strong>
+              </span>
+              {childBenefits.pool.interParentTransfers.map((t, idx) => (
+                <div key={`pp-${idx}`} className="print-flow-row">
+                  <span>{formatFlowArrow(t.from, t.to, locale)}</span>
+                  <strong>
+                    {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)}/Mo)
+                  </strong>
+                </div>
+              ))}
+              {childBenefits.pool.directChildTransfers.map((t, idx) => (
+                <div key={`pd-${idx}`} className="print-flow-row">
+                  <span>{formatFlowArrow(t.from, t.to, locale)}</span>
+                  <strong>
+                    {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)}/Mo)
+                  </strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {result.warnings.length > 0 && (
+        <section className="print-box">
+          <h2>{ui.warningsTitle}</h2>
+          <ul className="print-warnings">
+            {result.warnings.map((w, idx) => (
+              <li key={`${w.code}-${idx}`}>
+                {w.originalTerm ? <em>[{w.originalTerm}] </em> : null}
+                {formatRulesetWarning(w, locale)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <footer className="print-disclaimer">
+        <strong>{legal.nonBindingDisclaimer}</strong>
+        <div>{legal.legalScopeNote}</div>
+        <div>
+          {ui.jurisdictionLabel}: {jurisdiction.label} (<code>{payload.modelId}</code>) ·{' '}
+          {ui.printPrivateExcludedNote}
+        </div>
+      </footer>
+    </article>
+  );
+}

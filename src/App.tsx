@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { encodeShareUrl, exportScenarioJson } from './codec/shareCodec';
 import { decodeShareV2Hash, encodeShareV2Url, exportScenarioV2Json } from './codec/v2ShareCodec';
+import { PrintSummarySheet } from './components/PrintSummarySheet';
 import { ResultPanel } from './components/ResultPanel';
 import { ScenarioForm } from './components/ScenarioForm';
 import { ScenarioSlotsBar } from './components/ScenarioSlotsBar';
@@ -1510,6 +1511,7 @@ export function App() {
           void handleCopyUrl();
         }}
         onOpenQr={() => setIsQrOpen(true)}
+        onPrint={() => window.print()}
         onExportBackup={handleExportStoreBackup}
         onImportBackup={handleImportStoreBackup}
       />
@@ -1585,6 +1587,17 @@ export function App() {
           />
         )}
       </Suspense>
+
+      <PrintSummarySheet
+        payload={payload}
+        result={v2Result}
+        childBenefits={childBenefits}
+        primaryCountry={primaryCountry}
+        localRegion={normalizedLocalRegion}
+        localLabel={localLabel}
+        locale={locale}
+        ui={ui}
+      />
     </div>
   );
 }

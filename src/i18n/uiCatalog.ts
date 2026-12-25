@@ -362,6 +362,15 @@ export interface UiCatalog {
   benefitLabelAtUhab: string;
   benefitLabelDeKindergeld: string;
   benefitLabelChFamilienzulage: string;
+  btnPrintPdf: string;
+  printSheetTitle: string;
+  printGeneratedOn: string;
+  printParentsHeading: string;
+  printChildrenHeading: string;
+  printResultsHeading: string;
+  printColAge: string;
+  printColCare: string;
+  printPrivateExcludedNote: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -729,6 +738,15 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     benefitLabelAtUhab: 'Unterhaltsabsetzbetrag',
     benefitLabelDeKindergeld: 'Kindergeld',
     benefitLabelChFamilienzulage: 'Familienzulage',
+    btnPrintPdf: 'Drucken / PDF',
+    printSheetTitle: 'ShareSketch — Szenario-Übersicht (unverbindlich)',
+    printGeneratedOn: 'Erstellt am',
+    printParentsHeading: 'Elternteile & Einkommen',
+    printChildrenHeading: 'Kinder & Betreuung',
+    printResultsHeading: 'Ausgleich & Zahlungsflüsse',
+    printColAge: 'Alter / Geburt',
+    printColCare: 'Betreuung',
+    printPrivateExcludedNote: 'Hinweis: Private Brutto-Netto-Detaildaten sind aus Datenschutzgründen nicht in diesem Ausdruck enthalten.',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1093,5 +1111,14 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     benefitLabelAtUhab: 'Unterhaltsabsetzbetrag',
     benefitLabelDeKindergeld: 'Kindergeld',
     benefitLabelChFamilienzulage: 'Familienzulage',
+    btnPrintPdf: 'Print / PDF',
+    printSheetTitle: 'ShareSketch — Scenario Summary (non-binding)',
+    printGeneratedOn: 'Generated on',
+    printParentsHeading: 'Parents & income',
+    printChildrenHeading: 'Children & care',
+    printResultsHeading: 'Compensation & cash flows',
+    printColAge: 'Age / birth',
+    printColCare: 'Care split',
+    printPrivateExcludedNote: 'Note: Private Gross-to-Net calculator details are excluded from this printout for privacy.',
   },
 };
