@@ -150,3 +150,103 @@ The default screen stays as simple as V1; additional concepts appear strictly vi
   - `direct_to_child` emits up to two independent transfers (`parent_a → child_1`, `parent_b → child_1`) and ignores `careShareA`.
   - `spousal` stays strictly separated from `child`; cross-recipient netting with `child_1` is never emitted.
   - Default `payoutMode: 'between_parents'` and disabled `spousal` are omitted from serialized `v: 2` payloads.
+
+## 6. Shared Multi-Jurisdiction Architecture & Gap Analysis (AT / DE / CH)
+
+Planning Austria ([v2-at-ruleset.md](./v2-at-ruleset.md)), Germany ([v2-de-ruleset.md](./v2-de-ruleset.md)), and Switzerland ([v2-ch-ruleset.md](./v2-ch-ruleset.md)) in parallel surfaces **7 shared gaps** between the current V2 prototype and real national rulesets. All 7 must be resolved cleanly in Step 5 before (or alongside) implementing individual adapters.
+
+> Status: Planning specification only. `specs.md` (V1) and all `src/` runtime code remain unchanged in Step 4.
+
+### 6.1 Upgraded `V2RulesetAdapter` Contract
+The current `RulesetAdapter` operates on `V1ScenarioPayload -> CalculationResult`, which cannot represent multi-child, multi-parent, `direct_to_child`, `spousal`, currency, warnings, or calculation traces.
+
+```ts
+export type RulesetModelId = 'generic_v1' | 'at_stub' | 'at_v1' | 'de_v1' | 'ch_v1';
+export type CurrencyCode = 'EUR' | 'CHF';
+
+export interface RulesetTraceStep {
+  code: string;
+  label: string;
+  value?: number;
+  formula?: string;
+}
+
+export interface RulesetShortfallInfo {
+  parentId: ParentPartyId;
+  requiredAnnual: number;
+  availableAnnual: number;
+  shortfallAnnual: number; // Mangelfall (DE) / Manko (CH) / Belastungsgrenze (AT)
+  scalingFactor: number; // 0..1 applied across equal-rank claims
+}
+
+export interface V2RulesetCalculationResult extends V2CalculationResult {
+  currency: CurrencyCode;
+  warnings: readonly RulesetWarning[];
+  trace: readonly RulesetTraceStep[];
+  shortfalls?: readonly RulesetShortfallInfo[];
+}
+
+export interface V2RulesetAdapter {
+  readonly modelId: RulesetModelId;
+  readonly supportedCountries: readonly IsoCountry[] | '*';
+  readonly defaultCurrency: CurrencyCode;
+  calculate(payload: V2ScenarioPayload, context?: RulesetContext): V2RulesetCalculationResult;
+  warnings(payload: V2ScenarioPayload, context?: RulesetContext): readonly RulesetWarning[];
+}
+```
+
+- `at_stub` stays registered as a deprecated compatibility alias so existing links/tests never break.
+- `generic_v1` stays mathematically untouched (`src/domain/engine.ts`).
+- `context.localRegion` (`AT-9`, `DE-BY`, `CH-ZH`, `CH-GE`, …) may be read **exclusively** for non-exported informational hints or cantonal/OLG reference lookups and must **never** be persisted into `#s=`, QR, or share JSON payloads.
+
+### 6.2 Currency Support (`EUR` / `CHF`)
+- Add optional `currency?: 'EUR' | 'CHF'` on `V2ScenarioPayload`.
+- **Compact wire rule:** Omit `currency` when it equals the default derived from `modelId` / primary country (`ch_v1` or `CH` → `'CHF'`, otherwise `'EUR'`).
+- UI formatting (`formatCurrency`) switches dynamically to `result.currency`.
+
+### 6.3 Age Resolution & Mid-Year Transitions
+The generic V1 `ageBracket` (`'0-2' | '3-9' | '10-18' | '19+'`) does not align with national age tiers:
+
+| Jurisdiction | National Age Tiers | Notes |
+| --- | --- | --- |
+| **Generic V1** | `0-2`, `3-9`, `10-18`, `19+` | Too coarse for AT/DE/CH |
+| **AT (`at_v1`)** | `0-5`, `6-9`, `10-14`, `15-19`, `20+` (Prozent: `0-5`: 16 %, `6-9`: 18 %, `10-14`: 20 %, `15+`: 22 %) | `10-18` spans two tiers! |
+| **DE (`de_v1`)** | `0-5`, `6-11`, `12-17`, `18+` | `3-9` & `10-18` span two tiers! |
+| **CH (`ch_v1`)** | Grundbetrag: `0-9`, `10+`; Schulstufen: `0-4`, `5-11`, `12-15`, `16+`; FamZG: `0-15`, `16-25` | Needs birth month for Schulstufe / Ausbildung |
+
+**Shared resolution rule:**
+1. **`child.birth` (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`) is primary** whenever present.
+2. When `child.birth` includes a month `m > 1` and crosses a national tier boundary in `payload.year`, adapters compute exact month-weighted annual amounts: `((m - 1) / 12) * tierBefore + ((13 - m) / 12) * tierAfter` and emit `age_tier_mid_year_transition` (`severity: 'info'`).
+3. **Fallback when only `ageBracket` is given:** Deterministic midpoint/conservative mapping defined in each country spec, always emitting `age_bracket_coarse_mapping` (`severity: 'warning'`) when the V1 bracket spans multiple national tiers.
+
+### 6.4 Compact Shared Optional Inputs (`V2ScenarioPayload`)
+To keep the `2500`-char URL/QR budget intact, every field below is optional, strictly allowlisted, and **omitted on wire when unset or at default**:
+
+| Scope | Field | Type | Used By | Purpose |
+| --- | --- | --- | --- | --- |
+| Child (`child` & `children[]`) | `ownIncomeAnnual` | `number >= 0` | AT, DE, CH | Apprentice pay / student income reducing demand |
+| Child (`child` & `children[]`) | `childcareCostAnnual` | `number >= 0` | DE, CH (opt. AT) | Kita / Hort / Mehrbedarf / Fremdbetreuung |
+| Child (`child` & `children[]`) | `benefitRecipient` | `ParentPartyId \| 'split' \| 'child'` | DE, CH (info AT) | Who receives `Kindergeld` / `Familienzulagen` / `Familienbeihilfe` |
+| Parent (`parents.a/b` & `extraParents[]`) | `employmentStatus` | `'employed' \| 'not_employed'` | DE (info CH) | Selects DE `Selbstbehalt` (1,450 vs. 1,200 €/mo) |
+| Parent (`parents.a/b` & `extraParents[]`) | `livingCostAnnual` | `number >= 0` | CH (info AT/DE) | Actual housing/health-insurance costs for CH Existenzminimum |
+| Parent (`parents.a/b` & `extraParents[]`) | `otherChildObligations` | `number >= 0` | AT, DE, CH | External children not modeled as tabs in this scenario |
+
+- Strict privacy invariant unchanged: **never** add `lang`, `region`, `label`, real names, tax IDs, or bank details to any share payload.
+
+### 6.5 Versioned Annual Reference Tables
+Place pure, static TypeScript data modules under `src/domain/rulesets/tables/`:
+- `atTables.ts` (2025, 2026: `Regelbedarf`, `Familienbeihilfe` / `Kinderabsetzbetrag` info rates)
+- `deTables.ts` (2025, 2026: 15-group Düsseldorfer Tabelle, `Bedarfskontrollbetrag`, `Kindergeld`, `Selbstbehalt`)
+- `chTables.ts` (2025, 2026: `Grundbeträge`, federal FamZG minimums, selected cantonal overrides e.g. `CH-ZH`, `CH-GE`)
+
+**Year fallback rule:** If `payload.year` has no table entry, use the nearest/latest available table year and emit `table_year_fallback` (`severity: 'warning'`).
+
+### 6.6 Patchwork vs. 3+ Co-Parenting Contract
+- **Patchwork (2 participating parents per child across multiple children):** Supported natively by AT, DE, and CH. Each parent's competing-obligation count (`AT` Konkurrenzabzüge, `DE` Berechtigtenanzahl / Höher- & Herabstufung, `CH` Existenzminimum / Überschussköpfe) derives automatically from all children where that parent participates, plus optional `otherChildObligations`. Pairwise separation (`A↔B`, `A↔C`, `B↔C`) stays strictly preserved.
+- **3+ Co-Parenting (`child.parentIds.length >= 3`):** National laws do not define standardized 3-parent tables. For any child with 3+ participating parents, national adapters emit `multi_parent_national_fallback` (`severity: 'warning'`) and fall back cleanly to proportional `generic_v1` multi-parent settlement for that specific child while still computing standard national results for any 2-parent sibling tabs.
+
+### 6.7 Progressive UI Model Selector & Warnings Panel
+- Add a clean model selector in the header/inputs (`generic_v1` default, `at_v1`, `de_v1`, `ch_v1`).
+- Show only the optional fields relevant to the active model (e.g., `employmentStatus` for DE, `livingCostAnnual` for CH, `ownIncomeAnnual` / `childcareCostAnnual` / `benefitRecipient` where applicable).
+- Render `warnings` and optional `shortfalls` clearly in `ResultPanel` alongside the non-binding legal disclaimer (`src/i18n/legalCatalog.ts`) preserving `originalTerm`.
+- Keep V1 backward compatibility intact (`toV1IfCompatible` already excludes non-`generic_v1` models).
