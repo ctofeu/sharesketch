@@ -153,6 +153,9 @@ export function removeChildAndRenumber(
       ? { parentShares: { ...first.parentShares } }
       : {}),
     ...(Object.keys(firstParentPcts).length > 0 ? { parentPcts: firstParentPcts } : {}),
+    ...(first.ownIncomeAnnual !== undefined ? { ownIncomeAnnual: first.ownIncomeAnnual } : {}),
+    ...(first.childcareCostAnnual !== undefined ? { childcareCostAnnual: first.childcareCostAnnual } : {}),
+    ...(first.benefitRecipient !== undefined ? { benefitRecipient: first.benefitRecipient } : {}),
     ...(first.c !== undefined ? { c: first.c } : {}),
     ...(first.cp !== undefined ? { cp: first.cp } : {}),
   };
@@ -178,6 +181,9 @@ export function removeChildAndRenumber(
       ...(c.payoutMode === 'direct_to_child' ? { payoutMode: 'direct_to_child' } : {}),
       ...(!isStandardAB ? { parentShares: { ...c.parentShares } } : {}),
       ...(Object.keys(extraPcts).length > 0 ? { parentPcts: extraPcts } : {}),
+      ...(c.ownIncomeAnnual !== undefined ? { ownIncomeAnnual: c.ownIncomeAnnual } : {}),
+      ...(c.childcareCostAnnual !== undefined ? { childcareCostAnnual: c.childcareCostAnnual } : {}),
+      ...(c.benefitRecipient !== undefined ? { benefitRecipient: c.benefitRecipient } : {}),
       ...(c.c !== undefined ? { c: c.c } : {}),
       ...(c.cp !== undefined ? { cp: c.cp } : {}),
     };
@@ -187,11 +193,12 @@ export function removeChildAndRenumber(
     v: 2,
     modelId: payload.modelId,
     year: payload.year,
+    ...(payload.currency ? { currency: payload.currency } : {}),
     child: nextChild,
     ...(nextExtras.length > 0 ? { children: nextExtras } : {}),
     parents: {
-      a: { netAnnual: payload.parents.a.netAnnual, pct: first.pctA },
-      b: { netAnnual: payload.parents.b.netAnnual, pct: first.pctB },
+      a: { ...payload.parents.a, pct: first.pctA },
+      b: { ...payload.parents.b, pct: first.pctB },
     },
     ...(payload.extraParents && payload.extraParents.length > 0
       ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
@@ -258,6 +265,7 @@ export function removeSpousalAndRenumber(
     v: 2,
     modelId: payload.modelId,
     year: payload.year,
+    ...(payload.currency ? { currency: payload.currency } : {}),
     child: { ...payload.child },
     ...(payload.children && payload.children.length > 0
       ? { children: payload.children.map((c) => ({ ...c })) }
@@ -296,6 +304,11 @@ export function removeParentAndRenumber(
       id: newId,
       netAnnual: p.netAnnual,
       pct: p.pct,
+      ...(p.employmentStatus !== undefined ? { employmentStatus: p.employmentStatus } : {}),
+      ...(p.livingCostAnnual !== undefined ? { livingCostAnnual: p.livingCostAnnual } : {}),
+      ...(p.otherChildObligations !== undefined
+        ? { otherChildObligations: p.otherChildObligations }
+        : {}),
     };
   });
 
@@ -341,6 +354,13 @@ export function removeParentAndRenumber(
       }
     }
 
+    const mappedRecipient =
+      child.benefitRecipient === 'split' || child.benefitRecipient === 'child'
+        ? child.benefitRecipient
+        : child.benefitRecipient
+          ? idMap.get(child.benefitRecipient)
+          : undefined;
+
     return {
       id: child.id,
       careShareA: finalShares.parent_a ?? child.careShareA,
@@ -351,6 +371,9 @@ export function removeParentAndRenumber(
       ...(child.payoutMode === 'direct_to_child' ? { payoutMode: 'direct_to_child' as const } : {}),
       ...(!isStandardAB ? { parentShares: finalShares } : {}),
       ...(Object.keys(extraPcts).length > 0 ? { parentPcts: extraPcts } : {}),
+      ...(child.ownIncomeAnnual !== undefined ? { ownIncomeAnnual: child.ownIncomeAnnual } : {}),
+      ...(child.childcareCostAnnual !== undefined ? { childcareCostAnnual: child.childcareCostAnnual } : {}),
+      ...(mappedRecipient !== undefined ? { benefitRecipient: mappedRecipient } : {}),
       ...(child.c !== undefined ? { c: child.c } : {}),
       ...(child.cp !== undefined ? { cp: child.cp } : {}),
     };
@@ -381,16 +404,35 @@ export function removeParentAndRenumber(
     v: 2,
     modelId: payload.modelId,
     year: payload.year,
+    ...(payload.currency ? { currency: payload.currency } : {}),
     child: nextChild,
     ...(nextExtras.length > 0 ? { children: nextExtras } : {}),
     parents: {
       a: {
         netAnnual: renumberedParents[0].netAnnual,
         pct: firstChild.pctA,
+        ...(renumberedParents[0].employmentStatus !== undefined
+          ? { employmentStatus: renumberedParents[0].employmentStatus }
+          : {}),
+        ...(renumberedParents[0].livingCostAnnual !== undefined
+          ? { livingCostAnnual: renumberedParents[0].livingCostAnnual }
+          : {}),
+        ...(renumberedParents[0].otherChildObligations !== undefined
+          ? { otherChildObligations: renumberedParents[0].otherChildObligations }
+          : {}),
       },
       b: {
         netAnnual: renumberedParents[1].netAnnual,
         pct: firstChild.pctB,
+        ...(renumberedParents[1].employmentStatus !== undefined
+          ? { employmentStatus: renumberedParents[1].employmentStatus }
+          : {}),
+        ...(renumberedParents[1].livingCostAnnual !== undefined
+          ? { livingCostAnnual: renumberedParents[1].livingCostAnnual }
+          : {}),
+        ...(renumberedParents[1].otherChildObligations !== undefined
+          ? { otherChildObligations: renumberedParents[1].otherChildObligations }
+          : {}),
       },
     },
     ...(nextExtraParents.length > 0 ? { extraParents: nextExtraParents } : {}),

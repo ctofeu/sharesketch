@@ -378,4 +378,46 @@ describe('V2 migration, validation & share codec', () => {
     };
     expect(validateV2ScenarioPayload(tooMany).ok).toBe(false);
   });
+
+  it('validates and canonicalizes optional national ruleset fields (AT/DE/CH)', () => {
+    const chPayload: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      currency: 'CHF', // default for ch_v1 -> omitted on wire
+      child: {
+        id: 'child_1',
+        careShareA: 0,
+        ownIncomeAnnual: 1200,
+        childcareCostAnnual: 6000,
+        benefitRecipient: 'parent_b',
+      },
+      parents: {
+        a: { netAnnual: 84000, pct: 0, employmentStatus: 'employed', livingCostAnnual: 21600, otherChildObligations: 1 },
+        b: { netAnnual: 48000, pct: 0, employmentStatus: 'not_employed', livingCostAnnual: 19200, otherChildObligations: 0 },
+      },
+    };
+    const res = validateV2ScenarioPayload(chPayload);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.payload.currency).toBeUndefined();
+    expect(res.payload.parents.a.employmentStatus).toBeUndefined();
+    expect(res.payload.parents.b.employmentStatus).toBe('not_employed');
+    expect(res.payload.parents.b.otherChildObligations).toBeUndefined();
+    expect(res.payload.child.childcareCostAnnual).toBe(6000);
+
+    // Invalid currency / employment / benefitRecipient
+    expect(validateV2ScenarioPayload({ ...chPayload, currency: 'USD' }).ok).toBe(false);
+    expect(
+      validateV2ScenarioPayload({
+        ...chPayload,
+        parents: { ...chPayload.parents, a: { netAnnual: 10000, pct: 0, employmentStatus: 'freelance' } },
+      }).ok,
+    ).toBe(false);
+    expect(
+      validateV2ScenarioPayload({
+        ...chPayload,
+        child: { ...chPayload.child, benefitRecipient: 'parent_z' },
+      }).ok,
+    ).toBe(false);
+  });
 });

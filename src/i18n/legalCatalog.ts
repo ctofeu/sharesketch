@@ -59,9 +59,9 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
         officialLinks: [],
       },
       AT: {
-        label: 'Österreich (generic_v1 aktiv)',
+        label: 'Österreich (ABGB / Prozentmethode)',
         originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-        note: 'Länderspezifische AT-Regeln (Prozentmethode, Regelbedarf, Familienbeihilfe) folgen in einem künftigen Adapter.',
+        note: 'Unverbindliche AT-Skizze (Prozentmethode, Regelbedarf, Luxusgrenze, keine Anrechnung der Familienbeihilfe).',
         officialLinks: [
           {
             label: 'RIS: ABGB § 231',
@@ -78,9 +78,9 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
         ],
       },
       DE: {
-        label: 'Deutschland (generic_v1 aktiv)',
+        label: 'Deutschland (Düsseldorfer Tabelle)',
         originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
-        note: 'Länderspezifische DE-Regeln (Düsseldorfer Tabelle, Kindergeld) folgen in einem künftigen Adapter.',
+        note: 'Unverbindliche DE-Skizze (Düsseldorfer Tabelle, Kindergeld, Selbstbehalt / Mangelfall).',
         officialLinks: [
           {
             label: 'BMJ: BGB § 1601',
@@ -97,9 +97,9 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
         ],
       },
       CH: {
-        label: 'Schweiz (generic_v1 aktiv)',
+        label: 'Schweiz (Zweistufige Methode)',
         originalTerm: 'Kindesunterhalt (Bar- & Betreuungsunterhalt)',
-        note: 'CH-spezifische Regeln (zweistufige Methode, Familienzulagen) folgen in einem künftigen Adapter.',
+        note: 'Unverbindliche CH-Skizze (BGE 147 III 265, Familienzulagen, Manko-Schutz).',
         officialLinks: [
           {
             label: 'Fedlex: ZGB (SR 210)',
@@ -143,9 +143,9 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
         officialLinks: [],
       },
       AT: {
-        label: 'Austria (generic_v1 active)',
+        label: 'Austria (ABGB / percentage method)',
         originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-        note: 'AT-specific legal rules (percentage method, Regelbedarf, family allowance) are planned for a future adapter.',
+        note: 'Non-binding AT sketch (percentage method, Regelbedarf, Luxusgrenze, no family-allowance deduction).',
         officialLinks: [
           {
             label: 'RIS: ABGB § 231',
@@ -162,9 +162,9 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
         ],
       },
       DE: {
-        label: 'Germany (generic_v1 active)',
+        label: 'Germany (Düsseldorf Table)',
         originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
-        note: 'DE-specific legal rules (Düsseldorf Table, child benefit) are planned for a future adapter.',
+        note: 'Non-binding DE sketch (Düsseldorf Table, Kindergeld, Selbstbehalt / Mangelfall).',
         officialLinks: [
           {
             label: 'BMJ: BGB § 1601',
@@ -181,9 +181,9 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
         ],
       },
       CH: {
-        label: 'Switzerland (generic_v1 active)',
+        label: 'Switzerland (two-stage method)',
         originalTerm: 'Kindesunterhalt (Bar- & Betreuungsunterhalt)',
-        note: 'CH-specific rules (two-stage method, family allowances) are planned for a future adapter.',
+        note: 'Non-binding CH sketch (BGE 147 III 265, family allowances, Manko protection).',
         officialLinks: [
           {
             label: 'Fedlex: ZGB (SR 210)',

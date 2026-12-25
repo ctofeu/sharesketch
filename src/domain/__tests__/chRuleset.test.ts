@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { calculateChV1 } from '../rulesets/chRuleset';
+import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
+
+describe('CH ruleset adapter (ch_v1)', () => {
+  it('case 1: Residenzmodell with surplus (2:2:1) -> 1,478 CHF/mo', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0 }, // age 7 -> GB 400 + living 400 - FZ 215 = 585
+      parents: {
+        a: { netAnnual: 7000 * 12, pct: 0, livingCostAnnual: 1800 * 12 }, // single need 3000, avail 4000
+        b: { netAnnual: 4000 * 12, pct: 0, livingCostAnnual: 1600 * 12 }, // singleParent need 2950, avail 1050
+      },
+    };
+    const res = calculateChV1(scenario);
+    expect(res.currency).toBe('CHF');
+    expect(res.childSupport.betweenParentsTransfer?.monthlyAmount).toBeCloseTo(1478, 2);
+  });
+
+  it('case 2: Betreuungsunterhalt covers caring parent deficit -> 2,328 CHF/mo', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2023-01', careShareA: 0 }, // Barbedarf 585
+      parents: {
+        a: { netAnnual: 6500 * 12, pct: 0, livingCostAnnual: 1800 * 12 }, // need 3000, avail 3500
+        b: { netAnnual: 1500 * 12, pct: 0, livingCostAnnual: 1600 * 12 }, // need 2950, deficit 1450
+      },
+    };
+    const res = calculateChV1(scenario);
+    // Bar 585 + Betreuung 1450 + Surplus (1465/5=293) = 2328 CHF/mo
+    expect(res.childSupport.betweenParentsTransfer?.monthlyAmount).toBeCloseTo(2328, 2);
+  });
+
+  it('case 3: strict Manko rule protects payer Existenzminimum', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2023-01', careShareA: 0 },
+      parents: {
+        a: { netAnnual: 3400 * 12, pct: 0, livingCostAnnual: 1800 * 12 }, // need 3000, avail 400
+        b: { netAnnual: 1500 * 12, pct: 0, livingCostAnnual: 1600 * 12 }, // need 2950
+      },
+    };
+    const res = calculateChV1(scenario);
+    expect(res.childSupport.betweenParentsTransfer?.monthlyAmount).toBeCloseTo(400, 2);
+    expect(res.shortfalls).toHaveLength(1);
+    expect(res.warnings.some((w) => w.code === 'ch_manko_detected')).toBe(true);
+  });
+
+  it('case 4: Alternierende Obhut 50/50 splits Barbedarf proportionally to surplus', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2015-01', careShareA: 0.5 }, // age 11 -> Barbedarf 785
+      parents: {
+        a: { netAnnual: 7000 * 12, pct: 0, livingCostAnnual: 1800 * 12 }, // need 3150, avail 3850
+        b: { netAnnual: 5000 * 12, pct: 0, livingCostAnnual: 1800 * 12 }, // need 3150, avail 1850
+      },
+    };
+    const res = calculateChV1(scenario);
+    expect(res.childSupport.betweenParentsTransfer?.from).toBe('parent_a');
+    expect(res.childSupport.betweenParentsTransfer?.monthlyAmount).toBeGreaterThan(0);
+    expect(res.currency).toBe('CHF');
+  });
+
+  it('case 5: cantonal CH-GE localRegion applies 311 CHF/mo Kinderzulage and emits info warning', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0 },
+      parents: {
+        a: { netAnnual: 7000 * 12, pct: 0, livingCostAnnual: 1800 * 12 },
+        b: { netAnnual: 4000 * 12, pct: 0, livingCostAnnual: 1600 * 12 },
+      },
+    };
+    const federal = calculateChV1(scenario);
+    const geneva = calculateChV1(scenario, { localRegion: 'CH-GE' });
+
+    // Barbedarf drops by (311 - 215) = 96 CHF/mo; surplus increases by 96/5 = 19.2 -> net -76.8 CHF/mo
+    expect(
+      (federal.childSupport.betweenParentsTransfer?.monthlyAmount ?? 0) -
+        (geneva.childSupport.betweenParentsTransfer?.monthlyAmount ?? 0),
+    ).toBeCloseTo(76.8, 2);
+    expect(geneva.warnings.some((w) => w.code === 'ch_cantonal_allowance_local')).toBe(true);
+  });
+});

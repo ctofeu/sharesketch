@@ -51,12 +51,23 @@ export function writeStoredLocale(locale: Locale): void {
   }
 }
 
-export function formatCurrency(amount: number, locale: Locale): string {
-  const tag = locale === 'de' ? 'de-AT' : 'en-IE';
+export function formatCurrency(
+  amount: number,
+  locale: Locale,
+  currency: 'EUR' | 'CHF' = 'EUR',
+): string {
+  const tag =
+    currency === 'CHF'
+      ? locale === 'de'
+        ? 'de-CH'
+        : 'en-CH'
+      : locale === 'de'
+        ? 'de-AT'
+        : 'en-IE';
   const safe = Object.is(amount, -0) ? 0 : amount;
   return new Intl.NumberFormat(tag, {
     style: 'currency',
-    currency: 'EUR',
+    currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(safe);

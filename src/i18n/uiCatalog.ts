@@ -181,6 +181,25 @@ export interface UiCatalog {
   privacyLinksHeading: string;
   btnClearAllLocalData: string;
   statusAllLocalDataCleared: string;
+  modelSelectLabel: string;
+  modelGenericOption: string;
+  modelAtV1Option: string;
+  modelDeV1Option: string;
+  modelChV1Option: string;
+  nationalChildDetailsTitle: string;
+  childOwnIncomeLabel: string;
+  childcareCostLabel: string;
+  benefitRecipientLabel: string;
+  benefitRecipientDefault: string;
+  benefitRecipientSplit: string;
+  employmentStatusLabel: string;
+  employmentEmployed: string;
+  employmentNotEmployed: string;
+  livingCostAnnualLabel: string;
+  otherChildObligationsLabel: string;
+  warningsTitle: string;
+  shortfallTitle: string;
+  traceTitle: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -367,6 +386,25 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     privacyLinksHeading: 'Offizielle Gesetzgeber- & Behörden-Links',
     btnClearAllLocalData: 'Alle lokalen Daten löschen',
     statusAllLocalDataCleared: 'Alle lokal gespeicherten Entwürfe wurden gelöscht.',
+    modelSelectLabel: 'Rechenmodell',
+    modelGenericOption: 'Generisch (generic_v1)',
+    modelAtV1Option: 'Österreich (at_v1 · Entwurf)',
+    modelDeV1Option: 'Deutschland (de_v1 · Entwurf)',
+    modelChV1Option: 'Schweiz (ch_v1 · Entwurf)',
+    nationalChildDetailsTitle: 'Optionale Details für Landesmodell',
+    childOwnIncomeLabel: 'Eigenes Einkommen Kind / Jahr',
+    childcareCostLabel: 'Fremdbetreuungskosten / Jahr',
+    benefitRecipientLabel: 'Bezieher Familienleistung',
+    benefitRecipientDefault: 'Standard (betreuender Teil)',
+    benefitRecipientSplit: 'Geteilt',
+    employmentStatusLabel: 'Erwerbsstatus',
+    employmentEmployed: 'Erwerbstätig',
+    employmentNotEmployed: 'Nicht erwerbstätig',
+    livingCostAnnualLabel: 'Wohn- & Krankenkassenkosten / Jahr',
+    otherChildObligationsLabel: 'Weitere Unterhaltspflichten (Anz.)',
+    warningsTitle: 'Hinweise & Warnungen',
+    shortfallTitle: 'Mangelfall / Manko / Belastungsgrenze',
+    traceTitle: 'Rechenschritte (Trace)',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -550,5 +588,24 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     privacyLinksHeading: 'Official legislation & authority links',
     btnClearAllLocalData: 'Delete all local data',
     statusAllLocalDataCleared: 'All locally stored drafts have been deleted.',
+    modelSelectLabel: 'Ruleset model',
+    modelGenericOption: 'Generic (generic_v1)',
+    modelAtV1Option: 'Austria (at_v1 · draft)',
+    modelDeV1Option: 'Germany (de_v1 · draft)',
+    modelChV1Option: 'Switzerland (ch_v1 · draft)',
+    nationalChildDetailsTitle: 'Optional national-model details',
+    childOwnIncomeLabel: 'Child own income / year',
+    childcareCostLabel: 'Childcare costs / year',
+    benefitRecipientLabel: 'Benefit recipient',
+    benefitRecipientDefault: 'Default (caring parent)',
+    benefitRecipientSplit: 'Split',
+    employmentStatusLabel: 'Employment status',
+    employmentEmployed: 'Employed',
+    employmentNotEmployed: 'Not employed',
+    livingCostAnnualLabel: 'Housing & health insurance / year',
+    otherChildObligationsLabel: 'Other child obligations (count)',
+    warningsTitle: 'Notes & warnings',
+    shortfallTitle: 'Shortfall / Manko protection',
+    traceTitle: 'Calculation steps (trace)',
   },
 };

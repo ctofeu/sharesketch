@@ -1,8 +1,13 @@
 import { isValidRegionCode } from './countryPeriods';
 import { calculateGenericV1 } from './engine';
+import { atV1Adapter } from './rulesets/atRuleset';
+import { chV1Adapter } from './rulesets/chRuleset';
+import { deV1Adapter } from './rulesets/deRuleset';
 import type { CalculationResult, IsoCountry, V1ScenarioPayload } from './types';
+import { calculateScenarioV2 } from './v2Engine';
+import type { CurrencyCode, V2CalculationResult, V2ScenarioPayload } from './v2Types';
 
-export type RulesetModelId = 'generic_v1' | 'at_stub';
+export type RulesetModelId = 'generic_v1' | 'at_stub' | 'at_v1' | 'de_v1' | 'ch_v1';
 
 export interface RulesetWarning {
   code: string;
@@ -11,20 +16,53 @@ export interface RulesetWarning {
   originalTerm?: string;
 }
 
+export interface RulesetTraceStep {
+  code: string;
+  label: string;
+  value?: number;
+  formula?: string;
+}
+
+export interface RulesetShortfallInfo {
+  parentId: string;
+  requiredAnnual: number;
+  availableAnnual: number;
+  shortfallAnnual: number;
+  scalingFactor: number;
+}
+
 export interface RulesetContext {
   /** Local-only ISO-3166-2 region (e.g. AT-9, DE-BY, CH-ZH). Never stored in share payloads. */
   localRegion?: string;
 }
 
+export interface V2RulesetCalculationResult extends V2CalculationResult {
+  currency: CurrencyCode;
+  warnings: readonly RulesetWarning[];
+  trace: readonly RulesetTraceStep[];
+  shortfalls?: readonly RulesetShortfallInfo[];
+}
+
 /**
- * Pure adapter contract for calculation rulesets (see `specs/v2-ruleset-adapter.md`).
- * Implementations must be deterministic, side-effect-free, and must not mutate inputs.
+ * Pure V1 adapter contract (kept intact for backward compatibility).
  */
 export interface RulesetAdapter {
   readonly modelId: RulesetModelId;
   readonly supportedCountries: readonly IsoCountry[] | '*';
   calculate(payload: V1ScenarioPayload): CalculationResult;
   warnings(payload: V1ScenarioPayload, context?: RulesetContext): readonly RulesetWarning[];
+}
+
+/**
+ * Upgraded V2 adapter contract supporting multi-child, multi-parent,
+ * direct-to-child, multi-spousal, currencies, warnings, trace, and shortfalls.
+ */
+export interface V2RulesetAdapter {
+  readonly modelId: RulesetModelId;
+  readonly supportedCountries: readonly IsoCountry[] | '*';
+  readonly defaultCurrency: CurrencyCode;
+  calculate(payload: V2ScenarioPayload, context?: RulesetContext): V2RulesetCalculationResult;
+  warnings(payload: V2ScenarioPayload, context?: RulesetContext): readonly RulesetWarning[];
 }
 
 export const genericV1Adapter: RulesetAdapter = {
@@ -53,7 +91,7 @@ export const genericV1Adapter: RulesetAdapter = {
 };
 
 /**
- * Non-binding Austrian stub adapter placeholder.
+ * Non-binding Austrian stub adapter placeholder (deprecated compatibility alias).
  * Contains no legal formulas; delegates math unchanged to `generic_v1`.
  */
 export const atStubAdapter: RulesetAdapter = {
@@ -82,9 +120,147 @@ export const atStubAdapter: RulesetAdapter = {
   },
 };
 
+const genericV2Wrapper: V2RulesetAdapter = {
+  modelId: 'generic_v1',
+  supportedCountries: '*',
+  defaultCurrency: 'EUR',
+  calculate(payload: V2ScenarioPayload, context?: RulesetContext): V2RulesetCalculationResult {
+    const base = calculateScenarioV2(payload);
+    const warnings: RulesetWarning[] = [];
+    if (context?.localRegion && isValidRegionCode(context.localRegion)) {
+      warnings.push({
+        code: 'local_region_not_exported',
+        severity: 'info',
+        message: 'Local region is stored locally only and excluded from shared payloads.',
+      });
+    }
+    return {
+      ...base,
+      currency: payload.currency ?? 'EUR',
+      warnings,
+      trace: [],
+    };
+  },
+  warnings(_payload: V2ScenarioPayload, context?: RulesetContext): readonly RulesetWarning[] {
+    const out: RulesetWarning[] = [
+      {
+        code: 'generic_non_binding',
+        severity: 'info',
+        message: 'Non-binding generic proportional model (generic_v1).',
+      },
+    ];
+    if (context?.localRegion && isValidRegionCode(context.localRegion)) {
+      out.push({
+        code: 'local_region_not_exported',
+        severity: 'info',
+        message: 'Local region is stored locally only and excluded from shared payloads.',
+      });
+    }
+    return out;
+  },
+};
+
+const atStubV2Wrapper: V2RulesetAdapter = {
+  modelId: 'at_stub',
+  supportedCountries: ['AT'],
+  defaultCurrency: 'EUR',
+  calculate(payload: V2ScenarioPayload, context?: RulesetContext): V2RulesetCalculationResult {
+    const base = calculateScenarioV2(payload);
+    const warnings: RulesetWarning[] = [
+      {
+        code: 'at_stub_placeholder',
+        severity: 'warning',
+        message: 'Non-binding AT stub placeholder; use at_v1 for Austrian calculation rules.',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
+      },
+    ];
+    if (context?.localRegion && isValidRegionCode(context.localRegion)) {
+      warnings.push({
+        code: 'local_region_not_exported',
+        severity: 'info',
+        message: 'Local region is stored locally only and excluded from shared payloads.',
+      });
+    }
+    return {
+      ...base,
+      currency: payload.currency ?? 'EUR',
+      warnings,
+      trace: [],
+    };
+  },
+  warnings(_payload: V2ScenarioPayload, context?: RulesetContext): readonly RulesetWarning[] {
+    return atStubAdapter.warnings(
+      {
+        v: 1,
+        modelId: 'generic_v1',
+        year: 2026,
+        child: { id: 'child_1', careShareA: 0.5 },
+        parents: { a: { netAnnual: 0, pct: 0 }, b: { netAnnual: 0, pct: 0 } },
+      },
+      context,
+    );
+  },
+};
+
 export const RULESET_ADAPTERS: Readonly<Record<RulesetModelId, RulesetAdapter>> = {
   generic_v1: genericV1Adapter,
   at_stub: atStubAdapter,
+  at_v1: {
+    modelId: 'at_v1',
+    supportedCountries: ['AT'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      atV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'at_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
+  de_v1: {
+    modelId: 'de_v1',
+    supportedCountries: ['DE'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      deV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'de_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
+  ch_v1: {
+    modelId: 'ch_v1',
+    supportedCountries: ['CH'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      chV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'ch_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
+};
+
+export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapter>> = {
+  generic_v1: genericV2Wrapper,
+  at_stub: atStubV2Wrapper,
+  at_v1: atV1Adapter,
+  de_v1: deV1Adapter,
+  ch_v1: chV1Adapter,
 };
 
 export function getRulesetAdapter(modelId: string): RulesetAdapter | undefined {
@@ -94,6 +270,21 @@ export function getRulesetAdapter(modelId: string): RulesetAdapter | undefined {
   return undefined;
 }
 
+export function getV2RulesetAdapter(modelId: string): V2RulesetAdapter | undefined {
+  if (Object.prototype.hasOwnProperty.call(V2_RULESET_ADAPTERS, modelId)) {
+    return V2_RULESET_ADAPTERS[modelId as RulesetModelId];
+  }
+  return undefined;
+}
+
 export function listRulesetAdapters(): readonly RulesetAdapter[] {
   return Object.values(RULESET_ADAPTERS);
+}
+
+export function calculateScenarioWithAdapter(
+  payload: V2ScenarioPayload,
+  context?: RulesetContext,
+): V2RulesetCalculationResult {
+  const adapter = getV2RulesetAdapter(payload.modelId) ?? genericV2Wrapper;
+  return adapter.calculate(payload, context);
 }

@@ -1,0 +1,66 @@
+export interface ChYearTable {
+  year: number;
+  grundbetragSingleMonthly: number;
+  grundbetragSingleParentMonthly: number;
+  grundbetragChildUnder10Monthly: number;
+  grundbetragChild10PlusMonthly: number;
+  defaultAdultLivingCostMonthly: number;
+  defaultChildLivingCostMonthly: number;
+  highSurplusPerChildInfoMonthly: number;
+  famzgFederalMonthly: {
+    kinder: number; // 0..15
+    ausbildung: number; // 16..25
+  };
+}
+
+const CH_BASE_2025_2026 = {
+  grundbetragSingleMonthly: 1200,
+  grundbetragSingleParentMonthly: 1350,
+  grundbetragChildUnder10Monthly: 400,
+  grundbetragChild10PlusMonthly: 600,
+  defaultAdultLivingCostMonthly: 1600,
+  defaultChildLivingCostMonthly: 400,
+  highSurplusPerChildInfoMonthly: 1500,
+  famzgFederalMonthly: {
+    kinder: 215,
+    ausbildung: 268,
+  },
+};
+
+export const CH_TABLES: Readonly<Record<number, ChYearTable>> = {
+  2025: { year: 2025, ...CH_BASE_2025_2026 },
+  2026: { year: 2026, ...CH_BASE_2025_2026 },
+};
+
+export function resolveChTable(year: number): { table: ChYearTable; fallbackUsed: boolean } {
+  if (year in CH_TABLES) {
+    return { table: CH_TABLES[year], fallbackUsed: false };
+  }
+  const years = Object.keys(CH_TABLES).map(Number).sort((a, b) => a - b);
+  const nearest = years.reduce((best, cur) =>
+    Math.abs(cur - year) < Math.abs(best - year) ? cur : best,
+  );
+  return { table: CH_TABLES[nearest], fallbackUsed: true };
+}
+
+export function resolveChFamilienzulageMonthly(
+  table: ChYearTable,
+  age: number,
+  childOrderIndex: number,
+  localRegion?: string,
+): { amountMonthly: number; cantonalApplied: boolean } {
+  const region = localRegion?.trim().toUpperCase();
+  if (region === 'CH-ZH') {
+    if (age >= 12) return { amountMonthly: 268, cantonalApplied: true };
+    return { amountMonthly: 215, cantonalApplied: true };
+  }
+  if (region === 'CH-GE') {
+    const isThirdPlus = childOrderIndex >= 2;
+    if (age >= 16) return { amountMonthly: isThirdPlus ? 515 : 415, cantonalApplied: true };
+    return { amountMonthly: isThirdPlus ? 411 : 311, cantonalApplied: true };
+  }
+  return {
+    amountMonthly: age >= 16 ? table.famzgFederalMonthly.ausbildung : table.famzgFederalMonthly.kinder,
+    cantonalApplied: false,
+  };
+}

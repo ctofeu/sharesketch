@@ -1286,6 +1286,43 @@ textarea:focus-visible,
   resize: vertical;
 }
 
+.model-select {
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.warnings-box {
+  background: var(--primary-soft);
+  border: 1px solid #93c5fd;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  color: #1e3a8a;
+}
+
+.shortfall-box {
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  color: var(--error-text);
+}
+
+.trace-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.76rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

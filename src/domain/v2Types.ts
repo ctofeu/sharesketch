@@ -8,15 +8,27 @@ export type PartyId = ParentPartyId | ChildPartyId;
 export type TransferCategory = 'child' | 'spousal';
 export type ChildPayoutMode = 'between_parents' | 'direct_to_child';
 export type SpousalSupportMode = 'manual' | 'income_diff_pct';
+export type CurrencyCode = 'EUR' | 'CHF';
+export type EmploymentStatus = 'employed' | 'not_employed';
+export type BenefitRecipient = ParentPartyId | 'split' | 'child';
 
 export const MAX_CHILDREN = 8;
 export const MAX_PARENTS = 6;
 export const MAX_SPOUSALS = 6;
 
+export interface V2ParentInput extends ParentInput {
+  employmentStatus?: EmploymentStatus;
+  livingCostAnnual?: number;
+  otherChildObligations?: number;
+}
+
 export interface V2ExtraParent {
   id: string; // e.g. "parent_c"
   netAnnual: number;
   pct: number; // default child percentage (0..100)
+  employmentStatus?: EmploymentStatus;
+  livingCostAnnual?: number;
+  otherChildObligations?: number;
 }
 
 export interface SpousalSupportInput {
@@ -50,6 +62,9 @@ export interface V2ChildEntry {
   parentShares?: Record<string, number>;
   /** Optional per-parent child percentage overrides (0..100) keyed by parent ID. */
   parentPcts?: Record<string, number>;
+  ownIncomeAnnual?: number;
+  childcareCostAnnual?: number;
+  benefitRecipient?: BenefitRecipient;
   c?: IsoCountry;
   cp?: CountryPeriod[];
 }
@@ -58,6 +73,8 @@ export interface V2ScenarioPayload {
   v: 2;
   modelId: RulesetModelId;
   year: number;
+  /** Optional display/calculation currency. Omitted on wire when matching model default. */
+  currency?: CurrencyCode;
   child: {
     id: string; // pseudonymized ID, e.g. "child_1"
     ageBracket?: AgeBracket;
@@ -67,14 +84,17 @@ export interface V2ScenarioPayload {
     payoutMode?: ChildPayoutMode; // omitted on wire when 'between_parents'
     parentShares?: Record<string, number>;
     parentPcts?: Record<string, number>;
+    ownIncomeAnnual?: number;
+    childcareCostAnnual?: number;
+    benefitRecipient?: BenefitRecipient;
     c?: IsoCountry;
     cp?: CountryPeriod[];
   };
   /** Optional additional children (child_2..child_8). Omitted on wire when empty. */
   children?: V2ChildEntry[];
   parents: {
-    a: ParentInput;
-    b: ParentInput;
+    a: V2ParentInput;
+    b: V2ParentInput;
   };
   /** Optional additional parents (parent_c..parent_f). Omitted on wire when empty. */
   extraParents?: V2ExtraParent[];
@@ -104,6 +124,9 @@ export interface NormalizedV2Child {
   parentIds: readonly string[];
   parentShares: Readonly<Record<string, number>>;
   parentPcts: Readonly<Record<string, number>>;
+  ownIncomeAnnual?: number;
+  childcareCostAnnual?: number;
+  benefitRecipient?: BenefitRecipient;
   c?: IsoCountry;
   cp?: CountryPeriod[];
 }
@@ -118,8 +141,34 @@ function compareNatural(a: string, b: string): number {
  */
 export function getAllV2Parents(payload: V2ScenarioPayload): V2ExtraParent[] {
   return [
-    { id: 'parent_a', netAnnual: payload.parents.a.netAnnual, pct: payload.parents.a.pct },
-    { id: 'parent_b', netAnnual: payload.parents.b.netAnnual, pct: payload.parents.b.pct },
+    {
+      id: 'parent_a',
+      netAnnual: payload.parents.a.netAnnual,
+      pct: payload.parents.a.pct,
+      ...(payload.parents.a.employmentStatus !== undefined
+        ? { employmentStatus: payload.parents.a.employmentStatus }
+        : {}),
+      ...(payload.parents.a.livingCostAnnual !== undefined
+        ? { livingCostAnnual: payload.parents.a.livingCostAnnual }
+        : {}),
+      ...(payload.parents.a.otherChildObligations !== undefined
+        ? { otherChildObligations: payload.parents.a.otherChildObligations }
+        : {}),
+    },
+    {
+      id: 'parent_b',
+      netAnnual: payload.parents.b.netAnnual,
+      pct: payload.parents.b.pct,
+      ...(payload.parents.b.employmentStatus !== undefined
+        ? { employmentStatus: payload.parents.b.employmentStatus }
+        : {}),
+      ...(payload.parents.b.livingCostAnnual !== undefined
+        ? { livingCostAnnual: payload.parents.b.livingCostAnnual }
+        : {}),
+      ...(payload.parents.b.otherChildObligations !== undefined
+        ? { otherChildObligations: payload.parents.b.otherChildObligations }
+        : {}),
+    },
     ...(payload.extraParents ?? []).map((p) => ({ ...p })),
   ].sort((a, b) => compareNatural(a.id, b.id));
 }
@@ -202,6 +251,15 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
     parentPcts: firstResolved.parentPcts,
     ...(firstAgeBracket !== undefined ? { ageBracket: firstAgeBracket } : {}),
     ...(payload.child.birth !== undefined ? { birth: payload.child.birth } : {}),
+    ...(payload.child.ownIncomeAnnual !== undefined
+      ? { ownIncomeAnnual: payload.child.ownIncomeAnnual }
+      : {}),
+    ...(payload.child.childcareCostAnnual !== undefined
+      ? { childcareCostAnnual: payload.child.childcareCostAnnual }
+      : {}),
+    ...(payload.child.benefitRecipient !== undefined
+      ? { benefitRecipient: payload.child.benefitRecipient }
+      : {}),
     ...(payload.child.c !== undefined ? { c: payload.child.c } : {}),
     ...(payload.child.cp !== undefined ? { cp: payload.child.cp } : {}),
   };
@@ -224,6 +282,15 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
       parentPcts: resolved.parentPcts,
       ...(derivedBracket !== undefined ? { ageBracket: derivedBracket } : {}),
       ...(entry.birth !== undefined ? { birth: entry.birth } : {}),
+      ...(entry.ownIncomeAnnual !== undefined
+        ? { ownIncomeAnnual: entry.ownIncomeAnnual }
+        : {}),
+      ...(entry.childcareCostAnnual !== undefined
+        ? { childcareCostAnnual: entry.childcareCostAnnual }
+        : {}),
+      ...(entry.benefitRecipient !== undefined
+        ? { benefitRecipient: entry.benefitRecipient }
+        : {}),
       ...(entry.c !== undefined ? { c: entry.c } : {}),
       ...(entry.cp !== undefined ? { cp: entry.cp } : {}),
     };

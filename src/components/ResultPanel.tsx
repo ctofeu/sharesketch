@@ -1,4 +1,4 @@
-import type { V2CalculationResult } from '../domain/v2Types';
+import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
 import {
   compareNaturalId,
   formatChildName,
@@ -10,7 +10,7 @@ import { formatCurrency, formatPercent, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface ResultPanelProps {
-  result: V2CalculationResult;
+  result: V2RulesetCalculationResult;
   modelId: string;
   primaryCountry: string | undefined;
   localRegion?: string;
@@ -34,7 +34,8 @@ export function ResultPanel({
   const jurisdictionKey = resolveJurisdictionKey(primaryCountry);
   const jurisdiction = legal.jurisdictions[jurisdictionKey];
 
-  const { childSupport, spousalSupport, parentNetSummaries, parentTotals } = result;
+  const { childSupport, spousalSupport, parentNetSummaries, parentTotals, currency, warnings, trace, shortfalls } = result;
+  const fmt = (amount: number) => formatCurrency(amount, locale, currency);
   const sortedPerChild = [...childSupport.perChild].sort((a, b) =>
     compareNaturalId(a.childId, b.childId),
   );
@@ -129,14 +130,14 @@ export function ResultPanel({
           <div className="amount-block">
             <div className="amount-caption">{ui.annualAmountLabel}</div>
             <div className="amount-primary">
-              {formatCurrency(childSupport.betweenParentsTransfer?.annualAmount ?? 0, locale)}
+              {fmt(childSupport.betweenParentsTransfer?.annualAmount ?? 0)}
             </div>
 
             {showMonthly && (
               <div className="amount-secondary">
                 {ui.monthlySecondaryLabel}:{' '}
                 <strong>
-                  {formatCurrency(childSupport.betweenParentsTransfer?.monthlyAmount ?? 0, locale)}
+                  {fmt(childSupport.betweenParentsTransfer?.monthlyAmount ?? 0)}
                 </strong>
               </div>
             )}
@@ -162,12 +163,12 @@ export function ResultPanel({
           <div className="flow-summary-text">{formatFlowArrow(transfer.from, transfer.to, locale)}</div>
           <div className="amount-block">
             <div className="amount-primary" style={{ fontSize: '1.6rem' }}>
-              {formatCurrency(transfer.annualAmount, locale)}
+              {fmt(transfer.annualAmount)}
             </div>
             {showMonthly && (
               <div className="amount-secondary">
                 {ui.monthlySecondaryLabel}:{' '}
-                <strong>{formatCurrency(transfer.monthlyAmount, locale)}</strong>
+                <strong>{fmt(transfer.monthlyAmount)}</strong>
               </div>
             )}
           </div>
@@ -193,9 +194,9 @@ export function ResultPanel({
                     {formatParentName(participants[0][0], locale)}
                   </div>
                   <div className="direct-leg-amount">
-                    <strong>{formatCurrency(participants[0][1].contribution, locale)}</strong>
+                    <strong>{fmt(participants[0][1].contribution)}</strong>
                     {showMonthly && (
-                      <span>{formatCurrency(participants[0][1].contribution / 12, locale)} / mo</span>
+                      <span>{fmt(participants[0][1].contribution / 12)} / mo</span>
                     )}
                   </div>
                   <div className="flow-arrow" aria-hidden="true">→</div>
@@ -206,9 +207,9 @@ export function ResultPanel({
                 <div className="direct-child-leg">
                   <div className="flow-arrow" aria-hidden="true">←</div>
                   <div className="direct-leg-amount">
-                    <strong>{formatCurrency(participants[1][1].contribution, locale)}</strong>
+                    <strong>{fmt(participants[1][1].contribution)}</strong>
                     {showMonthly && (
-                      <span>{formatCurrency(participants[1][1].contribution / 12, locale)} / mo</span>
+                      <span>{fmt(participants[1][1].contribution / 12)} / mo</span>
                     )}
                   </div>
                   <div className="flow-node active-payer">
@@ -225,8 +226,8 @@ export function ResultPanel({
                       <span className="badge badge-model">{childLabel}</span>
                     </span>
                     <strong>
-                      {formatCurrency(info.contribution, locale)}
-                      {showMonthly ? ` (${formatCurrency(info.contribution / 12, locale)} / mo)` : ''}
+                      {fmt(info.contribution)}
+                      {showMonthly ? ` (${fmt(info.contribution / 12)} / mo)` : ''}
                     </strong>
                   </div>
                 ))}
@@ -241,13 +242,13 @@ export function ResultPanel({
                 className="amount-primary"
                 style={hasMultipleChildren ? { fontSize: '1.65rem' } : undefined}
               >
-                {formatCurrency(child.totalDemand, locale)}
+                {fmt(child.totalDemand)}
               </div>
 
               {showMonthly && (
                 <div className="amount-secondary">
                   {ui.monthlySecondaryLabel}:{' '}
-                  <strong>{formatCurrency(child.totalDemand / 12, locale)}</strong>
+                  <strong>{fmt(child.totalDemand / 12)}</strong>
                 </div>
               )}
             </div>
@@ -305,12 +306,12 @@ export function ResultPanel({
 
             <div className="amount-block">
               <div className="amount-primary" style={{ fontSize: '1.55rem' }}>
-                {formatCurrency(claim.transfer?.annualAmount ?? 0, locale)}
+                {fmt(claim.transfer?.annualAmount ?? 0)}
               </div>
               {showMonthly && (
                 <div className="amount-secondary">
                   {ui.monthlySecondaryLabel}:{' '}
-                  <strong>{formatCurrency(claim.transfer?.monthlyAmount ?? 0, locale)}</strong>
+                  <strong>{fmt(claim.transfer?.monthlyAmount ?? 0)}</strong>
                 </div>
               )}
             </div>
@@ -334,8 +335,8 @@ export function ResultPanel({
             <div className="net-summary-header">
               <strong>{ui.netSummaryTitle.replace('parent_a ↔ parent_b', nPairLabel)}</strong>
               <span>
-                {nArrow} {nSummaryText}: {formatCurrency(summary.annualNet, locale)}
-                {showMonthly ? ` (${formatCurrency(summary.monthlyNet, locale)} / mo)` : ''}
+                {nArrow} {nSummaryText}: {fmt(summary.annualNet)}
+                {showMonthly ? ` (${fmt(summary.monthlyNet)} / mo)` : ''}
               </span>
             </div>
             <span className="hint-text">{ui.netSummaryNote}</span>
@@ -375,13 +376,13 @@ export function ResultPanel({
                     </td>
                     <td>
                       {c.payoutMode === 'direct_to_child'
-                        ? formatCurrency(c.totalDemand, locale)
+                        ? fmt(c.totalDemand)
                         : c.transfers.length === 0
-                          ? formatCurrency(0, locale)
+                          ? fmt(0)
                           : c.transfers
                               .map(
                                 (t) =>
-                                  `${t.from.replace('parent_', '').toUpperCase()}→${t.to.replace('parent_', '').toUpperCase()} ${formatCurrency(t.annualAmount, locale)}`,
+                                  `${t.from.replace('parent_', '').toUpperCase()}→${t.to.replace('parent_', '').toUpperCase()} ${fmt(t.annualAmount)}`,
                               )
                               .join(', ')}
                     </td>
@@ -406,7 +407,7 @@ export function ResultPanel({
                     ? `${ui.contributionPreview} ${formatParentName(pid, locale)} (${ui.breakdownInKindSuffix})`
                     : `${ui.contributionPreview} ${formatParentName(pid, locale)}`}
                 </td>
-                <td>{formatCurrency(parentTotals[pid].totalChildContribution, locale)}</td>
+                <td>{fmt(parentTotals[pid].totalChildContribution)}</td>
               </tr>
             ))}
             <tr className="total-row">
@@ -415,7 +416,7 @@ export function ResultPanel({
                   ? ui.breakdownTotalDemandMulti
                   : ui.breakdownTotalDemand}
               </td>
-              <td>{formatCurrency(childSupport.totalDemand, locale)}</td>
+              <td>{fmt(childSupport.totalDemand)}</td>
             </tr>
             {!hasExtraParents && !hasMultipleChildren && betweenChildren.length > 0 && (
               <>
@@ -423,20 +424,20 @@ export function ResultPanel({
                   <td>
                     {`${labelA} (${formatPercent(childSupport.careShareA * 100, locale)} %)`}
                   </td>
-                  <td>{formatCurrency(childSupport.expectedByCareA, locale)}</td>
+                  <td>{fmt(childSupport.expectedByCareA)}</td>
                 </tr>
                 <tr>
                   <td>
                     {`${labelB} (${formatPercent(childSupport.careShareB * 100, locale)} %)`}
                   </td>
-                  <td>{formatCurrency(childSupport.expectedByCareB, locale)}</td>
+                  <td>{fmt(childSupport.expectedByCareB)}</td>
                 </tr>
               </>
             )}
             {showStandardABCard && (
               <tr className="total-row">
                 <td>{ui.breakdownDeltaA}</td>
-                <td>{formatCurrency(childSupport.deltaA, locale)}</td>
+                <td>{fmt(childSupport.deltaA)}</td>
               </tr>
             )}
           </tbody>
@@ -449,6 +450,49 @@ export function ResultPanel({
           </p>
         )}
       </div>
+
+      {shortfalls && shortfalls.length > 0 && (
+        <div className="shortfall-box" role="alert">
+          <strong>{ui.shortfallTitle}</strong>
+          <ul className="issue-list">
+            {shortfalls.map((sf) => (
+              <li key={sf.parentId}>
+                <strong>{formatParentName(sf.parentId, locale)}:</strong>{' '}
+                {fmt(sf.availableAnnual)} / {fmt(sf.requiredAnnual)} (−{fmt(sf.shortfallAnnual)})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {warnings.length > 0 && (
+        <div className="warnings-box" role="note">
+          <strong>{ui.warningsTitle}</strong>
+          <ul className="issue-list">
+            {warnings.map((w, idx) => (
+              <li key={`${w.code}-${idx}`}>
+                {w.originalTerm ? <em>[{w.originalTerm}] </em> : null}
+                {w.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {trace.length > 0 && (
+        <details className="country-details">
+          <summary>{ui.traceTitle}</summary>
+          <ul className="trace-list">
+            {trace.map((step) => (
+              <li key={step.code}>
+                <strong>{step.label}</strong>
+                {step.value !== undefined ? `: ${fmt(step.value)}` : ''}
+                {step.formula ? <span className="hint-text"> ({step.formula})</span> : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <div className="disclaimer-box" role="note">
         <strong>{legal.nonBindingDisclaimer}</strong>

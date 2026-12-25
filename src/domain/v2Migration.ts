@@ -14,11 +14,15 @@ import {
   MAX_CHILDREN,
   MAX_PARENTS,
   MAX_SPOUSALS,
+  type BenefitRecipient,
   type ChildPayoutMode,
+  type CurrencyCode,
+  type EmploymentStatus,
   type SpousalSupportInput,
   type SpousalSupportMode,
   type V2ChildEntry,
   type V2ExtraParent,
+  type V2ParentInput,
   type V2ScenarioPayload,
 } from './v2Types';
 
@@ -30,6 +34,7 @@ const ROOT_ALLOWED_KEYS = new Set([
   'v',
   'modelId',
   'year',
+  'currency',
   'child',
   'children',
   'parents',
@@ -45,6 +50,9 @@ const CHILD_ALLOWED_KEYS = new Set([
   'payoutMode',
   'parentShares',
   'parentPcts',
+  'ownIncomeAnnual',
+  'childcareCostAnnual',
+  'benefitRecipient',
   'c',
   'cp',
 ]);
@@ -58,12 +66,30 @@ const EXTRA_CHILD_ALLOWED_KEYS = new Set([
   'pctB',
   'parentShares',
   'parentPcts',
+  'ownIncomeAnnual',
+  'childcareCostAnnual',
+  'benefitRecipient',
   'c',
   'cp',
 ]);
 const PARENTS_ALLOWED_KEYS = new Set(['a', 'b']);
-const PARENT_ALLOWED_KEYS = new Set(['netAnnual', 'pct']);
-const EXTRA_PARENT_ALLOWED_KEYS = new Set(['id', 'netAnnual', 'pct']);
+const PARENT_ALLOWED_KEYS = new Set([
+  'netAnnual',
+  'pct',
+  'employmentStatus',
+  'livingCostAnnual',
+  'otherChildObligations',
+]);
+const EXTRA_PARENT_ALLOWED_KEYS = new Set([
+  'id',
+  'netAnnual',
+  'pct',
+  'employmentStatus',
+  'livingCostAnnual',
+  'otherChildObligations',
+]);
+const CURRENCIES = new Set<CurrencyCode>(['EUR', 'CHF']);
+const EMPLOYMENT_STATUSES = new Set<EmploymentStatus>(['employed', 'not_employed']);
 const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'parentIds', 'manualAnnual', 'manualPayer', 'diffPct']);
 const PAYOUT_MODES = new Set<ChildPayoutMode>(['between_parents', 'direct_to_child']);
 const SPOUSAL_MODES = new Set<SpousalSupportMode>(['manual', 'income_diff_pct']);
@@ -145,6 +171,16 @@ function canonicalizeChildBase<T extends V2ChildEntry>(entry: T): T {
     out.parentPcts = cleanPcts;
   }
 
+  if (entry.ownIncomeAnnual !== undefined && entry.ownIncomeAnnual > 0) {
+    out.ownIncomeAnnual = normalizeZero(entry.ownIncomeAnnual);
+  }
+  if (entry.childcareCostAnnual !== undefined && entry.childcareCostAnnual > 0) {
+    out.childcareCostAnnual = normalizeZero(entry.childcareCostAnnual);
+  }
+  if (entry.benefitRecipient !== undefined) {
+    out.benefitRecipient = entry.benefitRecipient;
+  }
+
   if (entry.c !== undefined) out.c = entry.c;
   if (entry.cp !== undefined && entry.cp.length > 0) {
     out.cp = entry.cp.map((p) => [...p] as CountryPeriod);
@@ -160,22 +196,44 @@ function canonicalizeChildBase<T extends V2ChildEntry>(entry: T): T {
  * - Omits `parentPcts` when empty.
  * - Omits `spousal` completely when disabled.
  */
+function canonicalizeParentExtras(p: {
+  employmentStatus?: EmploymentStatus;
+  livingCostAnnual?: number;
+  otherChildObligations?: number;
+}): Partial<V2ParentInput> {
+  const out: Partial<V2ParentInput> = {};
+  if (p.employmentStatus === 'not_employed') out.employmentStatus = 'not_employed';
+  if (p.livingCostAnnual !== undefined && p.livingCostAnnual > 0) {
+    out.livingCostAnnual = normalizeZero(p.livingCostAnnual);
+  }
+  if (p.otherChildObligations !== undefined && p.otherChildObligations > 0) {
+    out.otherChildObligations = Math.round(p.otherChildObligations);
+  }
+  return out;
+}
+
 export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPayload {
   const child = canonicalizeChildBase(payload.child);
+  const defaultCurrency: CurrencyCode = payload.modelId === 'ch_v1' ? 'CHF' : 'EUR';
 
   const out: V2ScenarioPayload = {
     v: 2,
     modelId: payload.modelId,
     year: payload.year,
+    ...(payload.currency && payload.currency !== defaultCurrency
+      ? { currency: payload.currency }
+      : {}),
     child,
     parents: {
       a: {
         netAnnual: normalizeZero(payload.parents.a.netAnnual),
         pct: normalizeZero(payload.parents.a.pct),
+        ...canonicalizeParentExtras(payload.parents.a),
       },
       b: {
         netAnnual: normalizeZero(payload.parents.b.netAnnual),
         pct: normalizeZero(payload.parents.b.pct),
+        ...canonicalizeParentExtras(payload.parents.b),
       },
     },
   };
@@ -185,6 +243,7 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
       id: p.id,
       netAnnual: normalizeZero(p.netAnnual),
       pct: normalizeZero(p.pct),
+      ...canonicalizeParentExtras(p),
     }));
   }
 
@@ -262,11 +321,65 @@ export function migrateV1ToV2(v1: V1ScenarioPayload): V2ScenarioPayload {
   });
 }
 
+function validateParentExtras(
+  input: Record<string, unknown>,
+  path: string,
+  issues: ValidationIssue[],
+): Partial<V2ParentInput> {
+  const extras: Partial<V2ParentInput> = {};
+  if (input.employmentStatus !== undefined) {
+    if (
+      typeof input.employmentStatus === 'string' &&
+      EMPLOYMENT_STATUSES.has(input.employmentStatus as EmploymentStatus)
+    ) {
+      extras.employmentStatus = input.employmentStatus as EmploymentStatus;
+    } else {
+      issues.push({
+        path: `${path}.employmentStatus`,
+        code: 'invalid_employment_status',
+        message: `${path}.employmentStatus must be "employed" or "not_employed".`,
+      });
+    }
+  }
+  if (input.livingCostAnnual !== undefined) {
+    if (
+      !isFiniteNumber(input.livingCostAnnual) ||
+      input.livingCostAnnual < 0 ||
+      input.livingCostAnnual > MAX_NET_ANNUAL
+    ) {
+      issues.push({
+        path: `${path}.livingCostAnnual`,
+        code: 'invalid_number',
+        message: `${path}.livingCostAnnual must be a finite number >= 0.`,
+      });
+    } else {
+      extras.livingCostAnnual = normalizeZero(input.livingCostAnnual);
+    }
+  }
+  if (input.otherChildObligations !== undefined) {
+    if (
+      !isFiniteNumber(input.otherChildObligations) ||
+      !Number.isInteger(input.otherChildObligations) ||
+      input.otherChildObligations < 0 ||
+      input.otherChildObligations > 20
+    ) {
+      issues.push({
+        path: `${path}.otherChildObligations`,
+        code: 'invalid_number',
+        message: `${path}.otherChildObligations must be an integer between 0 and 20.`,
+      });
+    } else {
+      extras.otherChildObligations = normalizeZero(input.otherChildObligations);
+    }
+  }
+  return extras;
+}
+
 function validateParent(
   input: unknown,
   path: string,
   issues: ValidationIssue[],
-): { netAnnual: number; pct: number } | undefined {
+): V2ParentInput | undefined {
   if (!isPlainObject(input)) {
     issues.push({ path, code: 'invalid_type', message: `${path} must be an object.` });
     return undefined;
@@ -293,10 +406,12 @@ function validateParent(
     valid = false;
   }
 
+  const extras = validateParentExtras(input, path, issues);
   if (!valid) return undefined;
   return {
     netAnnual: normalizeZero(input.netAnnual as number),
     pct: normalizeZero(input.pct as number),
+    ...extras,
   };
 }
 
@@ -367,12 +482,15 @@ function validateExtraParents(
       numbersOk = false;
     }
 
+    const extras = validateParentExtras(entry, path, issues);
+
     if (idOk && !knownParentIds.has(id as string) && numbersOk) {
       knownParentIds.add(id as string);
       extraParents.push({
         id: id as string,
         netAnnual: normalizeZero(entry.netAnnual as number),
         pct: normalizeZero(entry.pct as number),
+        ...extras,
       });
     }
   }
@@ -693,6 +811,50 @@ function validateChildEntry(
     parentPcts = validateParentPcts(input.parentPcts, `${path}.parentPcts`, knownParentIds, issues);
   }
 
+  let ownIncomeAnnual: number | undefined;
+  if (input.ownIncomeAnnual !== undefined) {
+    if (!isFiniteNumber(input.ownIncomeAnnual) || input.ownIncomeAnnual < 0 || input.ownIncomeAnnual > MAX_NET_ANNUAL) {
+      issues.push({
+        path: `${path}.ownIncomeAnnual`,
+        code: 'invalid_number',
+        message: `${path}.ownIncomeAnnual must be a finite number >= 0.`,
+      });
+    } else {
+      ownIncomeAnnual = normalizeZero(input.ownIncomeAnnual);
+    }
+  }
+
+  let childcareCostAnnual: number | undefined;
+  if (input.childcareCostAnnual !== undefined) {
+    if (!isFiniteNumber(input.childcareCostAnnual) || input.childcareCostAnnual < 0 || input.childcareCostAnnual > MAX_NET_ANNUAL) {
+      issues.push({
+        path: `${path}.childcareCostAnnual`,
+        code: 'invalid_number',
+        message: `${path}.childcareCostAnnual must be a finite number >= 0.`,
+      });
+    } else {
+      childcareCostAnnual = normalizeZero(input.childcareCostAnnual);
+    }
+  }
+
+  let benefitRecipient: BenefitRecipient | undefined;
+  if (input.benefitRecipient !== undefined) {
+    if (
+      typeof input.benefitRecipient === 'string' &&
+      (input.benefitRecipient === 'split' ||
+        input.benefitRecipient === 'child' ||
+        knownParentIds.has(input.benefitRecipient))
+    ) {
+      benefitRecipient = input.benefitRecipient;
+    } else {
+      issues.push({
+        path: `${path}.benefitRecipient`,
+        code: 'invalid_benefit_recipient',
+        message: `${path}.benefitRecipient must be a defined parent ID, "split", or "child".`,
+      });
+    }
+  }
+
   let c: IsoCountry | undefined;
   if (input.c !== undefined) {
     if (isValidIsoCountry(input.c)) {
@@ -724,6 +886,9 @@ function validateChildEntry(
   if (pctB !== undefined) validated.pctB = pctB;
   if (parentShares !== undefined) validated.parentShares = parentShares;
   if (parentPcts !== undefined && Object.keys(parentPcts).length > 0) validated.parentPcts = parentPcts;
+  if (ownIncomeAnnual !== undefined && ownIncomeAnnual > 0) validated.ownIncomeAnnual = ownIncomeAnnual;
+  if (childcareCostAnnual !== undefined && childcareCostAnnual > 0) validated.childcareCostAnnual = childcareCostAnnual;
+  if (benefitRecipient !== undefined) validated.benefitRecipient = benefitRecipient;
   if (c !== undefined) validated.c = c;
   if (cp !== undefined && cp.length > 0) validated.cp = cp;
   return validated;
@@ -887,6 +1052,19 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
     });
   }
 
+  let currency: CurrencyCode | undefined;
+  if (input.currency !== undefined) {
+    if (typeof input.currency === 'string' && CURRENCIES.has(input.currency as CurrencyCode)) {
+      currency = input.currency as CurrencyCode;
+    } else {
+      issues.push({
+        path: 'currency',
+        code: 'invalid_currency',
+        message: 'currency must be "EUR" or "CHF".',
+      });
+    }
+  }
+
   const { extraParents, knownParentIds } = validateExtraParents(input.extraParents, issues);
 
   const validatedChild = validateChildEntry(
@@ -938,8 +1116,8 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
     }
   }
 
-  let validatedA: { netAnnual: number; pct: number } | undefined;
-  let validatedB: { netAnnual: number; pct: number } | undefined;
+  let validatedA: V2ParentInput | undefined;
+  let validatedB: V2ParentInput | undefined;
   if (!isPlainObject(input.parents)) {
     issues.push({ path: 'parents', code: 'invalid_type', message: 'parents must be an object.' });
   } else {
@@ -991,6 +1169,7 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
       v: 2,
       modelId: input.modelId as RulesetModelId,
       year: input.year as number,
+      ...(currency ? { currency } : {}),
       child: validatedChild,
       ...(validatedExtras && validatedExtras.length > 0 ? { children: validatedExtras } : {}),
       parents: {
@@ -1051,6 +1230,9 @@ export function stripV2CountryPeriodsForBudget(
   if (payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
   if (payload.child.parentShares) child.parentShares = { ...payload.child.parentShares };
   if (payload.child.parentPcts) child.parentPcts = { ...payload.child.parentPcts };
+  if (payload.child.ownIncomeAnnual !== undefined) child.ownIncomeAnnual = payload.child.ownIncomeAnnual;
+  if (payload.child.childcareCostAnnual !== undefined) child.childcareCostAnnual = payload.child.childcareCostAnnual;
+  if (payload.child.benefitRecipient !== undefined) child.benefitRecipient = payload.child.benefitRecipient;
   if (firstCountry && isValidIsoCountry(firstCountry) && firstCountry !== defaultCountry.toUpperCase()) {
     child.c = firstCountry;
   }
@@ -1068,6 +1250,9 @@ export function stripV2CountryPeriodsForBudget(
     if (entry.pctB !== undefined) stripped.pctB = entry.pctB;
     if (entry.parentShares) stripped.parentShares = { ...entry.parentShares };
     if (entry.parentPcts) stripped.parentPcts = { ...entry.parentPcts };
+    if (entry.ownIncomeAnnual !== undefined) stripped.ownIncomeAnnual = entry.ownIncomeAnnual;
+    if (entry.childcareCostAnnual !== undefined) stripped.childcareCostAnnual = entry.childcareCostAnnual;
+    if (entry.benefitRecipient !== undefined) stripped.benefitRecipient = entry.benefitRecipient;
     if (entryFirst && isValidIsoCountry(entryFirst) && entryFirst !== defaultCountry.toUpperCase()) {
       stripped.c = entryFirst;
     }
@@ -1078,6 +1263,7 @@ export function stripV2CountryPeriodsForBudget(
     v: 2,
     modelId: payload.modelId,
     year: payload.year,
+    ...(payload.currency ? { currency: payload.currency } : {}),
     child,
     ...(children && children.length > 0 ? { children } : {}),
     parents: {

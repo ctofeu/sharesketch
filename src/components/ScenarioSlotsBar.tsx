@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { compareScenariosV2 } from '../domain/scenarioCompare';
 import type { LocalScenarioRecord, V1ScenarioPayload } from '../domain/types';
 import { migrateV1ToV2 } from '../domain/v2Migration';
-import type { V2ScenarioPayload } from '../domain/v2Types';
+import type { CurrencyCode, V2ScenarioPayload } from '../domain/v2Types';
 import { compareNaturalId, formatParentName } from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -12,6 +12,7 @@ interface ScenarioSlotsBarProps {
   slots: readonly LocalScenarioRecord[];
   activeSlotId: string;
   activeLabel: string;
+  currency: CurrencyCode;
   canUndo: boolean;
   canRedo: boolean;
   locale: Locale;
@@ -28,15 +29,20 @@ function asV2Payload(payload: V1ScenarioPayload | V2ScenarioPayload): V2Scenario
   return payload.v === 1 ? migrateV1ToV2(payload) : payload;
 }
 
-function formatSignedCurrency(amount: number, locale: Locale): string {
-  if (Math.abs(amount) < 1e-9) return formatCurrency(0, locale);
-  return `${amount > 0 ? '+' : ''}${formatCurrency(amount, locale)}`;
+function formatSignedCurrency(
+  amount: number,
+  locale: Locale,
+  currency: CurrencyCode,
+): string {
+  if (Math.abs(amount) < 1e-9) return formatCurrency(0, locale, currency);
+  return `${amount > 0 ? '+' : ''}${formatCurrency(amount, locale, currency)}`;
 }
 
 export function ScenarioSlotsBar({
   slots,
   activeSlotId,
   activeLabel,
+  currency,
   canUndo,
   canRedo,
   locale,
@@ -72,8 +78,8 @@ export function ScenarioSlotsBar({
       : null;
 
   const formatOffset = (deltaA: number): string => {
-    if (Math.abs(deltaA) < 1e-9) return formatCurrency(0, locale);
-    return `${deltaA > 0 ? 'A→B ' : 'B→A '}${formatCurrency(Math.abs(deltaA), locale)}`;
+    if (Math.abs(deltaA) < 1e-9) return formatCurrency(0, locale, currency);
+    return `${deltaA > 0 ? 'A→B ' : 'B→A '}${formatCurrency(Math.abs(deltaA), locale, currency)}`;
   };
 
   return (
@@ -190,34 +196,34 @@ export function ScenarioSlotsBar({
               <tbody>
                 <tr>
                   <td>{ui.breakdownTotalDemand}</td>
-                  <td>{formatCurrency(comparison.base.childSupport.totalDemand, locale)}</td>
-                  <td>{formatCurrency(comparison.other.childSupport.totalDemand, locale)}</td>
-                  <td>{formatSignedCurrency(comparison.totalDemandDiff, locale)}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.totalDemand, locale, currency)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.totalDemand, locale, currency)}</td>
+                  <td>{formatSignedCurrency(comparison.totalDemandDiff, locale, currency)}</td>
                 </tr>
                 <tr>
                   <td>{`${ui.contributionPreview} ${formatParentName('parent_a', locale)}`}</td>
-                  <td>{formatCurrency(comparison.base.childSupport.contributionA, locale)}</td>
-                  <td>{formatCurrency(comparison.other.childSupport.contributionA, locale)}</td>
-                  <td>{formatSignedCurrency(comparison.contributionADiff, locale)}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.contributionA, locale, currency)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.contributionA, locale, currency)}</td>
+                  <td>{formatSignedCurrency(comparison.contributionADiff, locale, currency)}</td>
                 </tr>
                 <tr>
                   <td>{`${ui.contributionPreview} ${formatParentName('parent_b', locale)}`}</td>
-                  <td>{formatCurrency(comparison.base.childSupport.contributionB, locale)}</td>
-                  <td>{formatCurrency(comparison.other.childSupport.contributionB, locale)}</td>
-                  <td>{formatSignedCurrency(comparison.contributionBDiff, locale)}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.contributionB, locale, currency)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.contributionB, locale, currency)}</td>
+                  <td>{formatSignedCurrency(comparison.contributionBDiff, locale, currency)}</td>
                 </tr>
                 <tr>
                   <td>{ui.compareOffsetLabel}</td>
                   <td>{formatOffset(comparison.base.childSupport.deltaA)}</td>
                   <td>{formatOffset(comparison.other.childSupport.deltaA)}</td>
-                  <td>{formatSignedCurrency(comparison.betweenParentsDeltaDiff, locale)}</td>
+                  <td>{formatSignedCurrency(comparison.betweenParentsDeltaDiff, locale, currency)}</td>
                 </tr>
                 {(comparison.base.spousalSupport.enabled || comparison.other.spousalSupport.enabled) && (
                   <tr>
                     <td>{ui.spousalFlowTitle}</td>
-                    <td>{formatCurrency(comparison.base.spousalSupport.transfer?.annualAmount ?? 0, locale)}</td>
-                    <td>{formatCurrency(comparison.other.spousalSupport.transfer?.annualAmount ?? 0, locale)}</td>
-                    <td>{formatSignedCurrency(comparison.spousalSignedDiff, locale)}</td>
+                    <td>{formatCurrency(comparison.base.spousalSupport.transfer?.annualAmount ?? 0, locale, currency)}</td>
+                    <td>{formatCurrency(comparison.other.spousalSupport.transfer?.annualAmount ?? 0, locale, currency)}</td>
+                    <td>{formatSignedCurrency(comparison.spousalSignedDiff, locale, currency)}</td>
                   </tr>
                 )}
               </tbody>

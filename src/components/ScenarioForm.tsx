@@ -17,9 +17,13 @@ import {
   MAX_CHILDREN,
   MAX_PARENTS,
   MAX_SPOUSALS,
+  type BenefitRecipient,
   type ChildPayoutMode,
+  type CurrencyCode,
+  type EmploymentStatus,
   type SpousalSupportInput,
   type V2CalculationResult,
+  type V2ParentInput,
   type V2ParentTotals,
   type V2ScenarioPayload,
 } from '../domain/v2Types';
@@ -38,6 +42,7 @@ import { MultiParentCareControl } from './MultiParentCareControl';
 interface ScenarioFormProps {
   payload: V2ScenarioPayload;
   result: V2CalculationResult;
+  currency: CurrencyCode;
   countryPeriods: CountryPeriod[];
   localRegion: string;
   locale: Locale;
@@ -46,6 +51,18 @@ interface ScenarioFormProps {
   onAgeBracketChange: (childIndex: number, ageBracket: AgeBracket | undefined) => void;
   onChildBirthChange: (childIndex: number, birth: string | undefined) => void;
   onParentNetChange: (parentId: string, value: number) => void;
+  onParentExtraChange: (
+    parentId: string,
+    patch: Partial<Pick<V2ParentInput, 'employmentStatus' | 'livingCostAnnual' | 'otherChildObligations'>>,
+  ) => void;
+  onChildExtraChange: (
+    childIndex: number,
+    patch: {
+      ownIncomeAnnual?: number;
+      childcareCostAnnual?: number;
+      benefitRecipient?: BenefitRecipient | undefined;
+    },
+  ) => void;
   onChildPctChange: (childIndex: number, parentId: string, value: number) => void;
   onCareShareAChange: (childIndex: number, careShareA: number) => void;
   onChildParentSharesChange: (childIndex: number, shares: Record<string, number>) => void;
@@ -69,23 +86,25 @@ function clamp(value: number, min: number, max: number): number {
 function formatParentCashSummary(
   totals: V2ParentTotals | undefined,
   locale: Locale,
+  currency: CurrencyCode,
   ui: UiCatalog,
 ): string {
   if (!totals || (totals.totalCashOutgoing === 0 && totals.totalCashIncoming === 0)) {
-    return formatCurrency(0, locale);
+    return formatCurrency(0, locale, currency);
   }
   if (totals.totalCashOutgoing > 0 && totals.totalCashIncoming > 0) {
-    return `${ui.cashPaysPrefix} ${formatCurrency(totals.totalCashOutgoing, locale)} · ${ui.cashReceivesPrefix} ${formatCurrency(totals.totalCashIncoming, locale)}`;
+    return `${ui.cashPaysPrefix} ${formatCurrency(totals.totalCashOutgoing, locale, currency)} · ${ui.cashReceivesPrefix} ${formatCurrency(totals.totalCashIncoming, locale, currency)}`;
   }
   if (totals.totalCashOutgoing > 0) {
-    return `${ui.cashPaysPrefix} ${formatCurrency(totals.totalCashOutgoing, locale)}`;
+    return `${ui.cashPaysPrefix} ${formatCurrency(totals.totalCashOutgoing, locale, currency)}`;
   }
-  return `${ui.cashReceivesPrefix} ${formatCurrency(totals.totalCashIncoming, locale)}`;
+  return `${ui.cashReceivesPrefix} ${formatCurrency(totals.totalCashIncoming, locale, currency)}`;
 }
 
 export function ScenarioForm({
   payload,
   result,
+  currency,
   countryPeriods,
   localRegion,
   locale,
@@ -94,6 +113,8 @@ export function ScenarioForm({
   onAgeBracketChange,
   onChildBirthChange,
   onParentNetChange,
+  onParentExtraChange,
+  onChildExtraChange,
   onChildPctChange,
   onCareShareAChange,
   onChildParentSharesChange,
@@ -125,6 +146,65 @@ export function ScenarioForm({
     allSpousals.length > 0 ? Math.min(activeSpousalIndex, allSpousals.length - 1) : 0;
   const activeChild = allChildren[safeChildIndex];
   const activeChildResult = result.childSupport.perChild[safeChildIndex];
+  const isNationalModel = payload.modelId !== 'generic_v1' && payload.modelId !== 'at_stub';
+  const fmt = (amount: number) => formatCurrency(amount, locale, currency);
+  const renderNationalParentFields = (pid: string, parentData: V2ParentInput) => {
+    if (!isNationalModel) return null;
+    return (
+      <>
+        {payload.modelId === 'de_v1' && (
+          <div className="field">
+            <label htmlFor={`${pid}-employment`}>{ui.employmentStatusLabel}</label>
+            <select
+              id={`${pid}-employment`}
+              value={parentData.employmentStatus ?? 'employed'}
+              onChange={(e) =>
+                onParentExtraChange(pid, {
+                  employmentStatus: e.target.value as EmploymentStatus,
+                })
+              }
+            >
+              <option value="employed">{ui.employmentEmployed}</option>
+              <option value="not_employed">{ui.employmentNotEmployed}</option>
+            </select>
+          </div>
+        )}
+        {payload.modelId === 'ch_v1' && (
+          <div className="field">
+            <label htmlFor={`${pid}-living`}>{ui.livingCostAnnualLabel}</label>
+            <input
+              id={`${pid}-living`}
+              type="number"
+              min={0}
+              step={100}
+              value={parentData.livingCostAnnual ?? 0}
+              onChange={(e) =>
+                onParentExtraChange(pid, {
+                  livingCostAnnual: Math.max(0, Number(e.target.value) || 0),
+                })
+              }
+            />
+          </div>
+        )}
+        <div className="field">
+          <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel}</label>
+          <input
+            id={`${pid}-other-obl`}
+            type="number"
+            min={0}
+            max={20}
+            step={1}
+            value={parentData.otherChildObligations ?? 0}
+            onChange={(e) =>
+              onParentExtraChange(pid, {
+                otherChildObligations: clamp(Math.round(Number(e.target.value) || 0), 0, 20),
+              })
+            }
+          />
+        </div>
+      </>
+    );
+  };
   const activeSpousal = allSpousals[safeSpousalIndex];
   const activeSpousalResult = result.spousalSupport.claims[safeSpousalIndex];
   const hasMultipleChildren = allChildren.length > 1;
@@ -837,11 +917,11 @@ export function ScenarioForm({
           </div>
           {isParentACollapsed ? (
             <div className="parent-collapsed-meta">
-              <span>{formatCurrency(payload.parents.a.netAnnual, locale)}</span>
+              <span>{fmt(payload.parents.a.netAnnual)}</span>
               {hasMultipleChildren && (
                 <span>
                   {' · '}
-                  {formatParentCashSummary(result.parentTotals.parent_a, locale, ui)}
+                  {formatParentCashSummary(result.parentTotals.parent_a, locale, currency, ui)}
                 </span>
               )}
             </div>
@@ -859,32 +939,35 @@ export function ScenarioForm({
                   onChange={(e) => onParentNetChange('parent_a', Math.max(0, Number(e.target.value) || 0))}
                 />
               </div>
-              <div className="field">
-                <label htmlFor="parent-a-pct">
-                  {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-                </label>
-                <input
-                  ref={parentAPctWheelRef}
-                  id="parent-a-pct"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
-                  disabled={!parentAIncluded}
-                  onChange={(e) =>
-                    onChildPctChange(safeChildIndex, 'parent_a', clamp(Number(e.target.value) || 0, 0, 100))
-                  }
-                />
-              </div>
+              {!isNationalModel && (
+                <div className="field">
+                  <label htmlFor="parent-a-pct">
+                    {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
+                  </label>
+                  <input
+                    ref={parentAPctWheelRef}
+                    id="parent-a-pct"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
+                    disabled={!parentAIncluded}
+                    onChange={(e) =>
+                      onChildPctChange(safeChildIndex, 'parent_a', clamp(Number(e.target.value) || 0, 0, 100))
+                    }
+                  />
+                </div>
+              )}
+              {renderNationalParentFields('parent_a', payload.parents.a)}
               <div className="parent-card-preview">
                 <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-                <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0, locale)}</strong>
+                <strong>{fmt(activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0)}</strong>
               </div>
               {hasMultipleChildren && (
                 <div className="parent-card-preview">
                   <span>{ui.cashSummaryAllChildren}</span>
-                  <strong>{formatParentCashSummary(result.parentTotals.parent_a, locale, ui)}</strong>
+                  <strong>{formatParentCashSummary(result.parentTotals.parent_a, locale, currency, ui)}</strong>
                 </div>
               )}
             </>
@@ -935,11 +1018,11 @@ export function ScenarioForm({
           </div>
           {isParentBCollapsed ? (
             <div className="parent-collapsed-meta">
-              <span>{formatCurrency(payload.parents.b.netAnnual, locale)}</span>
+              <span>{fmt(payload.parents.b.netAnnual)}</span>
               {hasMultipleChildren && (
                 <span>
                   {' · '}
-                  {formatParentCashSummary(result.parentTotals.parent_b, locale, ui)}
+                  {formatParentCashSummary(result.parentTotals.parent_b, locale, currency, ui)}
                 </span>
               )}
             </div>
@@ -957,32 +1040,35 @@ export function ScenarioForm({
                   onChange={(e) => onParentNetChange('parent_b', Math.max(0, Number(e.target.value) || 0))}
                 />
               </div>
-              <div className="field">
-                <label htmlFor="parent-b-pct">
-                  {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-                </label>
-                <input
-                  ref={parentBPctWheelRef}
-                  id="parent-b-pct"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
-                  disabled={!parentBIncluded}
-                  onChange={(e) =>
-                    onChildPctChange(safeChildIndex, 'parent_b', clamp(Number(e.target.value) || 0, 0, 100))
-                  }
-                />
-              </div>
+              {!isNationalModel && (
+                <div className="field">
+                  <label htmlFor="parent-b-pct">
+                    {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
+                  </label>
+                  <input
+                    ref={parentBPctWheelRef}
+                    id="parent-b-pct"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
+                    disabled={!parentBIncluded}
+                    onChange={(e) =>
+                      onChildPctChange(safeChildIndex, 'parent_b', clamp(Number(e.target.value) || 0, 0, 100))
+                    }
+                  />
+                </div>
+              )}
+              {renderNationalParentFields('parent_b', payload.parents.b)}
               <div className="parent-card-preview">
                 <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-                <strong>{formatCurrency(activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0, locale)}</strong>
+                <strong>{fmt(activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0)}</strong>
               </div>
               {hasMultipleChildren && (
                 <div className="parent-card-preview">
                   <span>{ui.cashSummaryAllChildren}</span>
-                  <strong>{formatParentCashSummary(result.parentTotals.parent_b, locale, ui)}</strong>
+                  <strong>{formatParentCashSummary(result.parentTotals.parent_b, locale, currency, ui)}</strong>
                 </div>
               )}
             </>
@@ -1035,11 +1121,11 @@ export function ScenarioForm({
               </div>
               {isCollapsed ? (
                 <div className="parent-collapsed-meta">
-                  <span>{formatCurrency(ep.netAnnual, locale)}</span>
+                  <span>{fmt(ep.netAnnual)}</span>
                   {hasMultipleChildren && (
                     <span>
                       {' · '}
-                      {formatParentCashSummary(result.parentTotals[ep.id], locale, ui)}
+                      {formatParentCashSummary(result.parentTotals[ep.id], locale, currency, ui)}
                     </span>
                   )}
                 </div>
@@ -1056,31 +1142,34 @@ export function ScenarioForm({
                       onChange={(e) => onParentNetChange(ep.id, Math.max(0, Number(e.target.value) || 0))}
                     />
                   </div>
-                  <div className="field">
-                    <label htmlFor={`${ep.id}-pct`}>
-                      {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-                    </label>
-                    <input
-                      id={`${ep.id}-pct`}
-                      type="number"
-                      min={0}
-                      max={100}
-                      step={0.5}
-                      value={activeChild.parentPcts[ep.id] ?? ep.pct}
-                      disabled={!isIncluded}
-                      onChange={(e) =>
-                        onChildPctChange(safeChildIndex, ep.id, clamp(Number(e.target.value) || 0, 0, 100))
-                      }
-                    />
-                  </div>
+                  {!isNationalModel && (
+                    <div className="field">
+                      <label htmlFor={`${ep.id}-pct`}>
+                        {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
+                      </label>
+                      <input
+                        id={`${ep.id}-pct`}
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={0.5}
+                        value={activeChild.parentPcts[ep.id] ?? ep.pct}
+                        disabled={!isIncluded}
+                        onChange={(e) =>
+                          onChildPctChange(safeChildIndex, ep.id, clamp(Number(e.target.value) || 0, 0, 100))
+                        }
+                      />
+                    </div>
+                  )}
+                  {renderNationalParentFields(ep.id, ep)}
                   <div className="parent-card-preview">
                     <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-                    <strong>{formatCurrency(activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0, locale)}</strong>
+                    <strong>{fmt(activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0)}</strong>
                   </div>
                   {hasMultipleChildren && (
                     <div className="parent-card-preview">
                       <span>{ui.cashSummaryAllChildren}</span>
-                      <strong>{formatParentCashSummary(result.parentTotals[ep.id], locale, ui)}</strong>
+                      <strong>{formatParentCashSummary(result.parentTotals[ep.id], locale, currency, ui)}</strong>
                     </div>
                   )}
                 </>
@@ -1134,6 +1223,67 @@ export function ScenarioForm({
           locale={locale}
           ui={ui}
         />
+      )}
+
+      {isNationalModel && (
+        <details className="country-details">
+          <summary>{ui.nationalChildDetailsTitle}</summary>
+          <div className="country-details-body">
+            <div className="field-row-2">
+              <div className="field">
+                <label htmlFor="child-own-income">{ui.childOwnIncomeLabel}</label>
+                <input
+                  id="child-own-income"
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={activeChild.ownIncomeAnnual ?? 0}
+                  onChange={(e) =>
+                    onChildExtraChange(safeChildIndex, {
+                      ownIncomeAnnual: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="child-care-cost">{ui.childcareCostLabel}</label>
+                <input
+                  id="child-care-cost"
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={activeChild.childcareCostAnnual ?? 0}
+                  onChange={(e) =>
+                    onChildExtraChange(safeChildIndex, {
+                      childcareCostAnnual: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="child-benefit-recipient">{ui.benefitRecipientLabel}</label>
+              <select
+                id="child-benefit-recipient"
+                value={activeChild.benefitRecipient ?? ''}
+                onChange={(e) =>
+                  onChildExtraChange(safeChildIndex, {
+                    benefitRecipient: e.target.value || undefined,
+                  })
+                }
+              >
+                <option value="">{ui.benefitRecipientDefault}</option>
+                {activeChild.parentIds.map((pid) => (
+                  <option key={pid} value={pid}>
+                    {formatParentName(pid, locale)}
+                  </option>
+                ))}
+                <option value="split">{ui.benefitRecipientSplit}</option>
+                <option value="child">{activeChildLabel}</option>
+              </select>
+            </div>
+          </div>
+        </details>
       )}
             </>
           ) : (
@@ -1198,7 +1348,7 @@ export function ScenarioForm({
                       </div>
                       {isCollapsed ? (
                         <div className="parent-collapsed-meta">
-                          <span>{formatCurrency(p.netAnnual, locale)}</span>
+                          <span>{fmt(p.netAnnual)}</span>
                         </div>
                       ) : (
                         <>
@@ -1218,12 +1368,12 @@ export function ScenarioForm({
                           <div className="parent-card-preview">
                             <span>{ui.spousalChildDeductionLabel}</span>
                             <strong>
-                              {formatCurrency(pTotals?.totalChildContribution ?? 0, locale)}
+                              {fmt(pTotals?.totalChildContribution ?? 0)}
                             </strong>
                           </div>
                           <div className="parent-card-preview">
                             <span>{ui.spousalPostChildBaseLabel}</span>
-                            <strong>{formatCurrency(pTotals?.postChildBase ?? 0, locale)}</strong>
+                            <strong>{fmt(pTotals?.postChildBase ?? 0)}</strong>
                           </div>
                         </>
                       )}
@@ -1327,9 +1477,9 @@ export function ScenarioForm({
                   />
                   <p className="hint-text">
                     {formatParentName(spouseFirst, locale)}:{' '}
-                    {formatCurrency(activeSpousalResult?.postChildBaseA ?? 0, locale)} ·{' '}
+                    {fmt(activeSpousalResult?.postChildBaseA ?? 0)} ·{' '}
                     {formatParentName(spouseSecond, locale)}:{' '}
-                    {formatCurrency(activeSpousalResult?.postChildBaseB ?? 0, locale)}
+                    {fmt(activeSpousalResult?.postChildBaseB ?? 0)}
                   </p>
                 </div>
               )}

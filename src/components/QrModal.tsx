@@ -15,9 +15,19 @@ interface QrModalProps {
 function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null {
   if (
     payload.modelId !== 'generic_v1' ||
+    payload.currency !== undefined ||
     payload.child.birth !== undefined ||
     payload.child.payoutMode === 'direct_to_child' ||
     payload.child.parentShares !== undefined ||
+    payload.child.ownIncomeAnnual !== undefined ||
+    payload.child.childcareCostAnnual !== undefined ||
+    payload.child.benefitRecipient !== undefined ||
+    payload.parents.a.employmentStatus !== undefined ||
+    payload.parents.a.livingCostAnnual !== undefined ||
+    payload.parents.a.otherChildObligations !== undefined ||
+    payload.parents.b.employmentStatus !== undefined ||
+    payload.parents.b.livingCostAnnual !== undefined ||
+    payload.parents.b.otherChildObligations !== undefined ||
     (payload.children?.length ?? 0) > 0 ||
     (payload.extraParents?.length ?? 0) > 0 ||
     payload.spousal?.enabled ||

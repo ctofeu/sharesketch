@@ -16,7 +16,12 @@ import {
   normalizeCountryPeriods,
   normalizeRegionCode,
 } from './domain/countryPeriods';
-import { genericV1Adapter, getRulesetAdapter } from './domain/rulesetAdapter';
+import {
+  calculateScenarioWithAdapter,
+  getRulesetAdapter,
+  genericV1Adapter,
+  type RulesetModelId,
+} from './domain/rulesetAdapter';
 import { mergePartialImport, type V2PartialImportPayload } from './domain/partialImport';
 import {
   DEFAULT_COUNTRY,
@@ -26,7 +31,6 @@ import {
   type LocalScenarioRecord,
   type V1ScenarioPayload,
 } from './domain/types';
-import { calculateScenarioV2 } from './domain/v2Engine';
 import { migrateV1ToV2 } from './domain/v2Migration';
 import {
   removeChildAndRenumber,
@@ -39,9 +43,12 @@ import {
   getAllV2Spousals,
   nextChildId,
   nextParentId,
+  type BenefitRecipient,
   type ChildPayoutMode,
+  type CurrencyCode,
   type SpousalSupportInput,
   type V2ChildEntry,
+  type V2ParentInput,
   type V2ScenarioPayload,
 } from './domain/v2Types';
 import {
@@ -88,12 +95,16 @@ function withCompactedCountryV2(
   if (base.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
   if (base.child.parentShares) child.parentShares = { ...base.child.parentShares };
   if (base.child.parentPcts) child.parentPcts = { ...base.child.parentPcts };
+  if (base.child.ownIncomeAnnual !== undefined) child.ownIncomeAnnual = base.child.ownIncomeAnnual;
+  if (base.child.childcareCostAnnual !== undefined) child.childcareCostAnnual = base.child.childcareCostAnnual;
+  if (base.child.benefitRecipient !== undefined) child.benefitRecipient = base.child.benefitRecipient;
   if (compacted.c !== undefined) child.c = compacted.c;
   if (compacted.cp !== undefined) child.cp = compacted.cp;
   return {
     v: 2,
     modelId: base.modelId,
     year: base.year,
+    ...(base.currency ? { currency: base.currency } : {}),
     child,
     ...(base.children && base.children.length > 0 ? { children: base.children } : {}),
     parents: {
@@ -113,9 +124,19 @@ function withCompactedCountryV2(
 function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null {
   if (
     payload.modelId !== 'generic_v1' ||
+    payload.currency !== undefined ||
     payload.child.birth !== undefined ||
     payload.child.payoutMode === 'direct_to_child' ||
     payload.child.parentShares !== undefined ||
+    payload.child.ownIncomeAnnual !== undefined ||
+    payload.child.childcareCostAnnual !== undefined ||
+    payload.child.benefitRecipient !== undefined ||
+    payload.parents.a.employmentStatus !== undefined ||
+    payload.parents.a.livingCostAnnual !== undefined ||
+    payload.parents.a.otherChildObligations !== undefined ||
+    payload.parents.b.employmentStatus !== undefined ||
+    payload.parents.b.livingCostAnnual !== undefined ||
+    payload.parents.b.otherChildObligations !== undefined ||
     (payload.children?.length ?? 0) > 0 ||
     (payload.extraParents?.length ?? 0) > 0 ||
     payload.spousal?.enabled ||
@@ -398,9 +419,13 @@ export function App() {
     () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
     [payload.modelId],
   );
-  const v2Result = useMemo(() => calculateScenarioV2(payload), [payload]);
   const primaryCountry = countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
   const normalizedLocalRegion = normalizeRegionCode(localRegion);
+  const v2Result = useMemo(
+    () => calculateScenarioWithAdapter(payload, { localRegion: normalizedLocalRegion }),
+    [payload, normalizedLocalRegion],
+  );
+  const activeCurrency: CurrencyCode = v2Result.currency;
 
   const flushActiveRecord = useCallback((): LocalScenarioRecord => {
     const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
@@ -453,6 +478,136 @@ export function App() {
     if (slotId === activeSlotId) {
       applyRecordToEditor(remaining[0], false);
     }
+  };
+
+  const handleModelChange = (modelId: RulesetModelId) => {
+    commitDraftChange((prev) => {
+      const nextCountry =
+        modelId === 'at_v1' || modelId === 'at_stub'
+          ? 'AT'
+          : modelId === 'de_v1'
+            ? 'DE'
+            : modelId === 'ch_v1'
+              ? 'CH'
+              : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+      const nextPeriods: CountryPeriod[] =
+        prev.countryPeriods.length >= 2
+          ? [[nextCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
+          : [[nextCountry]];
+      const nextPayload: V2ScenarioPayload = {
+        ...prev.payload,
+        modelId,
+      };
+      delete nextPayload.currency;
+      return {
+        ...prev,
+        countryPeriods: nextPeriods,
+        payload: withCompactedCountryV2(nextPayload, nextPeriods),
+      };
+    });
+  };
+
+  const handleParentExtraChange = (
+    parentId: string,
+    patch: Partial<Pick<V2ParentInput, 'employmentStatus' | 'livingCostAnnual' | 'otherChildObligations'>>,
+  ) => {
+    commitDraftChange(
+      (prev) => {
+        const applyPatch = <T extends V2ParentInput>(target: T): T => {
+          const next: V2ParentInput = { ...target };
+          if ('employmentStatus' in patch) {
+            if (patch.employmentStatus === 'not_employed') next.employmentStatus = 'not_employed';
+            else delete next.employmentStatus;
+          }
+          if ('livingCostAnnual' in patch) {
+            if (patch.livingCostAnnual !== undefined && patch.livingCostAnnual > 0) {
+              next.livingCostAnnual = patch.livingCostAnnual;
+            } else {
+              delete next.livingCostAnnual;
+            }
+          }
+          if ('otherChildObligations' in patch) {
+            if (patch.otherChildObligations !== undefined && patch.otherChildObligations > 0) {
+              next.otherChildObligations = Math.round(patch.otherChildObligations);
+            } else {
+              delete next.otherChildObligations;
+            }
+          }
+          return next as T;
+        };
+
+        if (parentId === 'parent_a') {
+          return {
+            ...prev,
+            payload: { ...prev.payload, parents: { ...prev.payload.parents, a: applyPatch(prev.payload.parents.a) } },
+          };
+        }
+        if (parentId === 'parent_b') {
+          return {
+            ...prev,
+            payload: { ...prev.payload, parents: { ...prev.payload.parents, b: applyPatch(prev.payload.parents.b) } },
+          };
+        }
+        return {
+          ...prev,
+          payload: {
+            ...prev.payload,
+            extraParents: (prev.payload.extraParents ?? []).map((p) =>
+              p.id === parentId ? applyPatch(p) : p,
+            ),
+          },
+        };
+      },
+      `pextra:${parentId}`,
+    );
+  };
+
+  const handleChildExtraChange = (
+    childIndex: number,
+    patch: {
+      ownIncomeAnnual?: number;
+      childcareCostAnnual?: number;
+      benefitRecipient?: BenefitRecipient | undefined;
+    },
+  ) => {
+    commitDraftChange(
+      (prev) => {
+        const applyPatch = <T extends V2ChildEntry>(target: T): T => {
+          const next: V2ChildEntry = { ...target };
+          if ('ownIncomeAnnual' in patch) {
+            if (patch.ownIncomeAnnual !== undefined && patch.ownIncomeAnnual > 0) {
+              next.ownIncomeAnnual = patch.ownIncomeAnnual;
+            } else {
+              delete next.ownIncomeAnnual;
+            }
+          }
+          if ('childcareCostAnnual' in patch) {
+            if (patch.childcareCostAnnual !== undefined && patch.childcareCostAnnual > 0) {
+              next.childcareCostAnnual = patch.childcareCostAnnual;
+            } else {
+              delete next.childcareCostAnnual;
+            }
+          }
+          if ('benefitRecipient' in patch) {
+            if (patch.benefitRecipient) next.benefitRecipient = patch.benefitRecipient;
+            else delete next.benefitRecipient;
+          }
+          return next as T;
+        };
+
+        if (childIndex === 0) {
+          return {
+            ...prev,
+            payload: { ...prev.payload, child: applyPatch(prev.payload.child) },
+          };
+        }
+        const extras = [...(prev.payload.children ?? [])];
+        if (!extras[childIndex - 1]) return prev;
+        extras[childIndex - 1] = applyPatch(extras[childIndex - 1]);
+        return { ...prev, payload: { ...prev.payload, children: extras } };
+      },
+      `cextra:${childIndex}`,
+    );
   };
 
   const handleYearChange = (year: number) => {
@@ -990,6 +1145,17 @@ export function App() {
         </div>
 
         <div className="header-actions">
+          <select
+            className="model-select"
+            aria-label={ui.modelSelectLabel}
+            value={payload.modelId}
+            onChange={(e) => handleModelChange(e.target.value as RulesetModelId)}
+          >
+            <option value="generic_v1">{ui.modelGenericOption}</option>
+            <option value="at_v1">{ui.modelAtV1Option}</option>
+            <option value="de_v1">{ui.modelDeV1Option}</option>
+            <option value="ch_v1">{ui.modelChV1Option}</option>
+          </select>
           <div className="lang-toggle" role="group" aria-label={ui.languageLabel}>
             <button
               type="button"
@@ -1032,6 +1198,7 @@ export function App() {
         slots={slots}
         activeSlotId={activeSlotId}
         activeLabel={localLabel}
+        currency={activeCurrency}
         canUndo={canUndoSlot(historyMap, activeSlotId)}
         canRedo={canRedoSlot(historyMap, activeSlotId)}
         locale={locale}
@@ -1048,6 +1215,7 @@ export function App() {
         <ScenarioForm
           payload={payload}
           result={v2Result}
+          currency={activeCurrency}
           countryPeriods={countryPeriods}
           localRegion={localRegion}
           locale={locale}
@@ -1056,6 +1224,8 @@ export function App() {
           onAgeBracketChange={handleAgeBracketChange}
           onChildBirthChange={handleChildBirthChange}
           onParentNetChange={handleParentNetChange}
+          onParentExtraChange={handleParentExtraChange}
+          onChildExtraChange={handleChildExtraChange}
           onChildPctChange={handleChildPctChange}
           onCareShareAChange={handleCareShareAChange}
           onChildParentSharesChange={handleChildParentSharesChange}

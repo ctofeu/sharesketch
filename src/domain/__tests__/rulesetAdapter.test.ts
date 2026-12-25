@@ -30,7 +30,13 @@ describe('RulesetAdapter contract & stub registration', () => {
     expect(adapter).toBe(atStubAdapter);
     expect(adapter?.modelId).toBe('at_stub');
     expect(adapter?.supportedCountries).toEqual(['AT']);
-    expect(listRulesetAdapters().map((a) => a.modelId)).toEqual(['generic_v1', 'at_stub']);
+    expect(listRulesetAdapters().map((a) => a.modelId)).toEqual([
+      'generic_v1',
+      'at_stub',
+      'at_v1',
+      'de_v1',
+      'ch_v1',
+    ]);
 
     // Placeholder delegates math unchanged to generic_v1 and does not mutate input
     expect(adapter?.calculate(payload)).toEqual(calculateGenericV1(payload));
