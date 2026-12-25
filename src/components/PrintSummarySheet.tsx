@@ -1,5 +1,6 @@
 import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
 import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
+import type { SpecialNeedsSummary } from '../domain/specialNeeds';
 import {
   getAllV2Children,
   getAllV2Parents,
@@ -21,6 +22,7 @@ interface PrintSummarySheetProps {
   payload: V2ScenarioPayload;
   result: V2RulesetCalculationResult;
   childBenefits: ChildBenefitsSummary;
+  specialNeeds?: SpecialNeedsSummary;
   primaryCountry: string;
   localRegion?: string;
   localLabel?: string;
@@ -66,6 +68,7 @@ export function PrintSummarySheet({
   payload,
   result,
   childBenefits,
+  specialNeeds,
   primaryCountry,
   localRegion,
   localLabel,
@@ -289,6 +292,51 @@ export function PrintSummarySheet({
                   return `${formatChildName(c.childId, locale)} (${ui.chColBarunterhalt}: ${fmt(bd.barShortfallAnnual)}, ${ui.chColBetreuungsunterhalt}: ${fmt(bd.betreuungShortfallAnnual)})`;
                 })
                 .join(' · ')}
+            </div>
+          )}
+        </section>
+      )}
+
+      {specialNeeds && specialNeeds.totalAnnual > 0 && (
+        <section className="print-box">
+          <h2>
+            {ui.specialNeedsCardTitle} ({specialNeeds.currency})
+          </h2>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>{ui.compareMetric}</th>
+                <th className="num">{ui.specialNeedsColTotal}</th>
+                <th className="num">÷ 12</th>
+                <th>{ui.specialNeedsColSplit}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {specialNeeds.items.map((item) => (
+                <tr key={`psn-${item.childId}`}>
+                  <td>{formatChildName(item.childId, locale)}</td>
+                  <td className="num">{fmt(item.totalAnnual)}</td>
+                  <td className="num">{fmt(item.totalMonthly)}</td>
+                  <td>
+                    {item.shares
+                      .map(
+                        (s) =>
+                          `${formatParentName(s.parentId, locale)} (${formatPercent(s.sharePct, locale)} %): ${fmt(s.annualAmount)}`,
+                      )
+                      .join(' · ')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {specialNeeds.items.length > 1 && (
+            <div className="print-totals-line">
+              {ui.specialNeedsTotalsLabel}:{' '}
+              {Object.entries(specialNeeds.totalsByParent)
+                .sort(([a], [b]) => compareNaturalId(a, b))
+                .map(([pid, amt]) => `${formatParentName(pid, locale)}: ${fmt(amt)}`)
+                .join(' · ')}{' '}
+              ({fmt(specialNeeds.totalAnnual)})
             </div>
           )}
         </section>

@@ -1,5 +1,6 @@
 import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
 import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
+import type { SpecialNeedsSummary } from '../domain/specialNeeds';
 import type { SpousalSketchCode } from '../domain/v2Types';
 import {
   compareNaturalId,
@@ -20,6 +21,7 @@ interface ResultPanelProps {
   showMonthly: boolean;
   onToggleMonthly: (show: boolean) => void;
   childBenefits: ChildBenefitsSummary;
+  specialNeeds?: SpecialNeedsSummary;
   onToggleChildBenefitsPool: (enabled: boolean) => void;
   locale: Locale;
   ui: UiCatalog;
@@ -65,6 +67,7 @@ export function ResultPanel({
   showMonthly,
   onToggleMonthly,
   childBenefits,
+  specialNeeds,
   onToggleChildBenefitsPool,
   locale,
   ui,
@@ -574,6 +577,56 @@ export function ResultPanel({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {specialNeeds && specialNeeds.totalAnnual > 0 && (
+        <div className="benefits-card">
+          <div className="benefits-card-header">
+            <strong>{ui.specialNeedsCardTitle}</strong>
+            <span className="badge badge-model">{specialNeeds.currency}</span>
+          </div>
+          <p className="hint-text" style={{ margin: 0 }}>{ui.specialNeedsCardHint}</p>
+          <table className="breakdown-table benefits-table">
+            <thead>
+              <tr>
+                <th>{ui.compareMetric}</th>
+                <th className="num">{ui.specialNeedsColTotal}</th>
+                <th>{ui.specialNeedsColSplit}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {specialNeeds.items.map((item) => (
+                <tr key={`sn-${item.childId}`}>
+                  <td>{formatChildName(item.childId, locale)}</td>
+                  <td className="num">
+                    {fmt(item.totalAnnual)}
+                    {showMonthly ? (
+                      <div className="hint-text">{fmt(item.totalMonthly)}/Mo</div>
+                    ) : null}
+                  </td>
+                  <td>
+                    {item.shares
+                      .map((s) => {
+                        const name = formatParentName(s.parentId, locale);
+                        return `${name} (${formatPercent(s.sharePct, locale)} %): ${fmt(s.annualAmount)}${showMonthly ? ` (${fmt(s.monthlyAmount)}/Mo)` : ''}`;
+                      })
+                      .join(' · ')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {specialNeeds.items.length > 1 && (
+            <p className="hint-text benefits-totals">
+              {ui.specialNeedsTotalsLabel}:{' '}
+              {Object.entries(specialNeeds.totalsByParent)
+                .sort(([a], [b]) => compareNaturalId(a, b))
+                .map(([pid, amt]) => `${formatParentName(pid, locale)}: ${fmt(amt)}`)
+                .join(' · ')}{' '}
+              ({fmt(specialNeeds.totalAnnual)})
+            </p>
+          )}
         </div>
       )}
 

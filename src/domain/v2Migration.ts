@@ -54,6 +54,7 @@ const CHILD_ALLOWED_KEYS = new Set([
   'parentPcts',
   'ownIncomeAnnual',
   'childcareCostAnnual',
+  'specialNeedsAnnual',
   'benefitRecipient',
   'taxCreditRecipient',
   'c',
@@ -71,6 +72,7 @@ const EXTRA_CHILD_ALLOWED_KEYS = new Set([
   'parentPcts',
   'ownIncomeAnnual',
   'childcareCostAnnual',
+  'specialNeedsAnnual',
   'benefitRecipient',
   'taxCreditRecipient',
   'c',
@@ -180,6 +182,9 @@ function canonicalizeChildBase<T extends V2ChildEntry>(entry: T): T {
   }
   if (entry.childcareCostAnnual !== undefined && entry.childcareCostAnnual > 0) {
     out.childcareCostAnnual = normalizeZero(entry.childcareCostAnnual);
+  }
+  if (entry.specialNeedsAnnual !== undefined && entry.specialNeedsAnnual > 0) {
+    out.specialNeedsAnnual = normalizeZero(entry.specialNeedsAnnual);
   }
   if (entry.benefitRecipient !== undefined) {
     out.benefitRecipient = entry.benefitRecipient;
@@ -845,6 +850,19 @@ function validateChildEntry(
     }
   }
 
+  let specialNeedsAnnual: number | undefined;
+  if (input.specialNeedsAnnual !== undefined) {
+    if (!isFiniteNumber(input.specialNeedsAnnual) || input.specialNeedsAnnual < 0 || input.specialNeedsAnnual > MAX_NET_ANNUAL) {
+      issues.push({
+        path: `${path}.specialNeedsAnnual`,
+        code: 'invalid_number',
+        message: `${path}.specialNeedsAnnual must be a finite number >= 0.`,
+      });
+    } else {
+      specialNeedsAnnual = normalizeZero(input.specialNeedsAnnual);
+    }
+  }
+
   let benefitRecipient: BenefitRecipient | undefined;
   if (input.benefitRecipient !== undefined) {
     if (
@@ -914,6 +932,7 @@ function validateChildEntry(
   if (parentPcts !== undefined && Object.keys(parentPcts).length > 0) validated.parentPcts = parentPcts;
   if (ownIncomeAnnual !== undefined && ownIncomeAnnual > 0) validated.ownIncomeAnnual = ownIncomeAnnual;
   if (childcareCostAnnual !== undefined && childcareCostAnnual > 0) validated.childcareCostAnnual = childcareCostAnnual;
+  if (specialNeedsAnnual !== undefined && specialNeedsAnnual > 0) validated.specialNeedsAnnual = specialNeedsAnnual;
   if (benefitRecipient !== undefined) validated.benefitRecipient = benefitRecipient;
   if (taxCreditRecipient !== undefined) validated.taxCreditRecipient = taxCreditRecipient;
   if (c !== undefined) validated.c = c;
@@ -1299,6 +1318,7 @@ export function stripV2CountryPeriodsForBudget(
   if (payload.child.parentPcts) child.parentPcts = { ...payload.child.parentPcts };
   if (payload.child.ownIncomeAnnual !== undefined) child.ownIncomeAnnual = payload.child.ownIncomeAnnual;
   if (payload.child.childcareCostAnnual !== undefined) child.childcareCostAnnual = payload.child.childcareCostAnnual;
+  if (payload.child.specialNeedsAnnual !== undefined) child.specialNeedsAnnual = payload.child.specialNeedsAnnual;
   if (payload.child.benefitRecipient !== undefined) child.benefitRecipient = payload.child.benefitRecipient;
   if (firstCountry && isValidIsoCountry(firstCountry) && firstCountry !== defaultCountry.toUpperCase()) {
     child.c = firstCountry;
@@ -1319,6 +1339,7 @@ export function stripV2CountryPeriodsForBudget(
     if (entry.parentPcts) stripped.parentPcts = { ...entry.parentPcts };
     if (entry.ownIncomeAnnual !== undefined) stripped.ownIncomeAnnual = entry.ownIncomeAnnual;
     if (entry.childcareCostAnnual !== undefined) stripped.childcareCostAnnual = entry.childcareCostAnnual;
+    if (entry.specialNeedsAnnual !== undefined) stripped.specialNeedsAnnual = entry.specialNeedsAnnual;
     if (entry.benefitRecipient !== undefined) stripped.benefitRecipient = entry.benefitRecipient;
     if (entryFirst && isValidIsoCountry(entryFirst) && entryFirst !== defaultCountry.toUpperCase()) {
       stripped.c = entryFirst;
@@ -1361,6 +1382,7 @@ export function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload 
     payload.child.parentShares !== undefined ||
     payload.child.ownIncomeAnnual !== undefined ||
     payload.child.childcareCostAnnual !== undefined ||
+    payload.child.specialNeedsAnnual !== undefined ||
     payload.child.benefitRecipient !== undefined ||
     payload.child.taxCreditRecipient !== undefined ||
     payload.parents.a.employmentStatus !== undefined ||

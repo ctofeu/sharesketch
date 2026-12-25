@@ -386,6 +386,12 @@ export interface UiCatalog {
   spousalSketchChTwoStage: string;
   spousalNationalSwitchManualHint: string;
   spousalDiffPresetsLabel: string;
+  childSpecialNeedsLabel: string;
+  specialNeedsCardTitle: string;
+  specialNeedsCardHint: string;
+  specialNeedsColTotal: string;
+  specialNeedsColSplit: string;
+  specialNeedsTotalsLabel: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -777,6 +783,12 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSketchChTwoStage: 'CH-Skizze: Zweistufig (Existenzminimum + 50/50-Überschuss)',
     spousalNationalSwitchManualHint: 'Für individuelle Beträge oben auf „Fester Jahresbetrag“ wechseln.',
     spousalDiffPresetsLabel: 'Richtwerte:',
+    childSpecialNeedsLabel: 'Sonder- / Mehrbedarf / Jahr (optional, separat)',
+    specialNeedsCardTitle: 'Sonderbedarf / Mehrbedarf (einkommensanteilig, separat)',
+    specialNeedsCardHint: 'z. B. Kita, Zahnspange, Brille oder Schikurs — wird einkommensanteilig getrennt vom laufenden Unterhalt aufgeteilt.',
+    specialNeedsColTotal: 'Betrag / Jahr',
+    specialNeedsColSplit: 'Aufteilung',
+    specialNeedsTotalsLabel: 'Summe je Elternteil',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1165,5 +1177,11 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSketchChTwoStage: 'CH sketch: Two-stage (Existenzminimum + 50/50 surplus)',
     spousalNationalSwitchManualHint: 'Switch to "Fixed annual amount" above for custom values.',
     spousalDiffPresetsLabel: 'Reference:',
+    childSpecialNeedsLabel: 'Special / extra needs / year (optional, separate)',
+    specialNeedsCardTitle: 'Special / extra needs (income-proportional, separate)',
+    specialNeedsCardHint: 'e.g. daycare, braces, glasses, or school trips — split proportionally by income, separate from ongoing child support.',
+    specialNeedsColTotal: 'Annual amount',
+    specialNeedsColSplit: 'Split',
+    specialNeedsTotalsLabel: 'Totals per parent',
   },
 };

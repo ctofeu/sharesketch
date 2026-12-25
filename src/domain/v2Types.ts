@@ -64,6 +64,7 @@ export interface V2ChildEntry {
   parentPcts?: Record<string, number>;
   ownIncomeAnnual?: number;
   childcareCostAnnual?: number;
+  specialNeedsAnnual?: number;
   benefitRecipient?: BenefitRecipient;
   taxCreditRecipient?: BenefitRecipient;
   c?: IsoCountry;
@@ -89,6 +90,7 @@ export interface V2ScenarioPayload {
     parentPcts?: Record<string, number>;
     ownIncomeAnnual?: number;
     childcareCostAnnual?: number;
+    specialNeedsAnnual?: number;
     benefitRecipient?: BenefitRecipient;
     taxCreditRecipient?: BenefitRecipient;
     c?: IsoCountry;
@@ -130,6 +132,7 @@ export interface NormalizedV2Child {
   parentPcts: Readonly<Record<string, number>>;
   ownIncomeAnnual?: number;
   childcareCostAnnual?: number;
+  specialNeedsAnnual?: number;
   benefitRecipient?: BenefitRecipient;
   taxCreditRecipient?: BenefitRecipient;
   c?: IsoCountry;
@@ -262,6 +265,9 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
     ...(payload.child.childcareCostAnnual !== undefined
       ? { childcareCostAnnual: payload.child.childcareCostAnnual }
       : {}),
+    ...(payload.child.specialNeedsAnnual !== undefined
+      ? { specialNeedsAnnual: payload.child.specialNeedsAnnual }
+      : {}),
     ...(payload.child.benefitRecipient !== undefined
       ? { benefitRecipient: payload.child.benefitRecipient }
       : {}),
@@ -295,6 +301,9 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
         : {}),
       ...(entry.childcareCostAnnual !== undefined
         ? { childcareCostAnnual: entry.childcareCostAnnual }
+        : {}),
+      ...(entry.specialNeedsAnnual !== undefined
+        ? { specialNeedsAnnual: entry.specialNeedsAnnual }
         : {}),
       ...(entry.benefitRecipient !== undefined
         ? { benefitRecipient: entry.benefitRecipient }

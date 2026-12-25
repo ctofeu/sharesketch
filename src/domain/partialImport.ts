@@ -29,6 +29,7 @@ export interface PartialChildPatch {
   payoutMode?: ChildPayoutMode;
   parentShares?: Record<string, number>;
   parentPcts?: Record<string, number>;
+  specialNeedsAnnual?: number;
   c?: IsoCountry;
 }
 
@@ -56,6 +57,7 @@ const CHILD_PATCH_KEYS = new Set([
   'payoutMode',
   'parentShares',
   'parentPcts',
+  'specialNeedsAnnual',
   'c',
 ]);
 const SPOUSAL_ALLOWED_KEYS = new Set([
@@ -336,6 +338,17 @@ export function validatePartialImportPayload(
             if (Object.keys(pp).length > 0) patch.parentPcts = pp;
           }
         }
+        if (rawChild.specialNeedsAnnual !== undefined) {
+          if (!isFiniteNumber(rawChild.specialNeedsAnnual) || rawChild.specialNeedsAnnual < 0 || rawChild.specialNeedsAnnual > 1e12) {
+            issues.push({
+              path: `${path}.specialNeedsAnnual`,
+              code: 'invalid_number',
+              message: `${path}.specialNeedsAnnual must be a finite number >= 0.`,
+            });
+          } else {
+            patch.specialNeedsAnnual = rawChild.specialNeedsAnnual;
+          }
+        }
         if (rawChild.c !== undefined) {
           if (!isValidIsoCountry(rawChild.c)) {
             issues.push({ path: `${path}.c`, code: 'invalid_country', message: `${path}.c must be an uppercase ISO-2 country code.` });
@@ -520,6 +533,10 @@ export function mergePartialImport(
         if (patch.parentShares !== undefined) updated.parentShares = { ...patch.parentShares };
         if (patch.parentPcts !== undefined) {
           updated.parentPcts = { ...(updated.parentPcts ?? {}), ...patch.parentPcts };
+        }
+        if (patch.specialNeedsAnnual !== undefined) {
+          if (patch.specialNeedsAnnual > 0) updated.specialNeedsAnnual = patch.specialNeedsAnnual;
+          else delete updated.specialNeedsAnnual;
         }
         if (patch.c !== undefined) updated.c = patch.c;
         return updated as T;

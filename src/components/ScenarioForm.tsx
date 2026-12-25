@@ -61,6 +61,7 @@ interface ScenarioFormProps {
     patch: {
       ownIncomeAnnual?: number;
       childcareCostAnnual?: number;
+      specialNeedsAnnual?: number;
       benefitRecipient?: BenefitRecipient | undefined;
       taxCreditRecipient?: BenefitRecipient | undefined;
     },
@@ -1228,6 +1229,21 @@ export function ScenarioForm({
       <details className="country-details">
         <summary>{ui.nationalChildDetailsTitle}</summary>
         <div className="country-details-body">
+          <div className="field">
+            <label htmlFor="child-special-needs">
+              {ui.childSpecialNeedsLabel} ({currency})
+            </label>
+            <WheelNumberInput
+              id="child-special-needs"
+              min={0}
+              step={100}
+              shiftStep={500}
+              value={activeChild.specialNeedsAnnual ?? 0}
+              onValueChange={(next) =>
+                onChildExtraChange(safeChildIndex, { specialNeedsAnnual: next })
+              }
+            />
+          </div>
           {isNationalModel && (
             <div className="field-row-2">
               <div className="field">

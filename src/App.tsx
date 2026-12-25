@@ -24,6 +24,7 @@ const QrModal = lazy(() =>
   import('./components/QrModal').then((m) => ({ default: m.QrModal })),
 );
 import { computeChildBenefitsSummary } from './domain/childBenefits';
+import { computeSpecialNeedsSummary } from './domain/specialNeeds';
 import {
   compactCountryForPayload,
   expandCountryFromPayload,
@@ -125,6 +126,7 @@ function withCompactedCountryV2(
   if (base.child.parentPcts) child.parentPcts = { ...base.child.parentPcts };
   if (base.child.ownIncomeAnnual !== undefined) child.ownIncomeAnnual = base.child.ownIncomeAnnual;
   if (base.child.childcareCostAnnual !== undefined) child.childcareCostAnnual = base.child.childcareCostAnnual;
+  if (base.child.specialNeedsAnnual !== undefined) child.specialNeedsAnnual = base.child.specialNeedsAnnual;
   if (base.child.benefitRecipient !== undefined) child.benefitRecipient = base.child.benefitRecipient;
   if (base.child.taxCreditRecipient !== undefined && base.child.taxCreditRecipient !== 'split') {
     child.taxCreditRecipient = base.child.taxCreditRecipient;
@@ -457,6 +459,10 @@ export function App() {
       }),
     [payload, v2Result, normalizedLocalRegion],
   );
+  const specialNeeds = useMemo(
+    () => computeSpecialNeedsSummary(payload, activeCurrency),
+    [payload, activeCurrency],
+  );
 
   const flushActiveRecord = useCallback((): LocalScenarioRecord => {
     const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
@@ -772,6 +778,7 @@ export function App() {
     patch: {
       ownIncomeAnnual?: number;
       childcareCostAnnual?: number;
+      specialNeedsAnnual?: number;
       benefitRecipient?: BenefitRecipient | undefined;
       taxCreditRecipient?: BenefitRecipient | undefined;
     },
@@ -792,6 +799,13 @@ export function App() {
               next.childcareCostAnnual = patch.childcareCostAnnual;
             } else {
               delete next.childcareCostAnnual;
+            }
+          }
+          if ('specialNeedsAnnual' in patch) {
+            if (patch.specialNeedsAnnual !== undefined && patch.specialNeedsAnnual > 0) {
+              next.specialNeedsAnnual = patch.specialNeedsAnnual;
+            } else {
+              delete next.specialNeedsAnnual;
             }
           }
           if ('benefitRecipient' in patch) {
@@ -1498,6 +1512,7 @@ export function App() {
           showMonthly={showMonthly}
           onToggleMonthly={setShowMonthly}
           childBenefits={childBenefits}
+          specialNeeds={specialNeeds}
           onToggleChildBenefitsPool={handleToggleChildBenefitsPool}
           locale={locale}
           ui={ui}
@@ -1596,6 +1611,7 @@ export function App() {
         payload={payload}
         result={v2Result}
         childBenefits={childBenefits}
+        specialNeeds={specialNeeds}
         primaryCountry={primaryCountry}
         localRegion={normalizedLocalRegion}
         localLabel={localLabel}

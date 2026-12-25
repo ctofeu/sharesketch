@@ -444,5 +444,22 @@ describe('V2 migration, validation & share codec', () => {
         },
       }),
     ).toBeNull();
+
+    // specialNeedsAnnual forces V2 and omits when 0
+    const withSn: V2ScenarioPayload = {
+      ...plain,
+      child: { ...plain.child, specialNeedsAnnual: 1800 },
+    };
+    expect(toV1IfCompatible(withSn)).toBeNull();
+    const snValid = validateV2ScenarioPayload(withSn);
+    expect(snValid.ok).toBe(true);
+    if (snValid.ok) expect(snValid.payload.child.specialNeedsAnnual).toBe(1800);
+
+    const snZero = validateV2ScenarioPayload({
+      ...plain,
+      child: { ...plain.child, specialNeedsAnnual: 0 },
+    });
+    expect(snZero.ok).toBe(true);
+    if (snZero.ok) expect(snZero.payload.child.specialNeedsAnnual).toBeUndefined();
   });
 });
