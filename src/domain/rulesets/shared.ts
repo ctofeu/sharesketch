@@ -7,6 +7,7 @@ import {
   type DirectedTransfer,
   type InformativeParentNetSummary,
   type NormalizedV2Child,
+  type SpousalSketchCode,
   type V2ChildCalculation,
   type V2ChildParentBreakdown,
   type V2ExtraParent,
@@ -180,7 +181,7 @@ export interface AssembleRulesetInput {
     baseFirst: number,
     baseSecond: number,
     diffPct: number,
-  ) => { payer: string; annualAmount: number };
+  ) => { payer: string; annualAmount: number; sketchCode?: SpousalSketchCode };
 }
 
 export function assembleRulesetResult(input: AssembleRulesetInput) {
@@ -275,6 +276,7 @@ export function assembleRulesetResult(input: AssembleRulesetInput) {
     const baseSecond = parentTotals[sSecond]?.postChildBase ?? 0;
     let transfer: DirectedTransfer | null = null;
     let direction: FlowDirection = 'balanced';
+    let sketchCode: SpousalSketchCode | undefined;
 
     if (sp.mode === 'manual') {
       const amount = sp.manualAnnual ?? 0;
@@ -287,6 +289,7 @@ export function assembleRulesetResult(input: AssembleRulesetInput) {
       }
     } else {
       const calc = computeSpousalAnnual(sFirst, sSecond, baseFirst, baseSecond, sp.diffPct ?? 0);
+      sketchCode = calc.sketchCode;
       if (calc.annualAmount >= RULESET_EPSILON) {
         const payer = calc.payer === sSecond ? sSecond : sFirst;
         const receiver = payer === sFirst ? sSecond : sFirst;
@@ -304,6 +307,7 @@ export function assembleRulesetResult(input: AssembleRulesetInput) {
       postChildBaseB: baseSecond,
       direction,
       transfer,
+      ...(sketchCode ? { sketchCode } : {}),
     });
   }
 

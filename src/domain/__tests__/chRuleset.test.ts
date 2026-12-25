@@ -145,4 +145,39 @@ describe('CH ruleset adapter (ch_v1)', () => {
     expect(calculateChV1(makeScenario('2010-01')).warnings.find((w) => w.code === 'ch_anspannung_schulstufen_info')?.params?.expectedPct).toBe(100);
     expect(calculateChV1(makeScenario('2019-01')).warnings.some((w) => w.code === 'ch_sonderbedarf_info')).toBe(true);
   });
+
+  it('computes CH two-stage spousal sketch with Existenzminimum protection and Manko warning', () => {
+    const withSurplus = calculateChV1({
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0 },
+      parents: {
+        a: { netAnnual: 96000, pct: 0, livingCostAnnual: 21600 }, // single minNeed = 36,000
+        b: { netAnnual: 30000, pct: 0, livingCostAnnual: 19200 }, // single minNeed = 33,600
+      },
+      spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+    });
+    expect(withSurplus.spousalSupport.claims[0].sketchCode).toBe('ch_two_stage');
+    expect(withSurplus.warnings.some((w) => w.code === 'ch_spousal_sketch_info')).toBe(true);
+    expect(withSurplus.spousalSupport.transfer?.annualAmount ?? 0).toBeGreaterThan(0);
+
+    const manko = calculateChV1({
+      ...createDefaultV2Scenario(),
+      modelId: 'ch_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0 },
+      parents: {
+        a: { netAnnual: 42000, pct: 0, livingCostAnnual: 21600 }, // single minNeed = 36,000 -> small surplus
+        b: { netAnnual: 12000, pct: 0, livingCostAnnual: 19200 }, // single minNeed = 33,600 -> big deficit
+      },
+      spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+    });
+    expect(manko.spousalSupport.claims[0].sketchCode).toBe('ch_two_stage');
+    expect(manko.warnings.some((w) => w.code === 'ch_spousal_manko_info')).toBe(true);
+    // Payer post-child base minus spousal stays >= highMinNeed (36,000) or spousal is 0 if already below
+    const paidSpousal = manko.spousalSupport.transfer?.annualAmount ?? 0;
+    const expectedMax = Math.max(0, manko.spousalSupport.postChildBaseA - 36000);
+    expect(paidSpousal).toBeLessThanOrEqual(expectedMax + 1e-6);
+  });
 });

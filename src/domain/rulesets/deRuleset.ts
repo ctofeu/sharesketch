@@ -488,9 +488,23 @@ export function calculateDeV1(
     shortfalls,
     computeSpousalAnnual: (spouseFirst, spouseSecond, baseFirst, baseSecond) => {
       const highIsFirst = baseFirst >= baseSecond;
+      const highId = highIsFirst ? spouseFirst : spouseSecond;
+      const highParent = parentMap.get(highId);
+      const isNotEmployed = highParent?.employmentStatus === 'not_employed';
+      const factor = isNotEmployed ? 0.5 : 0.45; // 1/2 without Erwerbstätigenbonus, else 9/20 (45%)
+      const sketchCode = isNotEmployed ? 'de_50' : 'de_45';
       const diff = Math.abs(baseFirst - baseSecond);
-      const annual = diff * 0.45; // Erwerbstätigenbonus (9/20 = 45%)
+      const annual = diff * factor;
       const highBase = highIsFirst ? baseFirst : baseSecond;
+      if (!warnings.some((w) => w.code === 'de_spousal_sketch_info')) {
+        warnings.push({
+          code: 'de_spousal_sketch_info',
+          severity: 'info',
+          message:
+            'German spousal support sketch (Halbteilungsgrundsatz): 45% (employed, 9/20) or 50% (non-employed) of income difference after child support.',
+          originalTerm: 'Ehegattenunterhalt (45 % / 50 %)',
+        });
+      }
       if (highBase - annual < table.selbstbehaltSpousalMonthly * 12) {
         warnings.push({
           code: 'de_spousal_selbstbehalt_info',
@@ -500,9 +514,16 @@ export function calculateDeV1(
           params: { sbMonthly: table.selbstbehaltSpousalMonthly },
         });
       }
+      trace.push({
+        code: `de_spousal_${spouseFirst}_${spouseSecond}`,
+        label: `DE Ehegattenunterhalt (${isNotEmployed ? '50%' : '45%'})`,
+        value: normZero(annual),
+        formula: `${isNotEmployed ? '50%' : '45%'} × ${Math.round(diff)}`,
+      });
       return {
-        payer: highIsFirst ? spouseFirst : spouseSecond,
+        payer: highId,
         annualAmount: normZero(annual),
+        sketchCode,
       };
     },
   });

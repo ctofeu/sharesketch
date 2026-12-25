@@ -428,10 +428,56 @@ export function calculateChV1(
     shortfalls,
     computeSpousalAnnual: (spouseFirst, spouseSecond, baseFirst, baseSecond) => {
       const highIsFirst = baseFirst >= baseSecond;
-      const diff = Math.abs(baseFirst - baseSecond);
+      const highId = highIsFirst ? spouseFirst : spouseSecond;
+      const lowId = highIsFirst ? spouseSecond : spouseFirst;
+      const highBase = highIsFirst ? baseFirst : baseSecond;
+      const lowBase = highIsFirst ? baseSecond : baseFirst;
+
+      const highLivingMo =
+        (parentMap.get(highId)?.livingCostAnnual ?? table.defaultAdultLivingCostMonthly * 12) / 12;
+      const lowLivingMo =
+        (parentMap.get(lowId)?.livingCostAnnual ?? table.defaultAdultLivingCostMonthly * 12) / 12;
+      const highMinNeed = (table.grundbetragSingleMonthly + highLivingMo) * 12;
+      const lowMinNeed = (table.grundbetragSingleMonthly + lowLivingMo) * 12;
+
+      const payerSurplus = Math.max(0, highBase - highMinNeed);
+      const lowDeficit = Math.max(0, lowMinNeed - lowBase);
+      const lowSurplus = Math.max(0, lowBase - lowMinNeed);
+
+      const deficitCovered = Math.min(payerSurplus, lowDeficit);
+      const remainingPayerSurplus = Math.max(0, payerSurplus - deficitCovered);
+      const equalSurplusShare = (remainingPayerSurplus + lowSurplus) / 2;
+      const surplusTransfer = Math.max(0, equalSurplusShare - lowSurplus);
+      const annual = Math.min(payerSurplus, Math.max(0, deficitCovered + surplusTransfer));
+
+      if (!warnings.some((w) => w.code === 'ch_spousal_sketch_info')) {
+        warnings.push({
+          code: 'ch_spousal_sketch_info',
+          severity: 'info',
+          message:
+            'Swiss spousal support sketch (two-stage Existenzminimum method): Covers receiver minimum need first, then splits remaining surplus 50/50 while protecting payer Existenzminimum.',
+          originalTerm: 'Nachehelicher Unterhalt (zweistufig)',
+        });
+      }
+      if (lowDeficit > payerSurplus + RULESET_EPSILON) {
+        warnings.push({
+          code: 'ch_spousal_manko_info',
+          severity: 'warning',
+          message: `Spousal support Manko (${highId}): Payer Existenzminimum remains protected; deficit cannot be fully covered.`,
+          originalTerm: 'Manko (Ehegattenunterhalt)',
+          params: { parentId: highId },
+        });
+      }
+      trace.push({
+        code: `ch_spousal_${spouseFirst}_${spouseSecond}`,
+        label: 'CH Ehegattenunterhalt (zweistufig)',
+        value: normZero(annual),
+        formula: `Defizit ${Math.round(deficitCovered)} + Überschussanteil ${Math.round(surplusTransfer)} CHF/Jahr`,
+      });
       return {
-        payer: highIsFirst ? spouseFirst : spouseSecond,
-        annualAmount: normZero(diff * 0.4), // surplus-share sketch ("grosser Kopf")
+        payer: highId,
+        annualAmount: normZero(annual),
+        sketchCode: 'ch_two_stage',
       };
     },
   });

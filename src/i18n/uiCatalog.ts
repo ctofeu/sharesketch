@@ -378,6 +378,14 @@ export interface UiCatalog {
   chColBetreuungsunterhalt: string;
   chColSurplus: string;
   chMankoShortfallPrefix: string;
+  spousalNationalModeLabel: string;
+  spousalSketchAt33: string;
+  spousalSketchAt40: string;
+  spousalSketchDe45: string;
+  spousalSketchDe50: string;
+  spousalSketchChTwoStage: string;
+  spousalNationalSwitchManualHint: string;
+  spousalDiffPresetsLabel: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -761,6 +769,14 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     chColBetreuungsunterhalt: 'Betreuungsunterhalt',
     chColSurplus: 'Überschussanteil',
     chMankoShortfallPrefix: 'Manko-Fehlbetrag',
+    spousalNationalModeLabel: 'Landesmodell (Skizze)',
+    spousalSketchAt33: 'AT-Skizze: 33 % (Alleinverdiener)',
+    spousalSketchAt40: 'AT-Skizze: 40 % gesamt − Eigeneinkommen',
+    spousalSketchDe45: 'DE-Skizze: 45 % der Differenz (9/20, erwerbstätig)',
+    spousalSketchDe50: 'DE-Skizze: 50 % der Differenz (nicht erwerbstätig)',
+    spousalSketchChTwoStage: 'CH-Skizze: Zweistufig (Existenzminimum + 50/50-Überschuss)',
+    spousalNationalSwitchManualHint: 'Für individuelle Beträge oben auf „Fester Jahresbetrag“ wechseln.',
+    spousalDiffPresetsLabel: 'Richtwerte:',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1141,5 +1157,13 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     chColBetreuungsunterhalt: 'Betreuungsunterhalt (care)',
     chColSurplus: 'Surplus share',
     chMankoShortfallPrefix: 'Manko shortfall',
+    spousalNationalModeLabel: 'National model (sketch)',
+    spousalSketchAt33: 'AT sketch: 33% (single earner)',
+    spousalSketchAt40: 'AT sketch: 40% combined − own income',
+    spousalSketchDe45: 'DE sketch: 45% of difference (9/20, employed)',
+    spousalSketchDe50: 'DE sketch: 50% of difference (not employed)',
+    spousalSketchChTwoStage: 'CH sketch: Two-stage (Existenzminimum + 50/50 surplus)',
+    spousalNationalSwitchManualHint: 'Switch to "Fixed annual amount" above for custom values.',
+    spousalDiffPresetsLabel: 'Reference:',
   },
 };

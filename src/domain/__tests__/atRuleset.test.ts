@@ -157,4 +157,48 @@ describe('AT ruleset adapter (at_v1)', () => {
     expect(res.warnings.some((w) => w.code === 'at_sonderbedarf_info')).toBe(true);
     expect(res.warnings.some((w) => w.code === 'at_adult_self_support_info')).toBe(true);
   });
+
+  it('computes AT spousal sketches (33% single earner vs 40% dual earner)', () => {
+    const singleEarner = calculateAtV1({
+      ...createDefaultV2Scenario(),
+      modelId: 'at_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2016-01', careShareA: 0 }, // A pays 20% = 10,000 -> postChild A = 40,000
+      parents: {
+        a: { netAnnual: 50000, pct: 0 },
+        b: { netAnnual: 0, pct: 0 },
+      },
+      spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+    });
+    expect(singleEarner.spousalSupport.claims[0].sketchCode).toBe('at_33');
+    // Competing spouse deduction (-3%): child support 17% = 8,500 -> postChild A = 41,500
+    expect(singleEarner.spousalSupport.postChildBaseA).toBeCloseTo(41500, 2);
+    expect(singleEarner.spousalSupport.transfer?.annualAmount).toBeCloseTo(41500 * 0.33, 2);
+    expect(singleEarner.warnings.some((w) => w.code === 'at_spousal_sketch_info')).toBe(true);
+
+    const dualEarner = calculateAtV1({
+      ...createDefaultV2Scenario(),
+      modelId: 'at_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2016-01', careShareA: 0 }, // A pays 17% or 20% depending on spouse income
+      parents: {
+        a: { netAnnual: 50000, pct: 0 },
+        b: { netAnnual: 20000, pct: 0 },
+      },
+      spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+    });
+    expect(dualEarner.spousalSupport.claims[0].sketchCode).toBe('at_40');
+    const high = Math.max(
+      dualEarner.spousalSupport.postChildBaseA,
+      dualEarner.spousalSupport.postChildBaseB,
+    );
+    const low = Math.min(
+      dualEarner.spousalSupport.postChildBaseA,
+      dualEarner.spousalSupport.postChildBaseB,
+    );
+    expect(dualEarner.spousalSupport.transfer?.annualAmount).toBeCloseTo(
+      (high + low) * 0.4 - low,
+      2,
+    );
+  });
 });

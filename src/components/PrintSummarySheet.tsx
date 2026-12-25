@@ -3,6 +3,7 @@ import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
 import {
   getAllV2Children,
   getAllV2Parents,
+  type SpousalSketchCode,
   type V2ScenarioPayload,
 } from '../domain/v2Types';
 import {
@@ -43,6 +44,21 @@ function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
       return ui.benefitLabelDeKindergeld;
     case 'ch_familienzulage':
       return ui.benefitLabelChFamilienzulage;
+  }
+}
+
+function spousalSketchLabel(code: SpousalSketchCode, ui: UiCatalog): string {
+  switch (code) {
+    case 'at_33':
+      return ui.spousalSketchAt33;
+    case 'at_40':
+      return ui.spousalSketchAt40;
+    case 'de_45':
+      return ui.spousalSketchDe45;
+    case 'de_50':
+      return ui.spousalSketchDe50;
+    case 'ch_two_stage':
+      return ui.spousalSketchChTwoStage;
   }
 }
 
@@ -191,16 +207,19 @@ export function PrintSummarySheet({
           )}
 
           {result.spousalSupport.enabled &&
-            result.spousalSupport.transfers.map((t, idx) => (
-              <div key={`sp-${t.from}-${t.to}-${idx}`} className="print-flow-row">
-                <span>
-                  {ui.spousalFlowTitle}: {formatFlowArrow(t.from, t.to, locale)}
-                </span>
-                <strong>
-                  {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)}/Mo)
-                </strong>
-              </div>
-            ))}
+            result.spousalSupport.claims.map((claim, idx) =>
+              claim.transfer ? (
+                <div key={`sp-${claim.id}-${idx}`} className="print-flow-row">
+                  <span>
+                    {ui.spousalFlowTitle}: {formatFlowArrow(claim.transfer.from, claim.transfer.to, locale)}
+                    {claim.sketchCode ? ` (${spousalSketchLabel(claim.sketchCode, ui)})` : ''}
+                  </span>
+                  <strong>
+                    {fmt(claim.transfer.annualAmount)} ({fmt(claim.transfer.monthlyAmount)}/Mo)
+                  </strong>
+                </div>
+              ) : null,
+            )}
         </div>
 
         {result.shortfalls && result.shortfalls.length > 0 && (

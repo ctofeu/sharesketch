@@ -122,6 +122,14 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
         }
         return `Gemischte Positionswährungen wurden mit 1 CHF = ${str(p, 'fxRate')} EUR in ${str(p, 'currency')} umgerechnet.`;
       }
+      case 'at_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (AT): 33 % bei Alleinverdiener bzw. 40 % des Gesamteinkommens abzüglich Eigeneinkommen (ohne Verschuldens- oder Sonderfaktoren).';
+      case 'de_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (DE): Halbteilungsgrundsatz — 45 % (erwerbstätig, 9/20) bzw. 50 % (nicht erwerbstätig) der Differenz nach Kindesunterhalt.';
+      case 'ch_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (CH, zweistufig): Deckt zuerst das Existenzminimum des empfangenden Teils und teilt den verbleibenden Überschuss 50/50 (Existenzminimum der zahlenden Person geschützt).';
+      case 'ch_spousal_manko_info':
+        return `Manko beim Ehegattenunterhalt (${parent}): Das Existenzminimum bleibt geschützt; das Defizit kann nicht vollständig gedeckt werden.`;
       default:
         return warning.message;
     }
@@ -223,6 +231,14 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
       }
       return `Mixed position currencies were converted into ${str(p, 'currency')} using 1 CHF = ${str(p, 'fxRate')} EUR.`;
     }
+    case 'at_spousal_sketch_info':
+      return 'Spousal support sketch (AT): 33% for single earner or 40% of combined income minus own income (fault and individual factors excluded).';
+    case 'de_spousal_sketch_info':
+      return 'Spousal support sketch (DE): 45% (employed, 9/20) or 50% (non-employed) of income difference after child support.';
+    case 'ch_spousal_sketch_info':
+      return 'Spousal support sketch (CH, two-stage): Covers recipient minimum need first, then splits remaining surplus 50/50 while protecting payer Existenzminimum.';
+    case 'ch_spousal_manko_info':
+      return `Spousal support Manko (${parent}): Payer Existenzminimum remains protected; deficit cannot be fully covered.`;
     default:
       return warning.message;
   }

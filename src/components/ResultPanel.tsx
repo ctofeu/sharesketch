@@ -1,5 +1,6 @@
 import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
 import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
+import type { SpousalSketchCode } from '../domain/v2Types';
 import {
   compareNaturalId,
   formatChildName,
@@ -38,6 +39,21 @@ function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
       return ui.benefitLabelDeKindergeld;
     case 'ch_familienzulage':
       return ui.benefitLabelChFamilienzulage;
+  }
+}
+
+function spousalSketchLabel(code: SpousalSketchCode, ui: UiCatalog): string {
+  switch (code) {
+    case 'at_33':
+      return ui.spousalSketchAt33;
+    case 'at_40':
+      return ui.spousalSketchAt40;
+    case 'de_45':
+      return ui.spousalSketchDe45;
+    case 'de_50':
+      return ui.spousalSketchDe50;
+    case 'ch_two_stage':
+      return ui.spousalSketchChTwoStage;
   }
 }
 
@@ -326,6 +342,10 @@ export function ResultPanel({
             </div>
 
             <div className="flow-summary-text">{sSummaryText}</div>
+
+            {claim.sketchCode && (
+              <div className="hint-text">{spousalSketchLabel(claim.sketchCode, ui)}</div>
+            )}
 
             <div className="amount-block">
               <div className="amount-primary" style={{ fontSize: '1.55rem' }}>

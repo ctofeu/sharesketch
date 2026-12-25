@@ -349,6 +349,8 @@ export function getAllV2Spousals(payload: V2ScenarioPayload): NormalizedV2Spousa
   });
 }
 
+export type SpousalSketchCode = 'at_33' | 'at_40' | 'de_45' | 'de_50' | 'ch_two_stage';
+
 export interface V2SpousalClaimResult {
   id: string;
   mode: SpousalSupportMode;
@@ -357,6 +359,7 @@ export interface V2SpousalClaimResult {
   postChildBaseB: number;
   direction: FlowDirection;
   transfer: DirectedTransfer | null;
+  sketchCode?: SpousalSketchCode;
 }
 
 export interface DirectedTransfer {

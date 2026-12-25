@@ -1424,7 +1424,7 @@ export function ScenarioForm({
                     )
                   }
                 >
-                  {ui.spousalModeDiffPct}
+                  {isNationalModel ? ui.spousalNationalModeLabel : ui.spousalModeDiffPct}
                 </button>
                 <button
                   type="button"
@@ -1481,6 +1481,29 @@ export function ScenarioForm({
                     </select>
                   </div>
                 </div>
+              ) : isNationalModel ? (
+                <div className="direct-child-notice" role="note">
+                  <strong>
+                    {activeSpousalResult?.sketchCode === 'at_33'
+                      ? ui.spousalSketchAt33
+                      : activeSpousalResult?.sketchCode === 'at_40'
+                        ? ui.spousalSketchAt40
+                        : activeSpousalResult?.sketchCode === 'de_45'
+                          ? ui.spousalSketchDe45
+                          : activeSpousalResult?.sketchCode === 'de_50'
+                            ? ui.spousalSketchDe50
+                            : ui.spousalSketchChTwoStage}
+                  </strong>
+                  <p className="hint-text" style={{ margin: '4px 0 0' }}>
+                    {formatParentName(spouseFirst, locale)}:{' '}
+                    {fmt(activeSpousalResult?.postChildBaseA ?? 0)} ·{' '}
+                    {formatParentName(spouseSecond, locale)}:{' '}
+                    {fmt(activeSpousalResult?.postChildBaseB ?? 0)}
+                  </p>
+                  <p className="hint-text" style={{ margin: '4px 0 0' }}>
+                    {ui.spousalNationalSwitchManualHint}
+                  </p>
+                </div>
               ) : (
                 <div className="field">
                   <label htmlFor="spousal-diff-pct">{ui.spousalDiffPctLabel}</label>
@@ -1502,6 +1525,27 @@ export function ScenarioForm({
                       )
                     }
                   />
+                  <div className="gn-quick-add" style={{ paddingTop: 4 }}>
+                    <span className="hint-text">{ui.spousalDiffPresetsLabel}</span>
+                    {[33, 40, 45].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        className={`btn btn-sm ${spousalDiffPct === pct ? 'btn-primary' : ''}`}
+                        onClick={() =>
+                          onUpdateSpousal(
+                            safeSpousalIndex,
+                            buildSpousalPatch({
+                              mode: 'income_diff_pct',
+                              diffPct: pct,
+                            }),
+                          )
+                        }
+                      >
+                        {pct} %
+                      </button>
+                    ))}
+                  </div>
                   <p className="hint-text">
                     {formatParentName(spouseFirst, locale)}:{' '}
                     {fmt(activeSpousalResult?.postChildBaseA ?? 0)} ·{' '}

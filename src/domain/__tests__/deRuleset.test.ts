@@ -108,4 +108,42 @@ describe('DE ruleset adapter (de_v1)', () => {
     expect(anspannung?.severity).toBe('warning');
     expect(anspannung?.params?.parentIds).toContain('parent_a');
   });
+
+  it('computes DE spousal sketches (45% employed vs 50% not_employed) and Selbstbehalt warning', () => {
+    const employed = calculateDeV1({
+      ...createDefaultV2Scenario(),
+      modelId: 'de_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2016-01', careShareA: 0 },
+      parents: {
+        a: { netAnnual: 60000, pct: 0, employmentStatus: 'employed' },
+        b: { netAnnual: 24000, pct: 0 },
+      },
+      spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+    });
+    const diffEmp = Math.abs(
+      employed.spousalSupport.postChildBaseA - employed.spousalSupport.postChildBaseB,
+    );
+    expect(employed.spousalSupport.claims[0].sketchCode).toBe('de_45');
+    expect(employed.spousalSupport.transfer?.annualAmount).toBeCloseTo(diffEmp * 0.45, 2);
+    expect(employed.warnings.some((w) => w.code === 'de_spousal_sketch_info')).toBe(true);
+
+    const notEmployed = calculateDeV1({
+      ...createDefaultV2Scenario(),
+      modelId: 'de_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2016-01', careShareA: 0 },
+      parents: {
+        a: { netAnnual: 30000, pct: 0, employmentStatus: 'not_employed' },
+        b: { netAnnual: 0, pct: 0 },
+      },
+      spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+    });
+    const diffNotEmp = Math.abs(
+      notEmployed.spousalSupport.postChildBaseA - notEmployed.spousalSupport.postChildBaseB,
+    );
+    expect(notEmployed.spousalSupport.claims[0].sketchCode).toBe('de_50');
+    expect(notEmployed.spousalSupport.transfer?.annualAmount).toBeCloseTo(diffNotEmp * 0.5, 2);
+    expect(notEmployed.warnings.some((w) => w.code === 'de_spousal_selbstbehalt_info')).toBe(true);
+  });
 });

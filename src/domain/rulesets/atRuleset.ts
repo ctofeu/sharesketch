@@ -459,11 +459,30 @@ export function calculateAtV1(
       const highIsFirst = baseFirst >= baseSecond;
       const high = highIsFirst ? baseFirst : baseSecond;
       const low = highIsFirst ? baseSecond : baseFirst;
-      const annual =
-        low <= RULESET_EPSILON ? high * 0.33 : Math.max(0, (high + low) * 0.4 - low);
+      const isSingleEarner = low <= RULESET_EPSILON;
+      const annual = isSingleEarner ? high * 0.33 : Math.max(0, (high + low) * 0.4 - low);
+      const sketchCode = isSingleEarner ? 'at_33' : 'at_40';
+      if (!warnings.some((w) => w.code === 'at_spousal_sketch_info')) {
+        warnings.push({
+          code: 'at_spousal_sketch_info',
+          severity: 'info',
+          message:
+            'Austrian spousal support sketch (§ 94 ABGB / § 66 EheG): 33% (single earner) or 40% combined minus own income. Fault and individual factors are not modeled.',
+          originalTerm: 'Ehegattenunterhalt (33 % / 40 %)',
+        });
+      }
+      trace.push({
+        code: `at_spousal_${spouseFirst}_${spouseSecond}`,
+        label: `AT Ehegattenunterhalt (${isSingleEarner ? '33%' : '40%'})`,
+        value: normZero(annual),
+        formula: isSingleEarner
+          ? `33% × ${Math.round(high)}`
+          : `40% × (${Math.round(high)} + ${Math.round(low)}) − ${Math.round(low)}`,
+      });
       return {
         payer: highIsFirst ? spouseFirst : spouseSecond,
         annualAmount: normZero(annual),
+        sketchCode,
       };
     },
   });

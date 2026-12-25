@@ -109,6 +109,27 @@ describe('i18n catalogs & locale separation', () => {
         message: 'fallback',
         params: { currency: 'EUR', fxRate: 1.05 },
       },
+      {
+        code: 'at_spousal_sketch_info',
+        severity: 'info' as const,
+        message: 'fallback',
+      },
+      {
+        code: 'de_spousal_sketch_info',
+        severity: 'info' as const,
+        message: 'fallback',
+      },
+      {
+        code: 'ch_spousal_sketch_info',
+        severity: 'info' as const,
+        message: 'fallback',
+      },
+      {
+        code: 'ch_spousal_manko_info',
+        severity: 'warning' as const,
+        message: 'fallback',
+        params: { parentId: 'parent_a' },
+      },
     ];
 
     for (const w of samples) {
