@@ -334,6 +334,13 @@ export interface UiCatalog {
   gnBtnApplyConvertedLabel: string;
   currencySwitchWarnPrefix: string;
   currencySwitchWarnSuffix: string;
+  gnBtnFetchEcbLatest: string;
+  gnBtnFetchEcbYearAvg: string;
+  gnFxLoading: string;
+  gnFxQuoteLatestPrefix: string;
+  gnFxQuoteAvgPrefix: string;
+  gnFxOptInHint: string;
+  gnFxFetchErrorPrefix: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -673,6 +680,13 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnBtnApplyConvertedLabel: 'In {currency} übernehmen',
     currencySwitchWarnPrefix: 'Währung gewechselt',
     currencySwitchWarnSuffix: 'Bestehende Beträge wurden nicht automatisch umgerechnet — bitte Werte prüfen.',
+    gnBtnFetchEcbLatest: 'EZB-Tageskurs laden',
+    gnBtnFetchEcbYearAvg: 'EZB-Ø',
+    gnFxLoading: 'Lade…',
+    gnFxQuoteLatestPrefix: 'EZB-Referenzkurs vom',
+    gnFxQuoteAvgPrefix: 'EZB-Jahresschnitt',
+    gnFxOptInHint: 'Abruf erst bei Klick (api.frankfurter.dev / EZB; keine Einkommens- oder Szenariodaten).',
+    gnFxFetchErrorPrefix: 'Kursabruf fehlgeschlagen (manuelle Eingabe bleibt aktiv):',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1009,5 +1023,12 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnBtnApplyConvertedLabel: 'Apply in {currency}',
     currencySwitchWarnPrefix: 'Currency changed',
     currencySwitchWarnSuffix: 'Existing amounts were not auto-converted — please review values.',
+    gnBtnFetchEcbLatest: 'Load ECB daily rate',
+    gnBtnFetchEcbYearAvg: 'ECB avg',
+    gnFxLoading: 'Loading…',
+    gnFxQuoteLatestPrefix: 'ECB reference rate',
+    gnFxQuoteAvgPrefix: 'ECB annual average',
+    gnFxOptInHint: 'Fetched only on click (api.frankfurter.dev / ECB; no income or scenario data sent).',
+    gnFxFetchErrorPrefix: 'Rate fetch failed (manual entry stays active):',
   },
 };

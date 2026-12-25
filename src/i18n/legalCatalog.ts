@@ -24,6 +24,7 @@ export interface LegalCatalog {
   privacyFragmentCaveat: string;
   privacyBirthDateNote: string;
   privacyLlmRedaction: string;
+  privacyFxNote: string;
   jurisdictions: Readonly<Record<JurisdictionKey, JurisdictionNotice>>;
 }
 
@@ -51,6 +52,8 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
       'Für maximale Datensparsamkeit genügen Altersgruppe oder Geburtsjahr (YYYY). Monat/Tag (YYYY-MM / YYYY-MM-DD) werden im Share-Link mitübertragen.',
     privacyLlmRedaction:
       'ShareSketch selbst lädt keine Dokumente hoch. Wenn du Prompt-Vorlagen mit einem externen KI-Dienst nutzt, schwärze Klarnamen, Adressen, Steuernummern, SVNR/AHV und IBANs unbedingt vor dem Hochladen.',
+    privacyFxNote:
+      'Optionaler Wechselkurs-Abruf: Erst nach explizitem Klick auf „EZB-Tageskurs laden“ fragt der Browser den öffentlichen EZB-Referenzkurs über api.frankfurter.dev ab (Übermittlung der IP-Adresse ohne Referrer; keinerlei Einkommens- oder Szenariodaten). Ohne Klick erfolgt kein externer Abruf.',
     jurisdictions: {
       generic: {
         label: 'Generisches Modell',
@@ -135,6 +138,8 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
       'For maximum data minimization, use an age bracket or birth year only (YYYY). Month/day (YYYY-MM / YYYY-MM-DD) are included in shared links.',
     privacyLlmRedaction:
       'ShareSketch never uploads documents. If you use the prompt templates with an external AI service, redact real names, addresses, tax/social IDs, and IBANs before uploading.',
+    privacyFxNote:
+      'Optional exchange-rate fetch: Only after explicitly clicking "Load ECB daily rate" does your browser fetch the public ECB reference rate from api.frankfurter.dev (IP address transmitted without referrer; zero income or scenario data sent). Without clicking, no external request is made.',
     jurisdictions: {
       generic: {
         label: 'Generic model',

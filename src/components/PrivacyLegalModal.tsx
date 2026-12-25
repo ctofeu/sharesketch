@@ -60,6 +60,7 @@ export function PrivacyLegalModal({
           <li>{legal.privacyFragmentCaveat}</li>
           <li>{legal.privacyBirthDateNote}</li>
           <li>{legal.privacyLlmRedaction}</li>
+          <li>{legal.privacyFxNote}</li>
         </ul>
 
         <div>

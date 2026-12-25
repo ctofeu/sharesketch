@@ -26,6 +26,11 @@ import {
   type GrossNetPositionKind,
   type GrossNetScenarioContext,
 } from '../domain/grossNet/types';
+import {
+  fetchEcbLatestRate,
+  fetchEcbYearAverageRate,
+  type EcbFxQuote,
+} from '../services/ecbFxRates';
 import { formatParentName } from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -95,6 +100,9 @@ export function GrossNetModal({
   const [showImport, setShowImport] = useState(false);
   const [importText, setImportText] = useState('');
   const [status, setStatus] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [fxLoading, setFxLoading] = useState(false);
+  const [fxQuote, setFxQuote] = useState<EcbFxQuote | null>(null);
+  const [fxError, setFxError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const dirtyRef = useRef(false);
 
@@ -182,6 +190,24 @@ export function GrossNetModal({
       ...prev,
       positions: prev.positions.filter((p) => p.id !== id),
     }));
+  };
+
+  const canFetchYearAvg = input.year >= 1999 && input.year < new Date().getFullYear();
+
+  const handleFetchEcbRate = async (kind: 'latest' | 'year_average') => {
+    setFxLoading(true);
+    setFxError(null);
+    const res =
+      kind === 'latest'
+        ? await fetchEcbLatestRate('CHF', 'EUR')
+        : await fetchEcbYearAverageRate('CHF', 'EUR', input.year);
+    setFxLoading(false);
+    if (!res.ok) {
+      setFxError(res.error);
+      return;
+    }
+    setFxQuote(res.quote);
+    updateInput((prev) => ({ ...prev, chfToEurRate: res.quote.rate }));
   };
 
   const handleCountryChange = (nextCountry: GrossNetCountry) => {
@@ -408,23 +434,60 @@ export function GrossNetModal({
           )}
 
           {showFxControl && (
-            <div className="gn-fx-row">
-              <label htmlFor="gn-fx-rate">{ui.gnFxRateLabel}</label>
-              <WheelNumberInput
-                id="gn-fx-rate"
-                min={0.1}
-                max={10}
-                step={0.01}
-                decimals={4}
-                value={fxRate}
-                onValueChange={(next) =>
-                  updateInput((prev) => ({
-                    ...prev,
-                    chfToEurRate: Math.min(10, Math.max(0.1, next)),
-                  }))
-                }
-              />
-              <span>EUR</span>
+            <div className="gn-fx-box">
+              <div className="gn-fx-row">
+                <label htmlFor="gn-fx-rate">{ui.gnFxRateLabel}</label>
+                <WheelNumberInput
+                  id="gn-fx-rate"
+                  min={0.1}
+                  max={10}
+                  step={0.01}
+                  decimals={4}
+                  value={fxRate}
+                  onValueChange={(next) => {
+                    setFxQuote(null);
+                    setFxError(null);
+                    updateInput((prev) => ({
+                      ...prev,
+                      chfToEurRate: Math.min(10, Math.max(0.1, next)),
+                    }));
+                  }}
+                />
+                <span>EUR</span>
+                <div className="gn-fx-buttons">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={fxLoading}
+                    onClick={() => {
+                      void handleFetchEcbRate('latest');
+                    }}
+                  >
+                    {fxLoading ? ui.gnFxLoading : ui.gnBtnFetchEcbLatest}
+                  </button>
+                  {canFetchYearAvg && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={fxLoading}
+                      onClick={() => {
+                        void handleFetchEcbRate('year_average');
+                      }}
+                    >
+                      {ui.gnBtnFetchEcbYearAvg} {input.year}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <span className="hint-text gn-fx-meta">
+                {fxError
+                  ? `${ui.gnFxFetchErrorPrefix} ${fxError}`
+                  : fxQuote
+                    ? fxQuote.kind === 'latest'
+                      ? `${ui.gnFxQuoteLatestPrefix} ${fxQuote.asOf} (${fxQuote.source})`
+                      : `${ui.gnFxQuoteAvgPrefix} ${fxQuote.asOf} (${fxQuote.source})`
+                    : ui.gnFxOptInHint}
+              </span>
             </div>
           )}
         </section>

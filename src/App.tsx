@@ -74,6 +74,7 @@ import {
 } from './hooks/useSlotHistory';
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
 import { UI_CATALOG } from './i18n/uiCatalog';
+import { clearFxRateCache } from './services/ecbFxRates';
 import {
   createGrossNetStore,
   type GrossNetStore,
@@ -1224,6 +1225,7 @@ export function App() {
   const handleClearAllLocalData = () => {
     void storeRef.current?.clear();
     void grossNetStoreRef.current?.clear();
+    clearFxRateCache();
     setSavedGrossNetParentIds(new Set());
     setGrossNetModalParentId(null);
     if (window.location.hash) {

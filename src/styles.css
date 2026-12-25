@@ -1877,16 +1877,33 @@ textarea:focus-visible,
   font-size: 0.76rem;
 }
 
+.gn-fx-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+}
+
 .gn-fx-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px dashed var(--border-strong);
-  background: var(--surface-subtle);
   font-size: 0.8rem;
+}
+
+.gn-fx-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.gn-fx-meta {
+  font-size: 0.73rem;
 }
 
 .gn-fx-row input {
