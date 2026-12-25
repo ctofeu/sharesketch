@@ -1,3 +1,4 @@
+import { PRIVATE_GROSS_NET_KIND } from './grossNet/types';
 import { parseBirthDate } from './birthDate';
 import { isValidIsoCountry, isValidYearMonth } from './countryPeriods';
 import { getRulesetAdapter, type RulesetModelId } from './rulesetAdapter';
@@ -1020,6 +1021,19 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
     };
   }
 
+  if (input.kind === PRIVATE_GROSS_NET_KIND) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: 'kind',
+          code: 'private_gross_net_payload',
+          message: 'Private parent Gross-to-Net export (localOnly) cannot be imported as a shared scenario.',
+        },
+      ],
+    };
+  }
+
   checkAllowedKeys(input, ROOT_ALLOWED_KEYS, '', issues);
 
   if (input.v !== 2) {
@@ -1193,6 +1207,19 @@ export function validateAndUpgradeScenarioPayload(input: unknown): V2ValidationR
     return {
       ok: false,
       issues: [{ path: '', code: 'invalid_type', message: 'Payload must be a JSON object.' }],
+    };
+  }
+
+  if (input.kind === PRIVATE_GROSS_NET_KIND) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: 'kind',
+          code: 'private_gross_net_payload',
+          message: 'Private parent Gross-to-Net export (localOnly) cannot be imported as a shared scenario.',
+        },
+      ],
     };
   }
 

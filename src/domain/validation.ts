@@ -1,3 +1,4 @@
+import { PRIVATE_GROSS_NET_KIND } from './grossNet/types';
 import { isValidIsoCountry, isValidYearMonth } from './countryPeriods';
 import { AGE_BRACKETS, type AgeBracket, type CountryPeriod, type V1ScenarioPayload } from './types';
 
@@ -190,6 +191,19 @@ export function validateV1ScenarioPayload(input: unknown): ValidationResult {
     return {
       ok: false,
       issues: [{ path: '', code: 'invalid_type', message: 'Payload must be a JSON object.' }],
+    };
+  }
+
+  if (input.kind === PRIVATE_GROSS_NET_KIND) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: 'kind',
+          code: 'private_gross_net_payload',
+          message: 'Private parent Gross-to-Net export (localOnly) cannot be imported as a shared scenario.',
+        },
+      ],
     };
   }
 

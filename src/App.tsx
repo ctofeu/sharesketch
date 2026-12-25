@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { encodeShareUrl, exportScenarioJson } from './codec/shareCodec';
 import { decodeShareV2Hash, encodeShareV2Url, exportScenarioV2Json } from './codec/v2ShareCodec';
+import { GrossNetModal } from './components/GrossNetModal';
 import { JsonImportModal } from './components/JsonImportModal';
 import { PrivacyLegalModal } from './components/PrivacyLegalModal';
 import { PromptLibraryModal } from './components/PromptLibraryModal';
@@ -38,6 +39,15 @@ import {
   removeSpousalAndRenumber,
 } from './domain/v2Mutations';
 import {
+  createDefaultGrossNetInput,
+  currencyForCountry,
+  type GrossNetCountry,
+  type GrossNetInput,
+  type GrossNetScenarioContext,
+} from './domain/grossNet/types';
+import { deriveAgeInfoForYear } from './domain/birthDate';
+import {
+  getAllV2Children,
   createDefaultV2Scenario,
   getAllV2Parents,
   getAllV2Spousals,
@@ -65,6 +75,10 @@ import {
 } from './hooks/useSlotHistory';
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
 import { UI_CATALOG } from './i18n/uiCatalog';
+import {
+  createGrossNetStore,
+  type GrossNetStore,
+} from './storage/grossNetStore';
 import {
   createNextSlotId,
   createScenarioStore,
@@ -222,8 +236,15 @@ export function App() {
   const [isImportOpen, setIsImportOpen] = useState<boolean>(false);
   const [isPromptsOpen, setIsPromptsOpen] = useState<boolean>(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState<boolean>(false);
+  const [grossNetModalParentId, setGrossNetModalParentId] = useState<string | null>(null);
+  const [grossNetInitialInput, setGrossNetInitialInput] = useState<GrossNetInput | null>(null);
+  const [grossNetHasSaved, setGrossNetHasSaved] = useState<boolean>(false);
+  const [savedGrossNetParentIds, setSavedGrossNetParentIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
 
   const storeRef = useRef<ScenarioStore | null>(null);
+  const grossNetStoreRef = useRef<GrossNetStore | null>(null);
   const hydratedRef = useRef<boolean>(false);
 
   const { payload, countryPeriods, localRegion, localLabel } = draft;
@@ -295,9 +316,13 @@ export function App() {
   useEffect(() => {
     let active = true;
     const init = async () => {
-      const store = await createScenarioStore();
+      const [store, gnStore] = await Promise.all([
+        createScenarioStore(),
+        createGrossNetStore(),
+      ]);
       if (!active) return;
       storeRef.current = store;
+      grossNetStoreRef.current = gnStore;
       setStorageBackend(store.backend);
 
       const existingSlots = await store.list();
@@ -393,7 +418,7 @@ export function App() {
   // Keyboard shortcuts for per-slot Undo/Redo (preserving native undo in calculator/modals)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isQrOpen || isImportOpen) return;
+      if (isQrOpen || isImportOpen || grossNetModalParentId !== null) return;
       const target = e.target as HTMLElement | null;
       if (target && target.id === 'spartan-calc-input') return;
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -413,7 +438,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeSlotId, handleRedo, handleUndo, historyMap, isImportOpen, isQrOpen]);
+  }, [activeSlotId, grossNetModalParentId, handleRedo, handleUndo, historyMap, isImportOpen, isQrOpen]);
 
   const activeAdapter = useMemo(
     () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
@@ -469,12 +494,115 @@ export function App() {
     applyRecordToEditor(cloned, true);
   };
 
+  const refreshSavedGrossNetIds = useCallback(async (slotId: string) => {
+    const gnStore = grossNetStoreRef.current;
+    if (!gnStore) {
+      setSavedGrossNetParentIds(new Set());
+      return;
+    }
+    const ids = await gnStore.listParentIdsForSlot(slotId);
+    setSavedGrossNetParentIds(new Set(ids));
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    void refreshSavedGrossNetIds(activeSlotId);
+  }, [activeSlotId, refreshSavedGrossNetIds]);
+
+  const buildGrossNetContext = useCallback(
+    (parentId: string): GrossNetScenarioContext => {
+      const countryRaw: string =
+        payload.modelId === 'at_v1' || payload.modelId === 'at_stub'
+          ? 'AT'
+          : payload.modelId === 'de_v1'
+            ? 'DE'
+            : payload.modelId === 'ch_v1'
+              ? 'CH'
+              : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
+      const country: GrossNetCountry =
+        countryRaw === 'DE' ? 'DE' : countryRaw === 'CH' ? 'CH' : 'AT';
+
+      const children = getAllV2Children(payload);
+      let childrenUnder18Count = 0;
+      let children18PlusCount = 0;
+      let isPrimaryCarerAnyChild = false;
+      for (const ch of children) {
+        if (!ch.parentIds.includes(parentId)) continue;
+        const share = ch.parentShares[parentId] ?? 0;
+        if (share >= 0.5) isPrimaryCarerAnyChild = true;
+        if (ch.birth) {
+          const info = deriveAgeInfoForYear(ch.birth, payload.year);
+          if (info && info.ageAtYearEnd >= 18) children18PlusCount += 1;
+          else childrenUnder18Count += 1;
+        } else if (ch.ageBracket === '19+') {
+          children18PlusCount += 1;
+        } else {
+          childrenUnder18Count += 1;
+        }
+      }
+
+      const totals = v2Result.parentTotals[parentId];
+      const isCashPayerAnyChild = Boolean(totals && totals.totalCashOutgoing > 0);
+
+      return {
+        slotId: activeSlotId,
+        parentId,
+        country,
+        year: payload.year,
+        currency: currencyForCountry(country),
+        ...(normalizedLocalRegion ? { localRegion: normalizedLocalRegion } : {}),
+        childrenUnder18Count,
+        children18PlusCount,
+        isPrimaryCarerAnyChild,
+        isCashPayerAnyChild,
+      };
+    },
+    [activeSlotId, countryPeriods, normalizedLocalRegion, payload, v2Result.parentTotals],
+  );
+
+  const handleOpenGrossNet = useCallback(
+    async (parentId: string) => {
+      const ctx = buildGrossNetContext(parentId);
+      const saved = await grossNetStoreRef.current?.load(activeSlotId, parentId);
+      if (saved) {
+        setGrossNetInitialInput({ ...saved, year: payload.year });
+        setGrossNetHasSaved(true);
+      } else {
+        setGrossNetInitialInput(createDefaultGrossNetInput(ctx));
+        setGrossNetHasSaved(false);
+      }
+      setGrossNetModalParentId(parentId);
+    },
+    [activeSlotId, buildGrossNetContext, payload.year],
+  );
+
+  const handleSaveGrossNet = useCallback(
+    (parentId: string, nextInput: GrossNetInput) => {
+      void grossNetStoreRef.current?.save(activeSlotId, parentId, nextInput).then(() => {
+        void refreshSavedGrossNetIds(activeSlotId);
+      });
+      setGrossNetHasSaved(true);
+    },
+    [activeSlotId, refreshSavedGrossNetIds],
+  );
+
+  const handleDeleteGrossNet = useCallback(
+    (parentId: string) => {
+      void grossNetStoreRef.current?.delete(activeSlotId, parentId).then(() => {
+        void refreshSavedGrossNetIds(activeSlotId);
+      });
+      setGrossNetHasSaved(false);
+    },
+    [activeSlotId, refreshSavedGrossNetIds],
+  );
+
   const handleDeleteSlot = (slotId: string) => {
     if (slots.length <= 1) return;
     const remaining = slots.filter((s) => s.id !== slotId);
     setSlots(remaining);
     setHistoryMap((prev) => removeSlotHistory(prev, slotId));
     void storeRef.current?.delete(slotId);
+    void grossNetStoreRef.current?.deleteBySlot(slotId);
     if (slotId === activeSlotId) {
       applyRecordToEditor(remaining[0], false);
     }
@@ -826,10 +954,14 @@ export function App() {
   };
 
   const handleRemoveParent = (parentId: string) => {
+    const prevParentIds = getAllV2Parents(payload).map((p) => p.id);
     commitDraftChange((prev) => ({
       ...prev,
       payload: removeParentAndRenumber(prev.payload, parentId),
     }));
+    void grossNetStoreRef.current
+      ?.remapAfterParentRemoval(activeSlotId, parentId, prevParentIds)
+      .then(() => refreshSavedGrossNetIds(activeSlotId));
   };
 
   const handlePayoutModeChange = (childIndex: number, mode: ChildPayoutMode) => {
@@ -1055,6 +1187,9 @@ export function App() {
 
   const handleClearAllLocalData = () => {
     void storeRef.current?.clear();
+    void grossNetStoreRef.current?.clear();
+    setSavedGrossNetParentIds(new Set());
+    setGrossNetModalParentId(null);
     if (window.location.hash) {
       window.history.replaceState(null, '', getBaseUrlWithoutHash());
     }
@@ -1239,6 +1374,10 @@ export function App() {
           onRemoveSpousal={handleRemoveSpousal}
           onCountryPeriodsChange={handleCountryPeriodsChange}
           onLocalRegionChange={handleLocalRegionChange}
+          savedGrossNetParentIds={savedGrossNetParentIds}
+          onOpenGrossNet={(pid) => {
+            void handleOpenGrossNet(pid);
+          }}
         />
 
         <ResultPanel
@@ -1314,6 +1453,25 @@ export function App() {
           ui={ui}
           onClearAllLocalData={handleClearAllLocalData}
           onClose={() => setIsPrivacyOpen(false)}
+        />
+      )}
+
+      {grossNetModalParentId && grossNetInitialInput && (
+        <GrossNetModal
+          context={buildGrossNetContext(grossNetModalParentId)}
+          initialInput={grossNetInitialInput}
+          hasSavedRecord={grossNetHasSaved}
+          locale={locale}
+          ui={ui}
+          onSaveInput={(nextInput) => handleSaveGrossNet(grossNetModalParentId, nextInput)}
+          onDeletePrivate={() => handleDeleteGrossNet(grossNetModalParentId)}
+          onApplyNet={(netAnnual, nextInput) => {
+            handleSaveGrossNet(grossNetModalParentId, nextInput);
+            handleParentNetChange(grossNetModalParentId, netAnnual);
+            setGrossNetModalParentId(null);
+            setBanner({ tone: 'ok', text: ui.grossNetStatusApplied });
+          }}
+          onClose={() => setGrossNetModalParentId(null)}
         />
       )}
     </div>

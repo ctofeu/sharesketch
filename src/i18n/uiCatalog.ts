@@ -206,6 +206,96 @@ export interface UiCatalog {
   warningsTitle: string;
   shortfallTitle: string;
   traceTitle: string;
+  promptBadgePrivate: string;
+  btnOpenGrossNet: string;
+  grossNetTriggerTitle: string;
+  grossNetModalTitle: string;
+  grossNetModalSubtitle: string;
+  grossNetPrivacyBanner: string;
+  grossNetDisclaimer: string;
+  grossNetCountryLabel: string;
+  grossNetYearLabel: string;
+  grossNetModeEmployed: string;
+  grossNetModeSelfEmployed: string;
+  grossNetModeCombined: string;
+  grossNetEmployedGrossLabel: string;
+  grossNetPaymentsLabel: string;
+  grossNetMonthlyHintPrefix: string;
+  grossNetProfitModeLabel: string;
+  grossNetProfitDirect: string;
+  grossNetProfitRevExp: string;
+  grossNetProfitThreeYear: string;
+  grossNetProfitAnnualLabel: string;
+  grossNetRevenueLabel: string;
+  grossNetExpensesLabel: string;
+  grossNetYearProfitLabel: string;
+  grossNetReliefsTitle: string;
+  grossNetExtraDeductibleLabel: string;
+  grossNetExtraCreditLabel: string;
+  grossNetCustomMaintAdjLabel: string;
+  grossNetCustomMaintAdjHint: string;
+  grossNetAtFaboModeLabel: string;
+  grossNetAtFaboNone: string;
+  grossNetAtFaboHalf: string;
+  grossNetAtFaboFull: string;
+  grossNetAtChildrenU18Label: string;
+  grossNetAtChildren18PlusLabel: string;
+  grossNetAtUhabChildrenLabel: string;
+  grossNetAtSingleParentLabel: string;
+  grossNetAtPendlerpauschaleLabel: string;
+  grossNetAtPendlereuroLabel: string;
+  grossNetAtGrundfreibetragLabel: string;
+  grossNetAtCustomSvLabel: string;
+  grossNetDeTaxClassLabel: string;
+  grossNetDeSingleParentChildrenLabel: string;
+  grossNetDeChurchTaxLabel: string;
+  grossNetDeKvZusatzLabel: string;
+  grossNetDePvChildrenLabel: string;
+  grossNetDeWorkExpensesModeLabel: string;
+  grossNetDeWorkExpensesAuto: string;
+  grossNetDeWorkExpensesCustom: string;
+  grossNetDeWorkExpensesNone: string;
+  grossNetDeCustomWorkExpensesLabel: string;
+  grossNetDeSelfVorsorgeLabel: string;
+  grossNetChAgeBandLabel: string;
+  grossNetChTaxRateOverrideLabel: string;
+  grossNetChTaxRatePlaceholder: string;
+  grossNetChPillar3aLabel: string;
+  grossNetChChildDeductionLabel: string;
+  grossNetChCustomBvgLabel: string;
+  grossNetActualNetTitle: string;
+  grossNetMaintNetTitle: string;
+  grossNetPerMonthSuffix: string;
+  grossNetPerYearSuffix: string;
+  grossNetDeltaLabel: string;
+  grossNetWaterfallTitle: string;
+  grossNetStepGrossTotal: string;
+  grossNetStepSocialSecurity: string;
+  grossNetStepGrundfreibetrag: string;
+  grossNetStepPendlerpauschale: string;
+  grossNetStepEntlastungsbetrag: string;
+  grossNetStepPillar3a: string;
+  grossNetStepChildDeduction: string;
+  grossNetStepExtraDeductible: string;
+  grossNetStepTaxableBase: string;
+  grossNetStepIncomeTax: string;
+  grossNetStepTaxCredits: string;
+  grossNetStepFamilienbonusPlus: string;
+  grossNetStepUnterhaltsabsetzbetrag: string;
+  grossNetStepWorkExpenses: string;
+  grossNetStepCustomMaintAdj: string;
+  grossNetBtnExportPrivate: string;
+  grossNetBtnImportPrivate: string;
+  grossNetBtnDeletePrivate: string;
+  grossNetBtnApplyMaintenance: string;
+  grossNetBtnApplyActual: string;
+  grossNetImportFileLabel: string;
+  grossNetImportPastePlaceholder: string;
+  grossNetImportSubmit: string;
+  grossNetStatusExported: string;
+  grossNetStatusImported: string;
+  grossNetStatusDeleted: string;
+  grossNetStatusApplied: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -417,6 +507,96 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     warningsTitle: 'Hinweise & Warnungen',
     shortfallTitle: 'Mangelfall / Manko / Belastungsgrenze',
     traceTitle: 'Rechenschritte (Trace)',
+    promptBadgePrivate: 'Nur lokal (Brutto→Netto)',
+    btnOpenGrossNet: 'Brutto→Netto',
+    grossNetTriggerTitle: 'Privaten Brutto-Netto-Rechner für dieses Elternteil öffnen (nur lokal)',
+    grossNetModalTitle: 'Privater Brutto-Netto-Rechner',
+    grossNetModalSubtitle: 'Nur für dieses Elternteil — optional, lokal gespeichert & nicht im Share-Link enthalten.',
+    grossNetPrivacyBanner: 'Privat & strikt lokal: Eingaben und Exporte landen niemals in #s=, QR-Code, Share-JSON oder Standard-Backup.',
+    grossNetDisclaimer: 'Szenario-Entwurf (unverbindlich) — Orientierungswert, kein Steuer- oder Rechtsrat, ersetzt keinen Steuerbescheid und keine offizielle Lohn-/Einkommensteuerberechnung.',
+    grossNetCountryLabel: 'Steuerland',
+    grossNetYearLabel: 'Jahr',
+    grossNetModeEmployed: 'Unselbstständig',
+    grossNetModeSelfEmployed: 'Selbstständig',
+    grossNetModeCombined: 'Kombiniert',
+    grossNetEmployedGrossLabel: 'Jahresbrutto (unselbstständig)',
+    grossNetPaymentsLabel: 'Gehaltszahlungen / Jahr',
+    grossNetMonthlyHintPrefix: 'entspricht ca.',
+    grossNetProfitModeLabel: 'Gewinnermittlung',
+    grossNetProfitDirect: 'Direkt',
+    grossNetProfitRevExp: 'Einnahmen − Ausgaben',
+    grossNetProfitThreeYear: '3-Jahres-Schnitt',
+    grossNetProfitAnnualLabel: 'Jahresgewinn (vor ESt/SVS)',
+    grossNetRevenueLabel: 'Einnahmen / Jahr',
+    grossNetExpensesLabel: 'Ausgaben / Jahr',
+    grossNetYearProfitLabel: 'Jahr',
+    grossNetReliefsTitle: 'Steuerliche Erleichterungen & Anpassungen',
+    grossNetExtraDeductibleLabel: 'Sonstige absetzbare Beträge / Jahr',
+    grossNetExtraCreditLabel: 'Sonstige Steuerabsetzbeträge / Jahr',
+    grossNetCustomMaintAdjLabel: 'Unterhalts-Anpassung (+/−) / Jahr',
+    grossNetCustomMaintAdjHint: 'z. B. berufsbedingte Schulden (negativ) oder Nebeneinkünfte/Sachbezug (positiv).',
+    grossNetAtFaboModeLabel: 'Familienbonus Plus',
+    grossNetAtFaboNone: 'Keiner',
+    grossNetAtFaboHalf: 'Halb (50 %)',
+    grossNetAtFaboFull: 'Voll (100 %)',
+    grossNetAtChildrenU18Label: 'Kinder < 18 J.',
+    grossNetAtChildren18PlusLabel: 'Kinder 18+ J.',
+    grossNetAtUhabChildrenLabel: 'Unterhaltsabsetzbetrag (Kinder)',
+    grossNetAtSingleParentLabel: 'AVAB / AEAB (Alleinverdiener/-erzieher)',
+    grossNetAtPendlerpauschaleLabel: 'Pendlerpauschale / Jahr',
+    grossNetAtPendlereuroLabel: 'Pendlereuro / Jahr',
+    grossNetAtGrundfreibetragLabel: '15 % Grundfreibetrag (§ 10 EStG) berücksichtigen',
+    grossNetAtCustomSvLabel: 'Eigene SV-Summe / Jahr (optional, z. B. Differenzvorschreibung)',
+    grossNetDeTaxClassLabel: 'Steuerklasse (Orientierung)',
+    grossNetDeSingleParentChildrenLabel: 'Kinder im Haushalt (§ 24b)',
+    grossNetDeChurchTaxLabel: 'Kirchensteuer',
+    grossNetDeKvZusatzLabel: 'KV-Zusatzbeitrag (%)',
+    grossNetDePvChildrenLabel: 'Kinder für Pflegeversicherung',
+    grossNetDeWorkExpensesModeLabel: 'Berufsbedingte Aufwendungen',
+    grossNetDeWorkExpensesAuto: '5 % (50–150 €/Mo)',
+    grossNetDeWorkExpensesCustom: 'Eigener Betrag',
+    grossNetDeWorkExpensesNone: 'Keine',
+    grossNetDeCustomWorkExpensesLabel: 'Eigene berufsbed. Aufwendungen / Jahr',
+    grossNetDeSelfVorsorgeLabel: 'Vorsorge / KV / RV (selbstständig) / Jahr',
+    grossNetChAgeBandLabel: 'BVG-Altersgruppe',
+    grossNetChTaxRateOverrideLabel: 'Effektiver Steuersatz (%) (optional)',
+    grossNetChTaxRatePlaceholder: 'Schätzung',
+    grossNetChPillar3aLabel: 'Säule 3a / Jahr',
+    grossNetChChildDeductionLabel: 'Kinder für Steuerabzug',
+    grossNetChCustomBvgLabel: 'Eigener BVG-Beitrag / Jahr (optional)',
+    grossNetActualNetTitle: 'Kontonetto (inkl. Boni/Absetzbeträge)',
+    grossNetMaintNetTitle: 'Unterhaltsrelevantes Jahresnetto',
+    grossNetPerMonthSuffix: '/ Monat',
+    grossNetPerYearSuffix: '/ Jahr',
+    grossNetDeltaLabel: 'Differenz Unterhalt vs. Konto',
+    grossNetWaterfallTitle: 'Berechnungsschritte im Detail',
+    grossNetStepGrossTotal: 'Brutto / Gewinn gesamt',
+    grossNetStepSocialSecurity: 'Sozialversicherung / Vorsorge',
+    grossNetStepGrundfreibetrag: 'Grundfreibetrag (15 %)',
+    grossNetStepPendlerpauschale: 'Pendlerpauschale',
+    grossNetStepEntlastungsbetrag: 'Entlastungsbetrag (§ 24b)',
+    grossNetStepPillar3a: 'Säule 3a',
+    grossNetStepChildDeduction: 'Kinderabzug (Schätzung)',
+    grossNetStepExtraDeductible: 'Sonstige Abzüge',
+    grossNetStepTaxableBase: 'Steuerbasis (zvE)',
+    grossNetStepIncomeTax: 'Einkommensteuer (inkl. Soli/KiSt)',
+    grossNetStepTaxCredits: 'Absetzbeträge angewandt',
+    grossNetStepFamilienbonusPlus: 'davon Familienbonus Plus',
+    grossNetStepUnterhaltsabsetzbetrag: 'davon Unterhaltsabsetzbetrag',
+    grossNetStepWorkExpenses: 'Berufsbedingte Aufwendungen',
+    grossNetStepCustomMaintAdj: 'Eigene Unterhalts-Anpassung',
+    grossNetBtnExportPrivate: 'Privat exportieren (JSON)',
+    grossNetBtnImportPrivate: 'Privat importieren',
+    grossNetBtnDeletePrivate: 'Privatdaten löschen',
+    grossNetBtnApplyMaintenance: 'Unterhaltsrelevantes Netto übernehmen',
+    grossNetBtnApplyActual: 'Kontonetto übernehmen',
+    grossNetImportFileLabel: 'Private JSON-Datei wählen',
+    grossNetImportPastePlaceholder: '{"kind":"sharesketch_gross_net_private","v":1,"localOnly":true,...}',
+    grossNetImportSubmit: 'Prüfen & laden',
+    grossNetStatusExported: 'Privates Brutto-Netto-JSON heruntergeladen (nur lokal).',
+    grossNetStatusImported: 'Privates Brutto-Netto-JSON erfolgreich geladen.',
+    grossNetStatusDeleted: 'Gespeicherte Privatdaten für dieses Elternteil wurden gelöscht.',
+    grossNetStatusApplied: 'Jahresnetto wurde in das Szenario übernommen.',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -625,5 +805,95 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     warningsTitle: 'Notes & warnings',
     shortfallTitle: 'Shortfall / Manko protection',
     traceTitle: 'Calculation steps (trace)',
+    promptBadgePrivate: 'Local only (Gross→Net)',
+    btnOpenGrossNet: 'Gross→Net',
+    grossNetTriggerTitle: 'Open private Gross-to-Net calculator for this parent (local only)',
+    grossNetModalTitle: 'Private Gross-to-Net Calculator',
+    grossNetModalSubtitle: 'For this parent only — optional, stored locally & excluded from share links.',
+    grossNetPrivacyBanner: 'Private & strictly local: inputs and exports never enter #s=, QR codes, share JSON, or standard backups.',
+    grossNetDisclaimer: 'Non-binding scenario draft — indicative estimate only, not tax or legal advice; does not replace an official tax assessment or payroll statement.',
+    grossNetCountryLabel: 'Tax country',
+    grossNetYearLabel: 'Year',
+    grossNetModeEmployed: 'Employed',
+    grossNetModeSelfEmployed: 'Self-employed',
+    grossNetModeCombined: 'Combined',
+    grossNetEmployedGrossLabel: 'Annual gross (employed)',
+    grossNetPaymentsLabel: 'Salary payments / year',
+    grossNetMonthlyHintPrefix: 'approx.',
+    grossNetProfitModeLabel: 'Profit method',
+    grossNetProfitDirect: 'Direct',
+    grossNetProfitRevExp: 'Revenue − Expenses',
+    grossNetProfitThreeYear: '3-year average',
+    grossNetProfitAnnualLabel: 'Annual profit (before tax/SV)',
+    grossNetRevenueLabel: 'Revenue / year',
+    grossNetExpensesLabel: 'Expenses / year',
+    grossNetYearProfitLabel: 'Year',
+    grossNetReliefsTitle: 'Tax reliefs & adjustments',
+    grossNetExtraDeductibleLabel: 'Extra tax-deductible items / year',
+    grossNetExtraCreditLabel: 'Extra tax credits / year',
+    grossNetCustomMaintAdjLabel: 'Maintenance adjustment (+/−) / year',
+    grossNetCustomMaintAdjHint: 'e.g. eligible work debts (negative) or side income/in-kind perks (positive).',
+    grossNetAtFaboModeLabel: 'Familienbonus Plus',
+    grossNetAtFaboNone: 'None',
+    grossNetAtFaboHalf: 'Half (50 %)',
+    grossNetAtFaboFull: 'Full (100 %)',
+    grossNetAtChildrenU18Label: 'Children < 18 yrs',
+    grossNetAtChildren18PlusLabel: 'Children 18+ yrs',
+    grossNetAtUhabChildrenLabel: 'Maintenance tax credit (children)',
+    grossNetAtSingleParentLabel: 'AVAB / AEAB (single earner / parent)',
+    grossNetAtPendlerpauschaleLabel: 'Commuter deduction / year',
+    grossNetAtPendlereuroLabel: 'Pendlereuro / year',
+    grossNetAtGrundfreibetragLabel: 'Apply 15 % profit allowance (§ 10 EStG)',
+    grossNetAtCustomSvLabel: 'Custom social security / year (optional)',
+    grossNetDeTaxClassLabel: 'Tax class (orientation)',
+    grossNetDeSingleParentChildrenLabel: 'Children in household (§ 24b)',
+    grossNetDeChurchTaxLabel: 'Church tax',
+    grossNetDeKvZusatzLabel: 'Health add-on rate (%)',
+    grossNetDePvChildrenLabel: 'Children for care insurance',
+    grossNetDeWorkExpensesModeLabel: 'Work expenses (maintenance)',
+    grossNetDeWorkExpensesAuto: '5 % (€50–150/mo)',
+    grossNetDeWorkExpensesCustom: 'Custom amount',
+    grossNetDeWorkExpensesNone: 'None',
+    grossNetDeCustomWorkExpensesLabel: 'Custom work expenses / year',
+    grossNetDeSelfVorsorgeLabel: 'Self-employed insurance / year',
+    grossNetChAgeBandLabel: 'BVG age band',
+    grossNetChTaxRateOverrideLabel: 'Effective tax rate (%) (optional)',
+    grossNetChTaxRatePlaceholder: 'Estimate',
+    grossNetChPillar3aLabel: 'Pillar 3a / year',
+    grossNetChChildDeductionLabel: 'Children for tax deduction',
+    grossNetChCustomBvgLabel: 'Custom BVG contribution / year (optional)',
+    grossNetActualNetTitle: 'Take-home net (Kontonetto)',
+    grossNetMaintNetTitle: 'Maintenance-relevant net (annual)',
+    grossNetPerMonthSuffix: '/ month',
+    grossNetPerYearSuffix: '/ year',
+    grossNetDeltaLabel: 'Delta (maintenance vs. take-home)',
+    grossNetWaterfallTitle: 'Calculation steps in detail',
+    grossNetStepGrossTotal: 'Total gross / profit',
+    grossNetStepSocialSecurity: 'Social security / pension',
+    grossNetStepGrundfreibetrag: 'Profit allowance (15 %)',
+    grossNetStepPendlerpauschale: 'Commuter deduction',
+    grossNetStepEntlastungsbetrag: 'Single-parent allowance (§ 24b)',
+    grossNetStepPillar3a: 'Pillar 3a',
+    grossNetStepChildDeduction: 'Child tax deduction (est.)',
+    grossNetStepExtraDeductible: 'Extra deductions',
+    grossNetStepTaxableBase: 'Taxable base',
+    grossNetStepIncomeTax: 'Income tax (incl. surcharges)',
+    grossNetStepTaxCredits: 'Tax credits applied',
+    grossNetStepFamilienbonusPlus: 'incl. Familienbonus Plus',
+    grossNetStepUnterhaltsabsetzbetrag: 'incl. Unterhaltsabsetzbetrag',
+    grossNetStepWorkExpenses: 'Work-related expenses',
+    grossNetStepCustomMaintAdj: 'Custom maintenance adjustment',
+    grossNetBtnExportPrivate: 'Export private (JSON)',
+    grossNetBtnImportPrivate: 'Import private',
+    grossNetBtnDeletePrivate: 'Delete private data',
+    grossNetBtnApplyMaintenance: 'Apply maintenance-relevant net',
+    grossNetBtnApplyActual: 'Apply take-home net',
+    grossNetImportFileLabel: 'Choose private JSON file',
+    grossNetImportPastePlaceholder: '{"kind":"sharesketch_gross_net_private","v":1,"localOnly":true,...}',
+    grossNetImportSubmit: 'Validate & load',
+    grossNetStatusExported: 'Private Gross-to-Net JSON downloaded (local only).',
+    grossNetStatusImported: 'Private Gross-to-Net JSON loaded successfully.',
+    grossNetStatusDeleted: 'Saved private data for this parent was deleted.',
+    grossNetStatusApplied: 'Annual net income applied to the scenario.',
   },
 };

@@ -4,9 +4,10 @@ import { validateV2ScenarioPayload } from '../domain/v2Migration';
 import type { V2ScenarioPayload } from '../domain/v2Types';
 import { validateV1ScenarioPayload } from '../domain/validation';
 
-const DB_NAME = 'sharesketch_v1';
-const DB_VERSION = 1;
-const STORE_NAME = 'scenarios';
+export const DB_NAME = 'sharesketch_v1';
+export const DB_VERSION = 2;
+export const STORE_NAME = 'scenarios';
+export const GROSS_NET_STORE_NAME = 'gross_net_private';
 export const MAX_LOCAL_SLOTS = 10;
 export const MAX_SLOT_LABEL_LENGTH = 40;
 
@@ -298,17 +299,21 @@ class IndexedDbScenarioStore implements ScenarioStore {
 
   async clear(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const tx = this.db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.clear();
+      const storeNames = this.db.objectStoreNames.contains(GROSS_NET_STORE_NAME)
+        ? [STORE_NAME, GROSS_NET_STORE_NAME]
+        : [STORE_NAME];
+      const tx = this.db.transaction(storeNames, 'readwrite');
+      for (const name of storeNames) {
+        tx.objectStore(name).clear();
+      }
 
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error ?? new Error('Failed to clear IndexedDB store.'));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to clear IndexedDB store.'));
     });
   }
 }
 
-function openIndexedDb(factory: IDBFactory): Promise<IDBDatabase> {
+export function openShareSketchDb(factory: IDBFactory): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     let settled = false;
     const fail = (err: unknown) => {
@@ -330,6 +335,9 @@ function openIndexedDb(factory: IDBFactory): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(GROSS_NET_STORE_NAME)) {
+        db.createObjectStore(GROSS_NET_STORE_NAME, { keyPath: 'key' });
       }
     };
 
@@ -360,7 +368,7 @@ export async function createScenarioStore(options: CreateScenarioStoreOptions = 
   }
 
   try {
-    const db = await openIndexedDb(factory);
+    const db = await openShareSketchDb(factory);
     return new IndexedDbScenarioStore(db);
   } catch {
     return new InMemoryScenarioStore();

@@ -4,11 +4,12 @@ export type PromptTemplateId =
   | 'income_doc'
   | 'divorce_agreement'
   | 'care_calendar'
-  | 'full_scenario';
+  | 'full_scenario'
+  | 'gross_net_private';
 
 export interface PromptTemplateMeta {
   id: PromptTemplateId;
-  kind: 'partial' | 'full';
+  kind: 'partial' | 'full' | 'private';
   supportsTargetParent?: boolean;
   title: Record<Locale, string>;
   description: Record<Locale, string>;
@@ -62,6 +63,18 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
     description: {
       de: 'Erstellt ein vollständiges, anonymisiertes ShareSketch-v2-JSON aus Freitext oder Unterlagen.',
       en: 'Builds a complete anonymized ShareSketch v2 JSON from free text or documents.',
+    },
+  },
+  {
+    id: 'gross_net_private',
+    kind: 'private',
+    title: {
+      de: 'Privat: Brutto→Netto (lokal)',
+      en: 'Private: Gross→Net (local)',
+    },
+    description: {
+      de: 'Extrahiert Brutto, Gewinn, SV und Absetzbeträge für den privaten Brutto-Netto-Rechner eines Elternteils (nicht zum Teilen).',
+      en: 'Extracts gross, profit, social security, and reliefs for one parent’s private Gross-to-Net calculator (not for sharing).',
     },
   },
 ];
@@ -188,6 +201,37 @@ export function renderPromptTemplate(
           '',
           'Optional bei Bedarf: "children": [...], "extraParents": [{ "id": "parent_c", "netAnnual": 0, "pct": 20 }], "spousal": { ... }, "extraSpousals": [...].',
         ].join('\n');
+
+      case 'gross_net_private':
+        return [
+          'Du erstellst ein STRIKT LOKALES privates JSON für den Brutto-Netto-Rechner in "ShareSketch".',
+          'Analysiere den beigefügten Lohnzettel, Steuerbescheid oder die EÜR / Einnahmen-Ausgaben-Rechnung.',
+          '',
+          'STRIKTE DATENSCHUTZ-REGELN:',
+          '- Übernimm KEINE Klarnamen, Adressen, Steuernummern, SVNR/AHV-Nummern, IBANs oder Arbeitgebern.',
+          '- Füge KEINE Felder "lang" oder "region" hinzu.',
+          '- Diese Datei ist rein lokal (localOnly) und wird niemals geteilt.',
+          '- Gib AUSSCHLIESSLICH gültiges JSON ohne Begleittext aus.',
+          '',
+          'ERWARTETES JSON-FORMAT (Brutto→Netto privat):',
+          '{',
+          '  "kind": "sharesketch_gross_net_private",',
+          '  "v": 1,',
+          '  "localOnly": true,',
+          '  "input": {',
+          '    "country": "AT",',
+          '    "year": 2026,',
+          '    "mode": "employed",',
+          '    "salaryPaymentsPerYear": 14,',
+          '    "employedGrossAnnual": 0,',
+          '    "selfEmployedProfitMode": "direct",',
+          '    "selfEmployedProfitAnnual": 0,',
+          '    "extraTaxDeductibleAnnual": 0,',
+          '    "extraTaxCreditAnnual": 0,',
+          '    "customMaintenanceAdjustmentAnnual": 0',
+          '  }',
+          '}',
+        ].join('\n');
     }
   }
 
@@ -304,6 +348,37 @@ export function renderPromptTemplate(
         '}',
         '',
         'Optional if needed: "children": [...], "extraParents": [{ "id": "parent_c", "netAnnual": 0, "pct": 20 }], "spousal": { ... }, "extraSpousals": [...].',
+      ].join('\n');
+
+    case 'gross_net_private':
+      return [
+        'You prepare a STRICTLY LOCAL private JSON export for the "ShareSketch" Gross-to-Net calculator.',
+        'Analyze the attached payslip, tax assessment, or profit-and-loss statement.',
+        '',
+        'STRICT PRIVACY RULES:',
+        '- Do NOT include real names, addresses, tax IDs, social security numbers (SVNR/AHV/Steuer-ID), IBANs, or employer names.',
+        '- Do NOT add "lang" or "region" fields.',
+        '- This file is strictly localOnly and will NOT be put into share links.',
+        '- Output ONLY valid JSON with no surrounding prose.',
+        '',
+        'EXPECTED JSON FORMAT (private Gross-to-Net):',
+        '{',
+        '  "kind": "sharesketch_gross_net_private",',
+        '  "v": 1,',
+        '  "localOnly": true,',
+        '  "input": {',
+        '    "country": "AT",',
+        '    "year": 2026,',
+        '    "mode": "employed",',
+        '    "salaryPaymentsPerYear": 14,',
+        '    "employedGrossAnnual": 0,',
+        '    "selfEmployedProfitMode": "direct",',
+        '    "selfEmployedProfitAnnual": 0,',
+        '    "extraTaxDeductibleAnnual": 0,',
+        '    "extraTaxCreditAnnual": 0,',
+        '    "customMaintenanceAdjustmentAnnual": 0',
+        '  }',
+        '}',
       ].join('\n');
   }
 }

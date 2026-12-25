@@ -68,8 +68,12 @@ export function PromptLibraryModal({
             <h2 id="prompt-modal-title">{ui.promptModalTitle}</h2>
             <p className="modal-subtitle">{ui.promptModalSubtitle}</p>
           </div>
-          <span className={`badge ${activeTemplate.kind === 'partial' ? 'badge-local' : 'badge-model'}`}>
-            {activeTemplate.kind === 'partial' ? ui.promptBadgePartial : ui.promptBadgeFull}
+          <span className={`badge ${activeTemplate.kind === 'partial' || activeTemplate.kind === 'private' ? 'badge-local' : 'badge-model'}`}>
+            {activeTemplate.kind === 'partial'
+              ? ui.promptBadgePartial
+              : activeTemplate.kind === 'private'
+                ? ui.promptBadgePrivate
+                : ui.promptBadgeFull}
           </span>
         </div>
 

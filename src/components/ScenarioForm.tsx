@@ -77,6 +77,8 @@ interface ScenarioFormProps {
   onRemoveSpousal: (spousalIndex: number) => void;
   onCountryPeriodsChange: (periods: CountryPeriod[]) => void;
   onLocalRegionChange: (region: string) => void;
+  savedGrossNetParentIds?: ReadonlySet<string>;
+  onOpenGrossNet?: (parentId: string) => void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -129,6 +131,8 @@ export function ScenarioForm({
   onRemoveSpousal,
   onCountryPeriodsChange,
   onLocalRegionChange,
+  savedGrossNetParentIds,
+  onOpenGrossNet,
 }: ScenarioFormProps) {
   const [yearDraft, setYearDraft] = useState<string>(() => String(payload.year));
   const [activeChildIndex, setActiveChildIndex] = useState<number>(0);
@@ -174,6 +178,22 @@ export function ScenarioForm({
     }
     return parts.join(' · ');
   };
+
+  const renderNetFieldHeader = (htmlFor: string, parentId: string) => (
+    <div className="net-field-header">
+      <label htmlFor={htmlFor}>{ui.netAnnualLabel}</label>
+      {onOpenGrossNet && (
+        <button
+          type="button"
+          className={`btn-inline-calc${savedGrossNetParentIds?.has(parentId) ? ' has-saved' : ''}`}
+          title={ui.grossNetTriggerTitle}
+          onClick={() => onOpenGrossNet(parentId)}
+        >
+          {ui.btnOpenGrossNet}
+        </button>
+      )}
+    </div>
+  );
 
   const renderNationalParentFields = (pid: string, parentData: V2ParentInput) => {
     if (!isNationalModel) return null;
@@ -905,7 +925,7 @@ export function ScenarioForm({
           ) : (
             <>
               <div className="field">
-                <label htmlFor="parent-a-net">{ui.netAnnualLabel}</label>
+                {renderNetFieldHeader('parent-a-net', 'parent_a')}
                 <WheelNumberInput
                   id="parent-a-net"
                   min={0}
@@ -1004,7 +1024,7 @@ export function ScenarioForm({
           ) : (
             <>
               <div className="field">
-                <label htmlFor="parent-b-net">{ui.netAnnualLabel}</label>
+                {renderNetFieldHeader('parent-b-net', 'parent_b')}
                 <WheelNumberInput
                   id="parent-b-net"
                   min={0}
@@ -1105,7 +1125,7 @@ export function ScenarioForm({
               ) : (
                 <>
                   <div className="field">
-                    <label htmlFor={`${ep.id}-net`}>{ui.netAnnualLabel}</label>
+                    {renderNetFieldHeader(`${ep.id}-net`, ep.id)}
                     <WheelNumberInput
                       id={`${ep.id}-net`}
                       min={0}

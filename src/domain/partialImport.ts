@@ -1,3 +1,4 @@
+import { PRIVATE_GROSS_NET_KIND } from './grossNet/types';
 import { parseBirthDate } from './birthDate';
 import { isValidIsoCountry } from './countryPeriods';
 import { AGE_BRACKETS, type AgeBracket, type IsoCountry } from './types';
@@ -122,6 +123,19 @@ export function validatePartialImportPayload(
     return {
       ok: false,
       issues: [{ path: '', code: 'invalid_type', message: 'Partial import must be a JSON object.' }],
+    };
+  }
+
+  if (input.kind === PRIVATE_GROSS_NET_KIND) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: 'kind',
+          code: 'private_gross_net_payload',
+          message: 'Private parent Gross-to-Net export (localOnly) cannot be imported as a shared scenario.',
+        },
+      ],
     };
   }
 
@@ -593,6 +607,19 @@ export function importScenarioOrPartialJson(rawJson: string): PartialOrFullImpor
           path: '',
           code: 'parse_error',
           message: err instanceof Error ? err.message : 'Invalid JSON syntax.',
+        },
+      ],
+    };
+  }
+
+  if (isPlainObject(parsed) && parsed.kind === PRIVATE_GROSS_NET_KIND) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: 'kind',
+          code: 'private_gross_net_payload',
+          message: 'Private parent Gross-to-Net export (localOnly) cannot be imported as a shared scenario.',
         },
       ],
     };
