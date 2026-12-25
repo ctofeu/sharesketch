@@ -25,6 +25,7 @@ import {
 } from './domain/types';
 import { calculateScenarioV2 } from './domain/v2Engine';
 import { migrateV1ToV2 } from './domain/v2Migration';
+import { removeChildAndRenumber, removeParentAndRenumber } from './domain/v2Mutations';
 import {
   createDefaultV2Scenario,
   nextChildId,
@@ -34,6 +35,18 @@ import {
   type V2ChildEntry,
   type V2ScenarioPayload,
 } from './domain/v2Types';
+import {
+  canRedoSlot,
+  canUndoSlot,
+  createHistoryMap,
+  initSlotHistory,
+  recordSlotChange,
+  redoSlotHistory,
+  removeSlotHistory,
+  undoSlotHistory,
+  type DraftSnapshot,
+  type SlotHistoryMap,
+} from './hooks/useSlotHistory';
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
 import { UI_CATALOG } from './i18n/uiCatalog';
 import {
@@ -145,14 +158,26 @@ export function App() {
   const [locale, setLocale] = useState<Locale>(() => detectInitialLocale());
   const ui = UI_CATALOG[locale];
 
+  const initialPayload = useMemo(() => createDefaultV2Scenario(), []);
   const [activeSlotId, setActiveSlotId] = useState<string>(DEFAULT_SCENARIO_ID);
   const [slots, setSlots] = useState<LocalScenarioRecord[]>(() => [
-    buildLocalRecord(DEFAULT_SCENARIO_ID, createDefaultV2Scenario(), [[DEFAULT_COUNTRY]], '', ''),
+    buildLocalRecord(DEFAULT_SCENARIO_ID, initialPayload, [[DEFAULT_COUNTRY]], '', ''),
   ]);
-  const [payload, setPayload] = useState<V2ScenarioPayload>(() => createDefaultV2Scenario());
-  const [countryPeriods, setCountryPeriods] = useState<CountryPeriod[]>([[DEFAULT_COUNTRY]]);
-  const [localRegion, setLocalRegion] = useState<string>('');
-  const [localLabel, setLocalLabel] = useState<string>('');
+  const [draft, setDraft] = useState<DraftSnapshot>(() => ({
+    payload: initialPayload,
+    countryPeriods: [[DEFAULT_COUNTRY]],
+    localRegion: '',
+    localLabel: '',
+  }));
+  const [historyMap, setHistoryMap] = useState<SlotHistoryMap>(() =>
+    initSlotHistory(createHistoryMap(), DEFAULT_SCENARIO_ID, {
+      payload: initialPayload,
+      countryPeriods: [[DEFAULT_COUNTRY]],
+      localRegion: '',
+      localLabel: '',
+    }),
+  );
+
   const [showMonthly, setShowMonthly] = useState<boolean>(false);
   const [storageBackend, setStorageBackend] = useState<StorageBackend | null>(null);
   const [banner, setBanner] = useState<StatusBanner | null>(null);
@@ -161,6 +186,8 @@ export function App() {
 
   const storeRef = useRef<ScenarioStore | null>(null);
   const hydratedRef = useRef<boolean>(false);
+
+  const { payload, countryPeriods, localRegion, localLabel } = draft;
 
   const upsertSlotInState = useCallback((record: LocalScenarioRecord) => {
     setSlots((prev) => {
@@ -172,24 +199,53 @@ export function App() {
     });
   }, []);
 
-  const applyRecordToEditor = useCallback((record: LocalScenarioRecord) => {
+  const commitDraftChange = useCallback(
+    (updater: (prev: DraftSnapshot) => DraftSnapshot, coalesceKey?: string) => {
+      setDraft((prev) => {
+        const next = updater(prev);
+        if (next === prev) return prev;
+        setHistoryMap((hMap) =>
+          recordSlotChange(hMap, activeSlotId, next, { coalesceKey }),
+        );
+        return next;
+      });
+    },
+    [activeSlotId],
+  );
+
+  const applyRecordToEditor = useCallback((record: LocalScenarioRecord, seedHistory: boolean) => {
     const upgraded = record.payload.v === 1 ? migrateV1ToV2(record.payload) : record.payload;
+    const nextDraft: DraftSnapshot = {
+      payload: upgraded,
+      countryPeriods:
+        record.localMeta.countryPeriods.length > 0
+          ? record.localMeta.countryPeriods
+          : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
+      localRegion: record.localMeta.region ?? '',
+      localLabel: record.localMeta.label ?? '',
+    };
     setActiveSlotId(record.id);
-    setPayload(upgraded);
-    setCountryPeriods(
-      record.localMeta.countryPeriods.length > 0
-        ? record.localMeta.countryPeriods
-        : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
+    setDraft(nextDraft);
+    setHistoryMap((hMap) =>
+      seedHistory || !(record.id in hMap) ? initSlotHistory(hMap, record.id, nextDraft) : hMap,
     );
-    setLocalRegion(record.localMeta.region ?? '');
-    setLocalLabel(record.localMeta.label ?? '');
   }, []);
 
-  const applyImportedPayload = useCallback((nextPayload: V2ScenarioPayload) => {
-    const expanded = expandCountryFromPayload(nextPayload as unknown as V1ScenarioPayload, DEFAULT_COUNTRY);
-    setPayload(withCompactedCountryV2(nextPayload, expanded));
-    setCountryPeriods(expanded);
-  }, []);
+  const applyImportedPayload = useCallback(
+    (nextPayload: V2ScenarioPayload) => {
+      const expanded = expandCountryFromPayload(
+        nextPayload as unknown as V1ScenarioPayload,
+        DEFAULT_COUNTRY,
+      );
+      const compacted = withCompactedCountryV2(nextPayload, expanded);
+      commitDraftChange((prev) => ({
+        ...prev,
+        payload: compacted,
+        countryPeriods: expanded,
+      }));
+    },
+    [commitDraftChange],
+  );
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -218,7 +274,7 @@ export function App() {
           );
           const compacted = withCompactedCountryV2(decoded.payload, expanded);
           const targetRecord = buildLocalRecord(DEFAULT_SCENARIO_ID, compacted, expanded, '', '');
-          applyRecordToEditor(targetRecord);
+          applyRecordToEditor(targetRecord, true);
           setSlots(existingSlots.length > 0 ? existingSlots : [targetRecord]);
           upsertSlotInState(targetRecord);
           setBanner({ tone: 'info', text: UI_CATALOG[locale].statusLoadedFromHash });
@@ -232,7 +288,7 @@ export function App() {
         const primary =
           existingSlots.find((s) => s.id === DEFAULT_SCENARIO_ID) ?? existingSlots[0];
         setSlots(existingSlots);
-        applyRecordToEditor(primary);
+        applyRecordToEditor(primary, true);
       } else if (store.backend === 'memory') {
         setBanner({ tone: 'warn', text: UI_CATALOG[locale].statusMemoryFallback });
       }
@@ -264,7 +320,7 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [applyImportedPayload, ui.statusHashInvalid, ui.statusLoadedFromHash]);
 
-  // Persist active pseudonymized scenario locally after hydration
+  // Persist active pseudonymized scenario locally after hydration (history stays strictly in RAM)
   useEffect(() => {
     if (!hydratedRef.current || !storeRef.current) return;
     const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
@@ -274,6 +330,51 @@ export function App() {
     }, 150);
     return () => window.clearTimeout(timer);
   }, [activeSlotId, payload, countryPeriods, localRegion, localLabel, upsertSlotInState]);
+
+  const handleUndo = useCallback(() => {
+    setHistoryMap((prev) => {
+      const res = undoSlotHistory(prev, activeSlotId);
+      if (res.snapshot) {
+        setDraft(res.snapshot);
+      }
+      return res.map;
+    });
+  }, [activeSlotId]);
+
+  const handleRedo = useCallback(() => {
+    setHistoryMap((prev) => {
+      const res = redoSlotHistory(prev, activeSlotId);
+      if (res.snapshot) {
+        setDraft(res.snapshot);
+      }
+      return res.map;
+    });
+  }, [activeSlotId]);
+
+  // Keyboard shortcuts for per-slot Undo/Redo (preserving native undo in calculator/modals)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isQrOpen || isImportOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (target && target.id === 'spartan-calc-input') return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        if (canUndoSlot(historyMap, activeSlotId)) {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        if (canRedoSlot(historyMap, activeSlotId)) {
+          e.preventDefault();
+          handleRedo();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeSlotId, handleRedo, handleUndo, historyMap, isImportOpen, isQrOpen]);
 
   const activeAdapter = useMemo(
     () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
@@ -295,7 +396,7 @@ export function App() {
     flushActiveRecord();
     const target = slots.find((s) => s.id === slotId);
     if (!target) return;
-    applyRecordToEditor(target);
+    applyRecordToEditor(target, false);
   };
 
   const handleDuplicateSlot = () => {
@@ -314,315 +415,312 @@ export function App() {
     };
     upsertSlotInState(cloned);
     void storeRef.current?.save(cloned);
-    applyRecordToEditor(cloned);
+    applyRecordToEditor(cloned, true);
   };
 
   const handleDeleteSlot = (slotId: string) => {
     if (slots.length <= 1) return;
     const remaining = slots.filter((s) => s.id !== slotId);
     setSlots(remaining);
+    setHistoryMap((prev) => removeSlotHistory(prev, slotId));
     void storeRef.current?.delete(slotId);
     if (slotId === activeSlotId) {
-      applyRecordToEditor(remaining[0]);
+      applyRecordToEditor(remaining[0], false);
     }
   };
 
   const handleYearChange = (year: number) => {
-    setPayload((prev) => ({ ...prev, year }));
+    commitDraftChange((prev) => ({ ...prev, payload: { ...prev.payload, year } }), 'year');
   };
 
   const handleAgeBracketChange = (childIndex: number, ageBracket: AgeBracket | undefined) => {
-    setPayload((prev) => {
+    commitDraftChange((prev) => {
       if (childIndex === 0) {
         const child: V2ScenarioPayload['child'] = {
-          id: prev.child.id,
-          careShareA: prev.child.careShareA,
+          id: prev.payload.child.id,
+          careShareA: prev.payload.child.careShareA,
         };
         if (ageBracket !== undefined) child.ageBracket = ageBracket;
-        if (prev.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-        if (prev.child.c !== undefined) child.c = prev.child.c;
-        if (prev.child.cp !== undefined) child.cp = prev.child.cp;
-        return { ...prev, child };
+        if (prev.payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
+        if (prev.payload.child.parentShares) child.parentShares = { ...prev.payload.child.parentShares };
+        if (prev.payload.child.parentPcts) child.parentPcts = { ...prev.payload.child.parentPcts };
+        if (prev.payload.child.c !== undefined) child.c = prev.payload.child.c;
+        if (prev.payload.child.cp !== undefined) child.cp = prev.payload.child.cp;
+        return { ...prev, payload: { ...prev.payload, child } };
       }
-      const extras = [...(prev.children ?? [])];
+      const extras = [...(prev.payload.children ?? [])];
       const target = extras[childIndex - 1];
       if (!target) return prev;
       const updated: V2ChildEntry = { ...target };
-      if (ageBracket !== undefined) {
-        updated.ageBracket = ageBracket;
-      } else {
-        delete updated.ageBracket;
-      }
+      if (ageBracket !== undefined) updated.ageBracket = ageBracket;
+      else delete updated.ageBracket;
       extras[childIndex - 1] = updated;
-      return { ...prev, children: extras };
+      return { ...prev, payload: { ...prev.payload, children: extras } };
     });
   };
 
   const handleParentNetChange = (parentId: string, value: number) => {
-    setPayload((prev) => {
-      if (parentId === 'parent_a') {
+    commitDraftChange(
+      (prev) => {
+        if (parentId === 'parent_a') {
+          return {
+            ...prev,
+            payload: {
+              ...prev.payload,
+              parents: { ...prev.payload.parents, a: { ...prev.payload.parents.a, netAnnual: value } },
+            },
+          };
+        }
+        if (parentId === 'parent_b') {
+          return {
+            ...prev,
+            payload: {
+              ...prev.payload,
+              parents: { ...prev.payload.parents, b: { ...prev.payload.parents.b, netAnnual: value } },
+            },
+          };
+        }
         return {
           ...prev,
-          parents: { ...prev.parents, a: { ...prev.parents.a, netAnnual: value } },
+          payload: {
+            ...prev.payload,
+            extraParents: (prev.payload.extraParents ?? []).map((p) =>
+              p.id === parentId ? { ...p, netAnnual: value } : p,
+            ),
+          },
         };
-      }
-      if (parentId === 'parent_b') {
-        return {
-          ...prev,
-          parents: { ...prev.parents, b: { ...prev.parents.b, netAnnual: value } },
-        };
-      }
-      return {
-        ...prev,
-        extraParents: (prev.extraParents ?? []).map((p) =>
-          p.id === parentId ? { ...p, netAnnual: value } : p,
-        ),
-      };
-    });
+      },
+      `net:${parentId}`,
+    );
   };
 
   const handleChildPctChange = (childIndex: number, parentId: string, value: number) => {
-    setPayload((prev) => {
-      if (childIndex === 0) {
-        if (parentId === 'parent_a') {
-          return { ...prev, parents: { ...prev.parents, a: { ...prev.parents.a, pct: value } } };
+    commitDraftChange(
+      (prev) => {
+        if (childIndex === 0) {
+          if (parentId === 'parent_a') {
+            return {
+              ...prev,
+              payload: {
+                ...prev.payload,
+                parents: { ...prev.payload.parents, a: { ...prev.payload.parents.a, pct: value } },
+              },
+            };
+          }
+          if (parentId === 'parent_b') {
+            return {
+              ...prev,
+              payload: {
+                ...prev.payload,
+                parents: { ...prev.payload.parents, b: { ...prev.payload.parents.b, pct: value } },
+              },
+            };
+          }
+          return {
+            ...prev,
+            payload: {
+              ...prev.payload,
+              child: {
+                ...prev.payload.child,
+                parentPcts: { ...(prev.payload.child.parentPcts ?? {}), [parentId]: value },
+              },
+            },
+          };
         }
-        if (parentId === 'parent_b') {
-          return { ...prev, parents: { ...prev.parents, b: { ...prev.parents.b, pct: value } } };
+        const extras = [...(prev.payload.children ?? [])];
+        const target = extras[childIndex - 1];
+        if (!target) return prev;
+        if (parentId === 'parent_a') extras[childIndex - 1] = { ...target, pctA: value };
+        else if (parentId === 'parent_b') extras[childIndex - 1] = { ...target, pctB: value };
+        else {
+          extras[childIndex - 1] = {
+            ...target,
+            parentPcts: { ...(target.parentPcts ?? {}), [parentId]: value },
+          };
         }
-        return {
-          ...prev,
-          child: {
-            ...prev.child,
-            parentPcts: { ...(prev.child.parentPcts ?? {}), [parentId]: value },
-          },
-        };
-      }
-      const extras = [...(prev.children ?? [])];
-      const target = extras[childIndex - 1];
-      if (!target) return prev;
-      if (parentId === 'parent_a') {
-        extras[childIndex - 1] = { ...target, pctA: value };
-      } else if (parentId === 'parent_b') {
-        extras[childIndex - 1] = { ...target, pctB: value };
-      } else {
-        extras[childIndex - 1] = {
-          ...target,
-          parentPcts: { ...(target.parentPcts ?? {}), [parentId]: value },
-        };
-      }
-      return { ...prev, children: extras };
-    });
+        return { ...prev, payload: { ...prev.payload, children: extras } };
+      },
+      `pct:${childIndex}:${parentId}`,
+    );
+  };
+
+  const handleCareShareAChange = (childIndex: number, careShareA: number) => {
+    commitDraftChange(
+      (prev) => {
+        if (childIndex === 0) {
+          return { ...prev, payload: { ...prev.payload, child: { ...prev.payload.child, careShareA } } };
+        }
+        const extras = [...(prev.payload.children ?? [])];
+        const target = extras[childIndex - 1];
+        if (!target) return prev;
+        extras[childIndex - 1] = { ...target, careShareA };
+        return { ...prev, payload: { ...prev.payload, children: extras } };
+      },
+      `care:${childIndex}`,
+    );
   };
 
   const handleChildParentSharesChange = (childIndex: number, shares: Record<string, number>) => {
-    setPayload((prev) => {
-      const keys = Object.keys(shares);
-      const isStandardAB =
-        keys.length === 2 && keys.includes('parent_a') && keys.includes('parent_b');
-      if (childIndex === 0) {
-        const nextChild = { ...prev.child };
-        if (isStandardAB) {
-          delete nextChild.parentShares;
-          nextChild.careShareA = shares.parent_a;
-        } else {
-          nextChild.parentShares = shares;
+    commitDraftChange(
+      (prev) => {
+        const keys = Object.keys(shares);
+        const isStandardAB =
+          keys.length === 2 && keys.includes('parent_a') && keys.includes('parent_b');
+        if (childIndex === 0) {
+          const nextChild = { ...prev.payload.child };
+          if (isStandardAB) {
+            delete nextChild.parentShares;
+            nextChild.careShareA = shares.parent_a;
+          } else {
+            nextChild.parentShares = shares;
+          }
+          return { ...prev, payload: { ...prev.payload, child: nextChild } };
         }
-        return { ...prev, child: nextChild };
-      }
-      const extras = [...(prev.children ?? [])];
-      const target = extras[childIndex - 1];
-      if (!target) return prev;
-      const updated: V2ChildEntry = { ...target };
-      if (isStandardAB) {
-        delete updated.parentShares;
-        updated.careShareA = shares.parent_a;
-      } else {
-        updated.parentShares = shares;
-      }
-      extras[childIndex - 1] = updated;
-      return { ...prev, children: extras };
-    });
+        const extras = [...(prev.payload.children ?? [])];
+        const target = extras[childIndex - 1];
+        if (!target) return prev;
+        const updated: V2ChildEntry = { ...target };
+        if (isStandardAB) {
+          delete updated.parentShares;
+          updated.careShareA = shares.parent_a;
+        } else {
+          updated.parentShares = shares;
+        }
+        extras[childIndex - 1] = updated;
+        return { ...prev, payload: { ...prev.payload, children: extras } };
+      },
+      `care:${childIndex}`,
+    );
   };
 
   const handleAddParent = () => {
-    setPayload((prev) => ({
+    commitDraftChange((prev) => ({
       ...prev,
-      extraParents: [
-        ...(prev.extraParents ?? []),
-        { id: nextParentId(prev), netAnnual: 36000, pct: 20 },
-      ],
+      payload: {
+        ...prev.payload,
+        extraParents: [
+          ...(prev.payload.extraParents ?? []),
+          { id: nextParentId(prev.payload), netAnnual: 36000, pct: 20 },
+        ],
+      },
     }));
   };
 
   const handleRemoveParent = (parentId: string) => {
-    setPayload((prev) => {
-      const nextExtras = (prev.extraParents ?? []).filter((p) => p.id !== parentId);
-      const cleanChild = <T extends V2ChildEntry>(entry: T): T => {
-        const copy: V2ChildEntry = { ...entry };
-        if (copy.parentShares && parentId in copy.parentShares) {
-          const rest = { ...copy.parentShares };
-          delete rest[parentId];
-          const remainingIds = Object.keys(rest);
-          if (remainingIds.length < 2) {
-            delete copy.parentShares;
-          } else {
-            const share = Math.round((1 / remainingIds.length) * 10000) / 10000;
-            const normalized: Record<string, number> = {};
-            let rem = 1;
-            remainingIds.forEach((id, i) => {
-              normalized[id] =
-                i === remainingIds.length - 1 ? Math.round(rem * 10000) / 10000 : share;
-              rem -= share;
-            });
-            copy.parentShares = normalized;
-          }
-        }
-        if (copy.parentPcts && parentId in copy.parentPcts) {
-          const restPcts = { ...copy.parentPcts };
-          delete restPcts[parentId];
-          if (Object.keys(restPcts).length === 0) {
-            delete copy.parentPcts;
-          } else {
-            copy.parentPcts = restPcts;
-          }
-        }
-        return copy as T;
-      };
-
-      const next: V2ScenarioPayload = {
-        v: 2,
-        modelId: prev.modelId,
-        year: prev.year,
-        child: cleanChild(prev.child),
-        ...(prev.children && prev.children.length > 0
-          ? { children: prev.children.map(cleanChild) }
-          : {}),
-        parents: { a: { ...prev.parents.a }, b: { ...prev.parents.b } },
-        ...(prev.spousal?.enabled ? { spousal: { ...prev.spousal } } : {}),
-      };
-      if (nextExtras.length > 0) {
-        next.extraParents = nextExtras;
-      }
-      return next;
-    });
-  };
-
-  const handleCareShareAChange = (childIndex: number, careShareA: number) => {
-    setPayload((prev) => {
-      if (childIndex === 0) {
-        return {
-          ...prev,
-          child: {
-            ...prev.child,
-            careShareA,
-          },
-        };
-      }
-      const extras = [...(prev.children ?? [])];
-      const target = extras[childIndex - 1];
-      if (!target) return prev;
-      extras[childIndex - 1] = { ...target, careShareA };
-      return { ...prev, children: extras };
-    });
+    commitDraftChange((prev) => ({
+      ...prev,
+      payload: removeParentAndRenumber(prev.payload, parentId),
+    }));
   };
 
   const handlePayoutModeChange = (childIndex: number, mode: ChildPayoutMode) => {
-    setPayload((prev) => {
+    commitDraftChange((prev) => {
       if (childIndex === 0) {
         const child: V2ScenarioPayload['child'] = {
-          id: prev.child.id,
-          careShareA: prev.child.careShareA,
+          id: prev.payload.child.id,
+          careShareA: prev.payload.child.careShareA,
         };
-        if (prev.child.ageBracket !== undefined) child.ageBracket = prev.child.ageBracket;
+        if (prev.payload.child.ageBracket !== undefined) child.ageBracket = prev.payload.child.ageBracket;
         if (mode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-        if (prev.child.c !== undefined) child.c = prev.child.c;
-        if (prev.child.cp !== undefined) child.cp = prev.child.cp;
-        return { ...prev, child };
+        if (prev.payload.child.parentShares) child.parentShares = { ...prev.payload.child.parentShares };
+        if (prev.payload.child.parentPcts) child.parentPcts = { ...prev.payload.child.parentPcts };
+        if (prev.payload.child.c !== undefined) child.c = prev.payload.child.c;
+        if (prev.payload.child.cp !== undefined) child.cp = prev.payload.child.cp;
+        return { ...prev, payload: { ...prev.payload, child } };
       }
-      const extras = [...(prev.children ?? [])];
+      const extras = [...(prev.payload.children ?? [])];
       const target = extras[childIndex - 1];
       if (!target) return prev;
       const updated: V2ChildEntry = { ...target };
-      if (mode === 'direct_to_child') {
-        updated.payoutMode = 'direct_to_child';
-      } else {
-        delete updated.payoutMode;
-      }
+      if (mode === 'direct_to_child') updated.payoutMode = 'direct_to_child';
+      else delete updated.payoutMode;
       extras[childIndex - 1] = updated;
-      return { ...prev, children: extras };
+      return { ...prev, payload: { ...prev.payload, children: extras } };
     });
   };
 
   const handleAddChild = () => {
-    setPayload((prev) => {
-      const id = nextChildId(prev);
+    commitDraftChange((prev) => {
+      const id = nextChildId(prev.payload);
       const entry: V2ChildEntry = {
         id,
-        careShareA: prev.child.careShareA,
-        pctA: prev.parents.a.pct,
-        pctB: prev.parents.b.pct,
+        careShareA: prev.payload.child.careShareA,
+        pctA: prev.payload.parents.a.pct,
+        pctB: prev.payload.parents.b.pct,
       };
       return {
         ...prev,
-        children: [...(prev.children ?? []), entry],
+        payload: {
+          ...prev.payload,
+          children: [...(prev.payload.children ?? []), entry],
+        },
       };
     });
   };
 
   const handleRemoveChild = (childIndex: number) => {
-    if (childIndex <= 0) return;
-    setPayload((prev) => {
-      const nextExtras = (prev.children ?? []).filter((_, idx) => idx !== childIndex - 1);
-      const next: V2ScenarioPayload = {
-        v: 2,
-        modelId: prev.modelId,
-        year: prev.year,
-        child: { ...prev.child },
-        parents: {
-          a: { ...prev.parents.a },
-          b: { ...prev.parents.b },
-        },
-        ...(prev.spousal?.enabled ? { spousal: { ...prev.spousal } } : {}),
-      };
-      if (nextExtras.length > 0) {
-        next.children = nextExtras;
-      }
-      return next;
-    });
+    commitDraftChange((prev) => ({
+      ...prev,
+      payload: removeChildAndRenumber(prev.payload, childIndex),
+    }));
   };
 
   const handleSpousalChange = (spousal: SpousalSupportInput | undefined) => {
-    setPayload((prev) => {
-      const next: V2ScenarioPayload = {
-        v: 2,
-        modelId: prev.modelId,
-        year: prev.year,
-        child: { ...prev.child },
-        ...(prev.children && prev.children.length > 0 ? { children: prev.children } : {}),
-        parents: {
-          a: { ...prev.parents.a },
-          b: { ...prev.parents.b },
-        },
-      };
-      if (spousal?.enabled) {
-        next.spousal = { ...spousal };
-      }
-      return next;
-    });
+    commitDraftChange(
+      (prev) => {
+        const next: V2ScenarioPayload = {
+          v: 2,
+          modelId: prev.payload.modelId,
+          year: prev.payload.year,
+          child: { ...prev.payload.child },
+          ...(prev.payload.children && prev.payload.children.length > 0
+            ? { children: prev.payload.children }
+            : {}),
+          parents: {
+            a: { ...prev.payload.parents.a },
+            b: { ...prev.payload.parents.b },
+          },
+          ...(prev.payload.extraParents && prev.payload.extraParents.length > 0
+            ? { extraParents: prev.payload.extraParents }
+            : {}),
+        };
+        if (spousal?.enabled) {
+          next.spousal = { ...spousal };
+        }
+        return { ...prev, payload: next };
+      },
+      spousal?.enabled === draft.payload.spousal?.enabled ? 'spousal:val' : undefined,
+    );
   };
 
   const handleCountryPeriodsChange = (periods: CountryPeriod[]) => {
-    setCountryPeriods(periods);
-    setPayload((prev) => withCompactedCountryV2(prev, periods));
+    commitDraftChange(
+      (prev) => ({
+        ...prev,
+        countryPeriods: periods,
+        payload: withCompactedCountryV2(prev.payload, periods),
+      }),
+      'countryPeriods',
+    );
+  };
+
+  const handleLocalRegionChange = (region: string) => {
+    commitDraftChange((prev) => ({ ...prev, localRegion: region }), 'region');
+  };
+
+  const handleRenameActiveSlot = (label: string) => {
+    commitDraftChange((prev) => ({ ...prev, localLabel: label }), 'label');
   };
 
   const handleReset = () => {
     const fresh = createDefaultV2Scenario();
-    setPayload(fresh);
-    setCountryPeriods([[DEFAULT_COUNTRY]]);
-    setLocalRegion('');
-    setLocalLabel('');
+    const freshDraft: DraftSnapshot = {
+      payload: fresh,
+      countryPeriods: [[DEFAULT_COUNTRY]],
+      localRegion: '',
+      localLabel: '',
+    };
+    commitDraftChange(() => freshDraft);
     setShowMonthly(false);
     setBanner(null);
     if (window.location.hash) {
@@ -698,13 +796,16 @@ export function App() {
       return;
     }
     const { record } = imported;
-    const restoredRecord: LocalScenarioRecord = {
-      ...record,
-      id: activeSlotId,
-    };
-    applyRecordToEditor(restoredRecord);
-    upsertSlotInState(restoredRecord);
-    void storeRef.current?.save(restoredRecord);
+    const upgraded = record.payload.v === 1 ? migrateV1ToV2(record.payload) : record.payload;
+    commitDraftChange(() => ({
+      payload: upgraded,
+      countryPeriods:
+        record.localMeta.countryPeriods.length > 0
+          ? record.localMeta.countryPeriods
+          : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
+      localRegion: record.localMeta.region ?? '',
+      localLabel: record.localMeta.label ?? '',
+    }));
     setBanner({ tone: 'ok', text: ui.statusBackupImported });
   };
 
@@ -780,12 +881,16 @@ export function App() {
         slots={slots}
         activeSlotId={activeSlotId}
         activeLabel={localLabel}
+        canUndo={canUndoSlot(historyMap, activeSlotId)}
+        canRedo={canRedoSlot(historyMap, activeSlotId)}
         locale={locale}
         ui={ui}
         onSelectSlot={handleSelectSlot}
         onDuplicateSlot={handleDuplicateSlot}
-        onRenameActiveSlot={setLocalLabel}
+        onRenameActiveSlot={handleRenameActiveSlot}
         onDeleteSlot={handleDeleteSlot}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
       />
 
       <main className="main-grid">
@@ -809,7 +914,7 @@ export function App() {
           onRemoveChild={handleRemoveChild}
           onSpousalChange={handleSpousalChange}
           onCountryPeriodsChange={handleCountryPeriodsChange}
-          onLocalRegionChange={setLocalRegion}
+          onLocalRegionChange={handleLocalRegionChange}
         />
 
         <ResultPanel

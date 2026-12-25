@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addParentToChildShares,
+  normalizeParentRatioMap,
+  removeChildAndRenumber,
+  removeParentAndRenumber,
+  removeParentFromChildShares,
+} from '../v2Mutations';
+import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
+
+describe('v2Mutations', () => {
+  it('normalizes arbitrary ratios into exact sum-1 shares without rounding drift', () => {
+    const shares = normalizeParentRatioMap({ parent_a: 20, parent_b: 20, parent_c: 10 });
+    expect(shares).toEqual({ parent_a: 0.4, parent_b: 0.4, parent_c: 0.2 });
+
+    const thirds = normalizeParentRatioMap({ parent_a: 1, parent_b: 1, parent_c: 1 });
+    expect(thirds).not.toBeNull();
+    if (thirds) {
+      const sum = thirds.parent_a + thirds.parent_b + thirds.parent_c;
+      expect(Math.abs(sum - 1)).toBeLessThan(1e-9);
+    }
+
+    expect(normalizeParentRatioMap({ parent_a: 0, parent_b: 0 })).toBeNull();
+    expect(normalizeParentRatioMap({ parent_a: -1, parent_b: 5 })).toBeNull();
+  });
+
+  it('adds a new parent with share 0 without altering existing shares', () => {
+    const next = addParentToChildShares({ parent_a: 0.6, parent_b: 0.4 }, 'parent_c');
+    expect(next).toEqual({ parent_a: 0.6, parent_b: 0.4, parent_c: 0 });
+  });
+
+  it('removes a parent from child shares and renormalizes proportionally', () => {
+    const res = removeParentFromChildShares(
+      { parent_a: 0.4, parent_b: 0.4, parent_c: 0.2 },
+      'parent_c',
+    );
+    expect(res).toEqual({ parent_a: 0.5, parent_b: 0.5 });
+
+    const zeroRem = removeParentFromChildShares(
+      { parent_a: 0, parent_b: 0, parent_c: 1 },
+      'parent_c',
+    );
+    expect(zeroRem).toEqual({ parent_a: 0.5, parent_b: 0.5 });
+  });
+
+  it('removes child_1 and renumbers child_2/child_3 to child_1/child_2', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      children: [
+        { id: 'child_2', ageBracket: '10-18', careShareA: 0.3, pctA: 15, pctB: 12 },
+        { id: 'child_3', ageBracket: '19+', careShareA: 0.5, payoutMode: 'direct_to_child', pctA: 18, pctB: 10 },
+      ],
+    };
+
+    const next = removeChildAndRenumber(scenario, 0);
+    expect(next.child.id).toBe('child_1');
+    expect(next.child.ageBracket).toBe('10-18');
+    expect(next.child.careShareA).toBe(0.3);
+    expect(next.parents.a.pct).toBe(15);
+    expect(next.parents.b.pct).toBe(12);
+    expect(next.children).toHaveLength(1);
+    expect(next.children?.[0].id).toBe('child_2');
+    expect(next.children?.[0].payoutMode).toBe('direct_to_child');
+  });
+
+  it('removes parent_a and renumbers parent_b/parent_c to parent_a/parent_b across children and spousal', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: {
+        id: 'child_1',
+        careShareA: 0.4,
+        parentShares: { parent_a: 0.4, parent_b: 0.4, parent_c: 0.2 },
+        parentPcts: { parent_c: 17 },
+      },
+      parents: {
+        a: { netAnnual: 60000, pct: 20 },
+        b: { netAnnual: 40000, pct: 18 },
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 50000, pct: 15 }],
+      spousal: { enabled: true, mode: 'manual', manualAnnual: 2400, manualPayer: 'parent_b' },
+    };
+
+    const next = removeParentAndRenumber(scenario, 'parent_a');
+    expect(next.extraParents).toBeUndefined();
+    expect(next.parents.a.netAnnual).toBe(40000); // former parent_b
+    expect(next.parents.a.pct).toBe(18);
+    expect(next.parents.b.netAnnual).toBe(50000); // former parent_c
+    expect(next.parents.b.pct).toBe(17);
+    expect(next.child.parentShares).toBeUndefined(); // canonical standard 2-parent
+    expect(next.child.careShareA).toBeCloseTo(2 / 3, 3);
+    expect(next.spousal?.manualPayer).toBe('parent_a'); // remapped from parent_b
+  });
+});

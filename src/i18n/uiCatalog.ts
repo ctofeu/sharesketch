@@ -139,6 +139,10 @@ export interface UiCatalog {
   btnEqualSplit: string;
   careShareSumLabel: string;
   interParentFlowTitle: string;
+  btnConvertToPercent: string;
+  ratioModeBadge: string;
+  btnUndo: string;
+  btnRedo: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -281,6 +285,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     btnEqualSplit: 'Gleichmäßig',
     careShareSumLabel: 'Summe',
     interParentFlowTitle: 'Ausgleich',
+    btnConvertToPercent: 'In % umrechnen',
+    ratioModeBadge: 'Relation',
+    btnUndo: 'Rückgängig',
+    btnRedo: 'Wiederholen',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -421,5 +429,9 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     btnEqualSplit: 'Equal split',
     careShareSumLabel: 'Sum',
     interParentFlowTitle: 'Offset',
+    btnConvertToPercent: 'Convert to %',
+    ratioModeBadge: 'Ratio',
+    btnUndo: 'Undo',
+    btnRedo: 'Redo',
   },
 };

@@ -11,12 +11,16 @@ interface ScenarioSlotsBarProps {
   slots: readonly LocalScenarioRecord[];
   activeSlotId: string;
   activeLabel: string;
+  canUndo: boolean;
+  canRedo: boolean;
   locale: Locale;
   ui: UiCatalog;
   onSelectSlot: (slotId: string) => void;
   onDuplicateSlot: () => void;
   onRenameActiveSlot: (label: string) => void;
   onDeleteSlot: (slotId: string) => void;
+  onUndo: () => void;
+  onRedo: () => void;
 }
 
 function asV2Payload(payload: V1ScenarioPayload | V2ScenarioPayload): V2ScenarioPayload {
@@ -32,12 +36,16 @@ export function ScenarioSlotsBar({
   slots,
   activeSlotId,
   activeLabel,
+  canUndo,
+  canRedo,
   locale,
   ui,
   onSelectSlot,
   onDuplicateSlot,
   onRenameActiveSlot,
   onDeleteSlot,
+  onUndo,
+  onRedo,
 }: ScenarioSlotsBarProps) {
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareWithId, setCompareWithId] = useState<string>('');
@@ -98,6 +106,26 @@ export function ScenarioSlotsBar({
         </div>
 
         <div className="slots-actions">
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={!canUndo}
+            onClick={onUndo}
+            aria-label={ui.btnUndo}
+            title={`${ui.btnUndo} (Ctrl+Z)`}
+          >
+            ↶
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={!canRedo}
+            onClick={onRedo}
+            aria-label={ui.btnRedo}
+            title={`${ui.btnRedo} (Ctrl+Shift+Z)`}
+          >
+            ↷
+          </button>
           <input
             type="text"
             className="slot-label-input"
