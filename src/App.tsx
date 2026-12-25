@@ -11,6 +11,7 @@ import { ScenarioForm } from './components/ScenarioForm';
 import { ScenarioSlotsBar } from './components/ScenarioSlotsBar';
 import { ShareBar } from './components/ShareBar';
 import { SpartanCalculator } from './components/SpartanCalculator';
+import { computeChildBenefitsSummary } from './domain/childBenefits';
 import {
   compactCountryForPayload,
   expandCountryFromPayload,
@@ -34,6 +35,7 @@ import {
 } from './domain/types';
 import { migrateV1ToV2 } from './domain/v2Migration';
 import {
+  carryOverNationalToGeneric,
   removeChildAndRenumber,
   removeParentAndRenumber,
   removeSpousalAndRenumber,
@@ -112,6 +114,9 @@ function withCompactedCountryV2(
   if (base.child.ownIncomeAnnual !== undefined) child.ownIncomeAnnual = base.child.ownIncomeAnnual;
   if (base.child.childcareCostAnnual !== undefined) child.childcareCostAnnual = base.child.childcareCostAnnual;
   if (base.child.benefitRecipient !== undefined) child.benefitRecipient = base.child.benefitRecipient;
+  if (base.child.taxCreditRecipient !== undefined && base.child.taxCreditRecipient !== 'split') {
+    child.taxCreditRecipient = base.child.taxCreditRecipient;
+  }
   if (compacted.c !== undefined) child.c = compacted.c;
   if (compacted.cp !== undefined) child.cp = compacted.cp;
   return {
@@ -119,6 +124,7 @@ function withCompactedCountryV2(
     modelId: base.modelId,
     year: base.year,
     ...(base.currency ? { currency: base.currency } : {}),
+    ...(base.childBenefitsPoolMode === true ? { childBenefitsPoolMode: true } : {}),
     child,
     ...(base.children && base.children.length > 0 ? { children: base.children } : {}),
     parents: {
@@ -139,12 +145,14 @@ function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null 
   if (
     payload.modelId !== 'generic_v1' ||
     payload.currency !== undefined ||
+    payload.childBenefitsPoolMode === true ||
     payload.child.birth !== undefined ||
     payload.child.payoutMode === 'direct_to_child' ||
     payload.child.parentShares !== undefined ||
     payload.child.ownIncomeAnnual !== undefined ||
     payload.child.childcareCostAnnual !== undefined ||
     payload.child.benefitRecipient !== undefined ||
+    payload.child.taxCreditRecipient !== undefined ||
     payload.parents.a.employmentStatus !== undefined ||
     payload.parents.a.livingCostAnnual !== undefined ||
     payload.parents.a.otherChildObligations !== undefined ||
@@ -451,6 +459,13 @@ export function App() {
     [payload, normalizedLocalRegion],
   );
   const activeCurrency: CurrencyCode = v2Result.currency;
+  const childBenefits = useMemo(
+    () =>
+      computeChildBenefitsSummary(payload, v2Result, {
+        localRegion: normalizedLocalRegion,
+      }),
+    [payload, v2Result, normalizedLocalRegion],
+  );
 
   const flushActiveRecord = useCallback((): LocalScenarioRecord => {
     const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
@@ -609,16 +624,36 @@ export function App() {
   };
 
   const handleModelChange = (modelId: RulesetModelId) => {
+    const prevModelId = payload.modelId;
+    const prevIsNational = prevModelId !== 'generic_v1' && prevModelId !== 'at_stub';
     const prevCurrency = activeCurrency;
     const nextCurrency: CurrencyCode =
       modelId === 'ch_v1'
         ? 'CHF'
         : modelId === 'at_v1' || modelId === 'at_stub' || modelId === 'de_v1'
           ? 'EUR'
-          : (countryPeriods[0]?.[0] === 'CH' ? 'CHF' : 'EUR');
+          : prevIsNational
+            ? prevCurrency
+            : countryPeriods[0]?.[0] === 'CH'
+              ? 'CHF'
+              : 'EUR';
     const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
 
     commitDraftChange((prev) => {
+      if (modelId === 'generic_v1' && prev.payload.modelId !== 'generic_v1' && prev.payload.modelId !== 'at_stub') {
+        const carried = carryOverNationalToGeneric(prev.payload, v2Result);
+        const carriedCountry = carried.child.c ?? prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+        const nextPeriods: CountryPeriod[] =
+          prev.countryPeriods.length >= 2
+            ? [[carriedCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
+            : [[carriedCountry]];
+        return {
+          ...prev,
+          countryPeriods: nextPeriods,
+          payload: withCompactedCountryV2(carried, nextPeriods),
+        };
+      }
+
       const nextCountry =
         modelId === 'at_v1' || modelId === 'at_stub'
           ? 'AT'
@@ -643,7 +678,12 @@ export function App() {
       };
     });
 
-    if (prevCurrency !== nextCurrency && hasNonZeroIncome) {
+    if (modelId === 'generic_v1' && prevIsNational) {
+      setBanner({
+        tone: 'info',
+        text: `${ui.carryOverNoticePrefix} ${prevModelId} ${ui.carryOverNoticeSuffix}`,
+      });
+    } else if (prevCurrency !== nextCurrency && hasNonZeroIncome) {
       setBanner({
         tone: 'warn',
         text: `${ui.currencySwitchWarnPrefix} (${prevCurrency} → ${nextCurrency}). ${ui.currencySwitchWarnSuffix}`,
@@ -727,12 +767,22 @@ export function App() {
     );
   };
 
+  const handleToggleChildBenefitsPool = (enabled: boolean) => {
+    commitDraftChange((prev) => {
+      const next: V2ScenarioPayload = { ...prev.payload };
+      if (enabled) next.childBenefitsPoolMode = true;
+      else delete next.childBenefitsPoolMode;
+      return { ...prev, payload: next };
+    });
+  };
+
   const handleChildExtraChange = (
     childIndex: number,
     patch: {
       ownIncomeAnnual?: number;
       childcareCostAnnual?: number;
       benefitRecipient?: BenefitRecipient | undefined;
+      taxCreditRecipient?: BenefitRecipient | undefined;
     },
   ) => {
     commitDraftChange(
@@ -756,6 +806,13 @@ export function App() {
           if ('benefitRecipient' in patch) {
             if (patch.benefitRecipient) next.benefitRecipient = patch.benefitRecipient;
             else delete next.benefitRecipient;
+          }
+          if ('taxCreditRecipient' in patch) {
+            if (patch.taxCreditRecipient && patch.taxCreditRecipient !== 'split') {
+              next.taxCreditRecipient = patch.taxCreditRecipient;
+            } else {
+              delete next.taxCreditRecipient;
+            }
           }
           return next as T;
         };
@@ -1426,6 +1483,8 @@ export function App() {
           localRegion={normalizedLocalRegion}
           showMonthly={showMonthly}
           onToggleMonthly={setShowMonthly}
+          childBenefits={childBenefits}
+          onToggleChildBenefitsPool={handleToggleChildBenefitsPool}
           locale={locale}
           ui={ui}
         />

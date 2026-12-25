@@ -1,0 +1,437 @@
+import { deriveAgeInfoForYear } from './birthDate';
+import type { RulesetContext, V2RulesetCalculationResult } from './rulesetAdapter';
+import {
+  AT_BASE_PCT,
+  AT_LUXUSGRENZE_MULTIPLIER,
+  classifyAtAgeTier,
+  classifyAtRegelbedarfTier,
+  resolveAtTable,
+} from './rulesets/tables/atTables';
+import { resolveChFamilienzulageMonthly, resolveChTable } from './rulesets/tables/chTables';
+import { resolveDeTable } from './rulesets/tables/deTables';
+import type { AgeBracket } from './types';
+import { settleParentDeltas } from './v2Engine';
+import {
+  getAllV2Children,
+  getAllV2Parents,
+  type BenefitRecipient,
+  type CurrencyCode,
+  type DirectedTransfer,
+  type NormalizedV2Child,
+  type V2ScenarioPayload,
+} from './v2Types';
+
+export type ChildBenefitCode =
+  | 'at_familienbeihilfe_kab'
+  | 'at_schulstartgeld'
+  | 'at_familienbonus_plus'
+  | 'at_unterhaltsabsetzbetrag'
+  | 'de_kindergeld'
+  | 'ch_familienzulage';
+
+export interface ChildBenefitItem {
+  code: ChildBenefitCode;
+  childId: string;
+  originalTerm: string;
+  amountAnnual: number;
+  amountMonthly: number;
+  /** Fraction of payout received by each party (`parent_a`, ..., or `child`), summing to 1. */
+  payoutShares: Readonly<Record<string, number>>;
+}
+
+export interface ChildBenefitPoolChildRow {
+  childId: string;
+  parentContributionsAnnual: number;
+  benefitsAnnual: number;
+  poolTotalAnnual: number;
+  directChildTransfers: readonly DirectedTransfer[];
+  interParentTransfers: readonly DirectedTransfer[];
+}
+
+export interface ChildBenefitsSummary {
+  country: 'AT' | 'DE' | 'CH';
+  currency: CurrencyCode;
+  items: readonly ChildBenefitItem[];
+  totalBenefitsAnnual: number;
+  payoutTotalsByParty: Readonly<Record<string, number>>;
+  poolEnabled: boolean;
+  pool: {
+    totalParentContributionsAnnual: number;
+    totalBenefitsAnnual: number;
+    totalPoolAnnual: number;
+    perChild: readonly ChildBenefitPoolChildRow[];
+    betweenParentsTransfer: DirectedTransfer | null;
+    interParentTransfers: readonly DirectedTransfer[];
+    directChildTransfers: readonly DirectedTransfer[];
+  } | null;
+}
+
+const EPS = 1e-9;
+
+function round2(value: number): number {
+  const r = Math.round(value * 100) / 100;
+  return Object.is(r, -0) ? 0 : r;
+}
+
+function resolveCountry(payload: V2ScenarioPayload): 'AT' | 'DE' | 'CH' {
+  if (payload.modelId === 'at_v1' || payload.modelId === 'at_stub') return 'AT';
+  if (payload.modelId === 'de_v1') return 'DE';
+  if (payload.modelId === 'ch_v1') return 'CH';
+  if (payload.child.c === 'DE') return 'DE';
+  if (payload.child.c === 'CH') return 'CH';
+  return 'AT';
+}
+
+function representativeAgeForChild(child: NormalizedV2Child, year: number): number {
+  if (child.birth) {
+    const info = deriveAgeInfoForYear(child.birth, year);
+    if (info) return info.ageAtYearEnd;
+  }
+  const bracket: AgeBracket | undefined = child.ageBracket;
+  switch (bracket) {
+    case '0-2':
+      return 1;
+    case '3-9':
+      return 6;
+    case '10-18':
+      return 14;
+    case '19+':
+      return 20;
+    default:
+      return 10;
+  }
+}
+
+function resolveRecipientShares(
+  recipient: BenefitRecipient | undefined,
+  child: NormalizedV2Child,
+  fallbackMode: 'primary_carer' | 'split',
+): Record<string, number> {
+  const effective: BenefitRecipient =
+    recipient !== undefined
+      ? recipient
+      : fallbackMode === 'split'
+        ? 'split'
+        : (() => {
+            let best = child.parentIds[0];
+            let bestShare = -1;
+            for (const pid of child.parentIds) {
+              const s = child.parentShares[pid] ?? 0;
+              if (s > bestShare) {
+                bestShare = s;
+                best = pid;
+              }
+            }
+            return best;
+          })();
+
+  if (effective === 'child') return { child: 1 };
+  if (effective === 'split') {
+    const share = 1 / child.parentIds.length;
+    const out: Record<string, number> = {};
+    for (const pid of child.parentIds) out[pid] = share;
+    return out;
+  }
+  if (child.parentIds.includes(effective)) {
+    return { [effective]: 1 };
+  }
+  return { [child.parentIds[0]]: 1 };
+}
+
+function pairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/**
+ * Computes all active child-directed public & tax benefits (AT/DE/CH) with exact payout attribution,
+ * plus the optional alternative Child-Pool settlement where benefits + parent percentages belong
+ * to the child first and are allocated/settled by care share.
+ */
+export function computeChildBenefitsSummary(
+  payload: V2ScenarioPayload,
+  baseResult: V2RulesetCalculationResult,
+  context?: RulesetContext,
+): ChildBenefitsSummary {
+  const country = resolveCountry(payload);
+  const currency: CurrencyCode = baseResult.currency;
+  const allParents = getAllV2Parents(payload);
+  const parentMap = new Map(allParents.map((p) => [p.id, p]));
+  const allChildren = getAllV2Children(payload);
+
+  const items: ChildBenefitItem[] = [];
+  const payoutTotalsByParty: Record<string, number> = {};
+  const addPayout = (party: string, amount: number) => {
+    if (amount <= EPS) return;
+    payoutTotalsByParty[party] = round2((payoutTotalsByParty[party] ?? 0) + amount);
+  };
+
+  const atTable = resolveAtTable(payload.year).table;
+  const deTable = resolveDeTable(payload.year).table;
+  const chTable = resolveChTable(payload.year).table;
+  const siblingBonusAt =
+    atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
+
+  // Build active benefit items per child
+  const benefitsByChild = new Map<string, ChildBenefitItem[]>();
+
+  let cashPayerChildOrder = 0;
+  for (let i = 0; i < allChildren.length; i++) {
+    const child = allChildren[i];
+    const age = representativeAgeForChild(child, payload.year);
+    const childItems: ChildBenefitItem[] = [];
+
+    if (country === 'AT') {
+      const fbhBaseMo =
+        age <= 2
+          ? atTable.familienbeihilfeMonthly['0-2']
+          : age <= 9
+            ? atTable.familienbeihilfeMonthly['3-9']
+            : age <= 18
+              ? atTable.familienbeihilfeMonthly['10-18']
+              : atTable.familienbeihilfeMonthly['19+'];
+      const fbhKabAnnual = round2(
+        (fbhBaseMo + siblingBonusAt + atTable.kinderabsetzbetragMonthly) * 12,
+      );
+      childItems.push({
+        code: 'at_familienbeihilfe_kab',
+        childId: child.id,
+        originalTerm: 'Familienbeihilfe + Kinderabsetzbetrag',
+        amountAnnual: fbhKabAnnual,
+        amountMonthly: round2(fbhKabAnnual / 12),
+        payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+      });
+
+      if (age >= 6 && age <= 15) {
+        const ssgAnnual = atTable.schulstartgeldAnnual;
+        childItems.push({
+          code: 'at_schulstartgeld',
+          childId: child.id,
+          originalTerm: 'Schulstartgeld',
+          amountAnnual: ssgAnnual,
+          amountMonthly: round2(ssgAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+
+      const faboAnnual =
+        age < 18
+          ? atTable.familienbonusPlusAnnual.under18
+          : atTable.familienbonusPlusAnnual.age18Plus;
+      childItems.push({
+        code: 'at_familienbonus_plus',
+        childId: child.id,
+        originalTerm: 'Familienbonus Plus',
+        amountAnnual: faboAnnual,
+        amountMonthly: round2(faboAnnual / 12),
+        payoutShares: resolveRecipientShares(child.taxCreditRecipient, child, 'split'),
+      });
+
+      const baseChild = baseResult.childSupport.perChild[i];
+      const cashTransfer = baseChild?.transfers.find((t) => t.annualAmount >= EPS);
+      if (cashTransfer && cashTransfer.from !== 'child') {
+        const rateIdx = Math.min(cashPayerChildOrder, 2);
+        const uabAnnual = round2(atTable.unterhaltsabsetzbetragMonthlyInfo[rateIdx] * 12);
+        cashPayerChildOrder += 1;
+        childItems.push({
+          code: 'at_unterhaltsabsetzbetrag',
+          childId: child.id,
+          originalTerm: 'Unterhaltsabsetzbetrag',
+          amountAnnual: uabAnnual,
+          amountMonthly: round2(uabAnnual / 12),
+          payoutShares: { [cashTransfer.from]: 1 },
+        });
+      }
+    } else if (country === 'DE') {
+      const kgAnnual = round2(deTable.kindergeldMonthly * 12);
+      childItems.push({
+        code: 'de_kindergeld',
+        childId: child.id,
+        originalTerm: 'Kindergeld',
+        amountAnnual: kgAnnual,
+        amountMonthly: round2(kgAnnual / 12),
+        payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+      });
+    } else {
+      const fzMonthly = resolveChFamilienzulageMonthly(
+        chTable,
+        age,
+        i,
+        context?.localRegion,
+      ).amountMonthly;
+      const fzAnnual = round2(fzMonthly * 12);
+      childItems.push({
+        code: 'ch_familienzulage',
+        childId: child.id,
+        originalTerm: 'Familienzulage',
+        amountAnnual: fzAnnual,
+        amountMonthly: round2(fzAnnual / 12),
+        payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+      });
+    }
+
+    for (const item of childItems) {
+      items.push(item);
+      for (const [party, share] of Object.entries(item.payoutShares)) {
+        addPayout(party, item.amountAnnual * share);
+      }
+    }
+    benefitsByChild.set(child.id, childItems);
+  }
+
+  const totalBenefitsAnnual = round2(items.reduce((acc, item) => acc + item.amountAnnual, 0));
+
+  if (!payload.childBenefitsPoolMode) {
+    return {
+      country,
+      currency,
+      items,
+      totalBenefitsAnnual,
+      payoutTotalsByParty,
+      poolEnabled: false,
+      pool: null,
+    };
+  }
+
+  // Alternative Child-Pool calculation
+  const perChild: ChildBenefitPoolChildRow[] = [];
+  const directChildTransfers: DirectedTransfer[] = [];
+  const pairSignedFlows = new Map<string, { low: string; high: string; signed: number }>();
+  let totalParentContributionsAnnual = 0;
+  let totalPoolAnnual = 0;
+
+  for (let i = 0; i < allChildren.length; i++) {
+    const child = allChildren[i];
+    const age = representativeAgeForChild(child, payload.year);
+    const childItems = benefitsByChild.get(child.id) ?? [];
+    const baseChild = baseResult.childSupport.perChild[i];
+
+    // 1. Each participating parent's own income-percentage contribution C_p
+    const contribs: Record<string, number> = {};
+    for (const pid of child.parentIds) {
+      const parentNet = parentMap.get(pid)?.netAnnual ?? 0;
+      const breakdown = baseChild?.parentBreakdown[pid];
+      if (payload.modelId === 'at_v1') {
+        const tier = classifyAtAgeTier(age);
+        const rbTier = classifyAtRegelbedarfTier(age);
+        const luxCap =
+          atTable.regelbedarfMonthly[rbTier] * 12 * AT_LUXUSGRENZE_MULTIPLIER[tier];
+        const effectivePct =
+          breakdown && breakdown.pct > 0 ? breakdown.pct : AT_BASE_PCT[tier];
+        contribs[pid] = round2(Math.min(luxCap, parentNet * (effectivePct / 100)));
+      } else {
+        contribs[pid] = round2(breakdown?.contribution ?? 0);
+      }
+    }
+
+    // 2. Per-party benefit payouts R_p and R_child
+    const receivedByParent: Record<string, number> = {};
+    for (const pid of child.parentIds) receivedByParent[pid] = 0;
+    let receivedByChild = 0;
+    let childBenefitsTotal = 0;
+    for (const item of childItems) {
+      childBenefitsTotal += item.amountAnnual;
+      for (const [party, share] of Object.entries(item.payoutShares)) {
+        const val = item.amountAnnual * share;
+        if (party === 'child') receivedByChild += val;
+        else if (party in receivedByParent) receivedByParent[party] += val;
+      }
+    }
+
+    const parentContribSum = round2(
+      Object.values(contribs).reduce((acc, v) => acc + v, 0),
+    );
+    const poolTotalAnnual = round2(parentContribSum + childBenefitsTotal);
+    totalParentContributionsAnnual = round2(totalParentContributionsAnnual + parentContribSum);
+    totalPoolAnnual = round2(totalPoolAnnual + poolTotalAnnual);
+
+    if (child.payoutMode === 'direct_to_child') {
+      const childDirect: DirectedTransfer[] = [];
+      for (const pid of child.parentIds) {
+        const send = round2((contribs[pid] ?? 0) + (receivedByParent[pid] ?? 0));
+        if (send >= EPS) {
+          const transfer: DirectedTransfer = {
+            from: pid,
+            to: child.id,
+            category: 'child',
+            annualAmount: send,
+            monthlyAmount: round2(send / 12),
+            childId: child.id,
+          };
+          childDirect.push(transfer);
+          directChildTransfers.push(transfer);
+        }
+      }
+      perChild.push({
+        childId: child.id,
+        parentContributionsAnnual: parentContribSum,
+        benefitsAnnual: round2(childBenefitsTotal),
+        poolTotalAnnual,
+        directChildTransfers: childDirect,
+        interParentTransfers: [],
+      });
+    } else {
+      const poolForParents = poolTotalAnnual - receivedByChild;
+      const deltas: Record<string, number> = {};
+      for (const pid of child.parentIds) {
+        const share = child.parentShares[pid] ?? 0;
+        deltas[pid] = (contribs[pid] ?? 0) + (receivedByParent[pid] ?? 0) - poolForParents * share;
+      }
+      const transfers = settleParentDeltas(deltas, child.id);
+      for (const t of transfers) {
+        const key = pairKey(t.from, t.to);
+        const [low, high] = t.from < t.to ? [t.from, t.to] : [t.to, t.from];
+        const cur = pairSignedFlows.get(key) ?? { low, high, signed: 0 };
+        cur.signed += t.from === low ? t.annualAmount : -t.annualAmount;
+        pairSignedFlows.set(key, cur);
+      }
+      perChild.push({
+        childId: child.id,
+        parentContributionsAnnual: parentContribSum,
+        benefitsAnnual: round2(childBenefitsTotal),
+        poolTotalAnnual,
+        directChildTransfers: [],
+        interParentTransfers: transfers,
+      });
+    }
+  }
+
+  const interParentTransfers: DirectedTransfer[] = [];
+  for (const { low, high, signed } of pairSignedFlows.values()) {
+    if (Math.abs(signed) < EPS) continue;
+    const from = signed > 0 ? low : high;
+    const to = signed > 0 ? high : low;
+    const amount = round2(Math.abs(signed));
+    interParentTransfers.push({
+      from,
+      to,
+      category: 'child',
+      annualAmount: amount,
+      monthlyAmount: round2(amount / 12),
+    });
+  }
+
+  const betweenParentsTransfer =
+    interParentTransfers.find(
+      (t) =>
+        (t.from === 'parent_a' && t.to === 'parent_b') ||
+        (t.from === 'parent_b' && t.to === 'parent_a'),
+    ) ?? null;
+
+  return {
+    country,
+    currency,
+    items,
+    totalBenefitsAnnual,
+    payoutTotalsByParty,
+    poolEnabled: true,
+    pool: {
+      totalParentContributionsAnnual,
+      totalBenefitsAnnual,
+      totalPoolAnnual,
+      perChild,
+      betweenParentsTransfer,
+      interParentTransfers,
+      directChildTransfers,
+    },
+  };
+}

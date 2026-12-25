@@ -10,6 +10,15 @@ export interface AtYearTable {
     under18: number;
     age18Plus: number;
   };
+  familienbeihilfeMonthly: {
+    '0-2': number;
+    '3-9': number;
+    '10-18': number;
+    '19+': number;
+  };
+  geschwisterStaffelMonthly: readonly [number, number, number, number, number, number, number];
+  kinderabsetzbetragMonthly: number;
+  schulstartgeldAnnual: number;
 }
 
 export const AT_BASE_PCT: Readonly<Record<AtAgeTier, number>> = {
@@ -42,6 +51,15 @@ export const AT_TABLES: Readonly<Record<number, AtYearTable>> = {
       under18: 2000.16,
       age18Plus: 700.08,
     },
+    familienbeihilfeMonthly: {
+      '0-2': 138.4,
+      '3-9': 148.0,
+      '10-18': 171.8,
+      '19+': 200.4,
+    },
+    geschwisterStaffelMonthly: [0, 8.6, 21.1, 32.1, 38.9, 43.4, 63.1],
+    kinderabsetzbetragMonthly: 70.9,
+    schulstartgeldAnnual: 121.4,
   },
   2026: {
     year: 2026,
@@ -58,6 +76,15 @@ export const AT_TABLES: Readonly<Record<number, AtYearTable>> = {
       under18: 2000.16,
       age18Plus: 700.08,
     },
+    familienbeihilfeMonthly: {
+      '0-2': 138.4,
+      '3-9': 148.0,
+      '10-18': 171.8,
+      '19+': 200.4,
+    },
+    geschwisterStaffelMonthly: [0, 8.6, 21.1, 32.1, 38.9, 43.4, 63.1],
+    kinderabsetzbetragMonthly: 70.9,
+    schulstartgeldAnnual: 121.4,
   },
 };
 

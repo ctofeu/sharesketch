@@ -1305,6 +1305,59 @@ textarea:focus-visible,
   color: #1e3a8a;
 }
 
+.benefits-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.benefits-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+
+.benefits-table th.num,
+.benefits-table td.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.benefits-table td {
+  vertical-align: top;
+}
+
+.benefits-totals {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.pool-result-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: #f0f6ff;
+  font-size: 0.84rem;
+}
+
+.pool-transfer-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
 .shortfall-box {
   background: var(--error-bg);
   border: 1px solid var(--error-border);

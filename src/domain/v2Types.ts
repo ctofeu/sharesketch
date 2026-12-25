@@ -65,6 +65,7 @@ export interface V2ChildEntry {
   ownIncomeAnnual?: number;
   childcareCostAnnual?: number;
   benefitRecipient?: BenefitRecipient;
+  taxCreditRecipient?: BenefitRecipient;
   c?: IsoCountry;
   cp?: CountryPeriod[];
 }
@@ -75,6 +76,8 @@ export interface V2ScenarioPayload {
   year: number;
   /** Optional display/calculation currency. Omitted on wire when matching model default. */
   currency?: CurrencyCode;
+  /** Optional alternative Child-Pool mode: benefits + parent % belong to the child first, then split by care share. */
+  childBenefitsPoolMode?: boolean;
   child: {
     id: string; // pseudonymized ID, e.g. "child_1"
     ageBracket?: AgeBracket;
@@ -87,6 +90,7 @@ export interface V2ScenarioPayload {
     ownIncomeAnnual?: number;
     childcareCostAnnual?: number;
     benefitRecipient?: BenefitRecipient;
+    taxCreditRecipient?: BenefitRecipient;
     c?: IsoCountry;
     cp?: CountryPeriod[];
   };
@@ -127,6 +131,7 @@ export interface NormalizedV2Child {
   ownIncomeAnnual?: number;
   childcareCostAnnual?: number;
   benefitRecipient?: BenefitRecipient;
+  taxCreditRecipient?: BenefitRecipient;
   c?: IsoCountry;
   cp?: CountryPeriod[];
 }
@@ -260,6 +265,9 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
     ...(payload.child.benefitRecipient !== undefined
       ? { benefitRecipient: payload.child.benefitRecipient }
       : {}),
+    ...(payload.child.taxCreditRecipient !== undefined
+      ? { taxCreditRecipient: payload.child.taxCreditRecipient }
+      : {}),
     ...(payload.child.c !== undefined ? { c: payload.child.c } : {}),
     ...(payload.child.cp !== undefined ? { cp: payload.child.cp } : {}),
   };
@@ -290,6 +298,9 @@ export function getAllV2Children(payload: V2ScenarioPayload): NormalizedV2Child[
         : {}),
       ...(entry.benefitRecipient !== undefined
         ? { benefitRecipient: entry.benefitRecipient }
+        : {}),
+      ...(entry.taxCreditRecipient !== undefined
+        ? { taxCreditRecipient: entry.taxCreditRecipient }
         : {}),
       ...(entry.c !== undefined ? { c: entry.c } : {}),
       ...(entry.cp !== undefined ? { cp: entry.cp } : {}),

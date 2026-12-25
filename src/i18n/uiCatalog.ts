@@ -343,6 +343,25 @@ export interface UiCatalog {
   gnFxFetchErrorPrefix: string;
   gnFieldAmountLabel: string;
   gnFieldMultiplierLabel: string;
+  carryOverNoticePrefix: string;
+  carryOverNoticeSuffix: string;
+  taxCreditRecipientLabel: string;
+  taxCreditRecipientSplit: string;
+  benefitsCardTitle: string;
+  benefitsColMeasure: string;
+  benefitsColAnnual: string;
+  benefitsColRecipient: string;
+  benefitsPayoutTotalsLabel: string;
+  benefitsPoolCheckbox: string;
+  benefitsPoolHint: string;
+  benefitsPoolResultTitle: string;
+  benefitsPoolFormulaLabel: string;
+  benefitLabelAtFbhKab: string;
+  benefitLabelAtSchulstart: string;
+  benefitLabelAtFabo: string;
+  benefitLabelAtUhab: string;
+  benefitLabelDeKindergeld: string;
+  benefitLabelChFamilienzulage: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -691,6 +710,25 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnFxFetchErrorPrefix: 'Kursabruf fehlgeschlagen (manuelle Eingabe bleibt aktiv):',
     gnFieldAmountLabel: 'Betrag',
     gnFieldMultiplierLabel: 'Anzahl / Jahr',
+    carryOverNoticePrefix: 'Richtwerte aus',
+    carryOverNoticeSuffix: 'wurden in das generische Modell übernommen.',
+    taxCreditRecipientLabel: 'Aufteilung Familienbonus Plus',
+    taxCreditRecipientSplit: 'Geteilt (50 / 50)',
+    benefitsCardTitle: 'Steuerliche Maßnahmen & Leistungen fürs Kind',
+    benefitsColMeasure: 'Maßnahme',
+    benefitsColAnnual: 'Betrag / Jahr',
+    benefitsColRecipient: 'Ausgezahlt an',
+    benefitsPayoutTotalsLabel: 'Ausgezahlt gesamt',
+    benefitsPoolCheckbox: 'Alternative Berechnung: Kind-Pool (alle Leistungen + Prozentanteile der Eltern gehören dem Kind)',
+    benefitsPoolHint: 'Alle ausgewiesenen Leistungen und Eltern-Prozentanteile fließen zunächst in den Kind-Pool und werden dann nach Betreuungsanteil zugeordnet.',
+    benefitsPoolResultTitle: 'Ergebnis Kind-Pool (alternativ)',
+    benefitsPoolFormulaLabel: 'Elternbeiträge + Leistungen = Kind-Pool',
+    benefitLabelAtFbhKab: 'Familienbeihilfe + Kinderabsetzbetrag',
+    benefitLabelAtSchulstart: 'Schulstartgeld (6–15 J.)',
+    benefitLabelAtFabo: 'Familienbonus Plus',
+    benefitLabelAtUhab: 'Unterhaltsabsetzbetrag',
+    benefitLabelDeKindergeld: 'Kindergeld',
+    benefitLabelChFamilienzulage: 'Familienzulage',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1036,5 +1074,24 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnFxFetchErrorPrefix: 'Rate fetch failed (manual entry stays active):',
     gnFieldAmountLabel: 'Amount',
     gnFieldMultiplierLabel: 'Count / year',
+    carryOverNoticePrefix: 'Effective values from',
+    carryOverNoticeSuffix: 'were carried over into the generic model.',
+    taxCreditRecipientLabel: 'Familienbonus Plus split',
+    taxCreditRecipientSplit: 'Split (50 / 50)',
+    benefitsCardTitle: 'Tax measures & family benefits for the child',
+    benefitsColMeasure: 'Measure',
+    benefitsColAnnual: 'Annual amount',
+    benefitsColRecipient: 'Paid to',
+    benefitsPayoutTotalsLabel: 'Total payouts',
+    benefitsPoolCheckbox: 'Alternative calculation: Child pool (all benefits + parent percentages belong to the child)',
+    benefitsPoolHint: 'All listed benefits and parent percentage contributions go into a single child pool first, then settle according to care share.',
+    benefitsPoolResultTitle: 'Child-pool result (alternative)',
+    benefitsPoolFormulaLabel: 'Parent shares + benefits = Child pool',
+    benefitLabelAtFbhKab: 'Familienbeihilfe + Kinderabsetzbetrag',
+    benefitLabelAtSchulstart: 'Schulstartgeld (ages 6–15)',
+    benefitLabelAtFabo: 'Familienbonus Plus',
+    benefitLabelAtUhab: 'Unterhaltsabsetzbetrag',
+    benefitLabelDeKindergeld: 'Kindergeld',
+    benefitLabelChFamilienzulage: 'Familienzulage',
   },
 };

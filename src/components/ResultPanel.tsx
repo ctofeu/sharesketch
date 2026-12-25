@@ -1,3 +1,4 @@
+import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
 import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
 import {
   compareNaturalId,
@@ -17,8 +18,27 @@ interface ResultPanelProps {
   localRegion?: string;
   showMonthly: boolean;
   onToggleMonthly: (show: boolean) => void;
+  childBenefits: ChildBenefitsSummary;
+  onToggleChildBenefitsPool: (enabled: boolean) => void;
   locale: Locale;
   ui: UiCatalog;
+}
+
+function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
+  switch (code) {
+    case 'at_familienbeihilfe_kab':
+      return ui.benefitLabelAtFbhKab;
+    case 'at_schulstartgeld':
+      return ui.benefitLabelAtSchulstart;
+    case 'at_familienbonus_plus':
+      return ui.benefitLabelAtFabo;
+    case 'at_unterhaltsabsetzbetrag':
+      return ui.benefitLabelAtUhab;
+    case 'de_kindergeld':
+      return ui.benefitLabelDeKindergeld;
+    case 'ch_familienzulage':
+      return ui.benefitLabelChFamilienzulage;
+  }
 }
 
 export function ResultPanel({
@@ -28,6 +48,8 @@ export function ResultPanel({
   localRegion,
   showMonthly,
   onToggleMonthly,
+  childBenefits,
+  onToggleChildBenefitsPool,
   locale,
   ui,
 }: ResultPanelProps) {
@@ -463,6 +485,117 @@ export function ResultPanel({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {childBenefits.items.length > 0 && (
+        <div className="benefits-card">
+          <div className="benefits-card-header">
+            <strong>{ui.benefitsCardTitle}</strong>
+            <span className="badge badge-model">
+              {childBenefits.country} · {childBenefits.currency}
+            </span>
+          </div>
+          <table className="breakdown-table benefits-table">
+            <thead>
+              <tr>
+                <th>{ui.benefitsColMeasure}</th>
+                <th className="num">{ui.benefitsColAnnual}</th>
+                <th>{ui.benefitsColRecipient}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {childBenefits.items.map((item) => {
+                const recipientText = Object.entries(item.payoutShares)
+                  .sort(([a], [b]) => compareNaturalId(a, b))
+                  .map(([party, share]) => {
+                    const name =
+                      party === 'child'
+                        ? formatChildName(item.childId, locale)
+                        : formatParentName(party, locale);
+                    return share >= 0.999
+                      ? name
+                      : `${name} (${formatPercent(share * 100, locale)} %)`;
+                  })
+                  .join(' · ');
+                return (
+                  <tr key={`${item.code}-${item.childId}`}>
+                    <td>
+                      {hasMultipleChildren ? `${formatChildName(item.childId, locale)}: ` : ''}
+                      {benefitLabel(item.code, ui)}
+                    </td>
+                    <td className="num">
+                      {fmt(item.amountAnnual)}
+                      {showMonthly ? (
+                        <div className="hint-text">{fmt(item.amountMonthly)}/Mo</div>
+                      ) : null}
+                    </td>
+                    <td>{recipientText}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="hint-text benefits-totals">
+            {ui.benefitsPayoutTotalsLabel}:{' '}
+            {Object.entries(childBenefits.payoutTotalsByParty)
+              .sort(([a], [b]) => compareNaturalId(a, b))
+              .map(([party, amount]) => {
+                const name =
+                  party === 'child'
+                    ? (locale === 'de' ? 'Kind' : 'Child')
+                    : formatParentName(party, locale);
+                return `${name}: ${fmt(amount)}`;
+              })
+              .join(' · ')}{' '}
+            ({fmt(childBenefits.totalBenefitsAnnual)})
+          </p>
+
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={childBenefits.poolEnabled}
+              onChange={(e) => onToggleChildBenefitsPool(e.target.checked)}
+            />
+            <span>{ui.benefitsPoolCheckbox}</span>
+          </label>
+          <p className="hint-text" style={{ margin: 0 }}>{ui.benefitsPoolHint}</p>
+
+          {childBenefits.poolEnabled && childBenefits.pool && (
+            <div className="pool-result-box" role="status">
+              <strong>{ui.benefitsPoolResultTitle}</strong>
+              <span className="hint-text">
+                {ui.benefitsPoolFormulaLabel}:{' '}
+                {fmt(childBenefits.pool.totalParentContributionsAnnual)} +{' '}
+                {fmt(childBenefits.pool.totalBenefitsAnnual)} ={' '}
+                <strong>{fmt(childBenefits.pool.totalPoolAnnual)}</strong>
+              </span>
+              {childBenefits.pool.interParentTransfers.length === 0 &&
+                childBenefits.pool.directChildTransfers.length === 0 && (
+                  <div className="pool-transfer-line">
+                    {ui.flowBalanced} ({fmt(0)})
+                  </div>
+                )}
+              {childBenefits.pool.interParentTransfers.map((t) => (
+                <div key={`pool-${t.from}-${t.to}`} className="pool-transfer-line">
+                  <span>{formatFlowArrow(t.from, t.to, locale)}</span>
+                  <strong>
+                    {fmt(t.annualAmount)}
+                    {showMonthly ? ` (${fmt(t.monthlyAmount)}/Mo)` : ''}
+                  </strong>
+                </div>
+              ))}
+              {childBenefits.pool.directChildTransfers.map((t) => (
+                <div key={`pool-direct-${t.from}-${t.to}`} className="pool-transfer-line">
+                  <span>{formatFlowArrow(t.from, t.to, locale)}</span>
+                  <strong>
+                    {fmt(t.annualAmount)}
+                    {showMonthly ? ` (${fmt(t.monthlyAmount)}/Mo)` : ''}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import type { V2RulesetCalculationResult } from './rulesetAdapter';
 import { canonicalizeV2Payload } from './v2Migration';
 import {
   getAllV2Children,
@@ -156,6 +157,7 @@ export function removeChildAndRenumber(
     ...(first.ownIncomeAnnual !== undefined ? { ownIncomeAnnual: first.ownIncomeAnnual } : {}),
     ...(first.childcareCostAnnual !== undefined ? { childcareCostAnnual: first.childcareCostAnnual } : {}),
     ...(first.benefitRecipient !== undefined ? { benefitRecipient: first.benefitRecipient } : {}),
+    ...(first.taxCreditRecipient !== undefined ? { taxCreditRecipient: first.taxCreditRecipient } : {}),
     ...(first.c !== undefined ? { c: first.c } : {}),
     ...(first.cp !== undefined ? { cp: first.cp } : {}),
   };
@@ -184,6 +186,7 @@ export function removeChildAndRenumber(
       ...(c.ownIncomeAnnual !== undefined ? { ownIncomeAnnual: c.ownIncomeAnnual } : {}),
       ...(c.childcareCostAnnual !== undefined ? { childcareCostAnnual: c.childcareCostAnnual } : {}),
       ...(c.benefitRecipient !== undefined ? { benefitRecipient: c.benefitRecipient } : {}),
+      ...(c.taxCreditRecipient !== undefined ? { taxCreditRecipient: c.taxCreditRecipient } : {}),
       ...(c.c !== undefined ? { c: c.c } : {}),
       ...(c.cp !== undefined ? { cp: c.cp } : {}),
     };
@@ -194,6 +197,7 @@ export function removeChildAndRenumber(
     modelId: payload.modelId,
     year: payload.year,
     ...(payload.currency ? { currency: payload.currency } : {}),
+    ...(payload.childBenefitsPoolMode === true ? { childBenefitsPoolMode: true } : {}),
     child: nextChild,
     ...(nextExtras.length > 0 ? { children: nextExtras } : {}),
     parents: {
@@ -360,6 +364,12 @@ export function removeParentAndRenumber(
         : child.benefitRecipient
           ? idMap.get(child.benefitRecipient)
           : undefined;
+    const mappedTaxRecipient =
+      child.taxCreditRecipient === 'split' || child.taxCreditRecipient === 'child'
+        ? child.taxCreditRecipient
+        : child.taxCreditRecipient
+          ? idMap.get(child.taxCreditRecipient)
+          : undefined;
 
     return {
       id: child.id,
@@ -374,6 +384,7 @@ export function removeParentAndRenumber(
       ...(child.ownIncomeAnnual !== undefined ? { ownIncomeAnnual: child.ownIncomeAnnual } : {}),
       ...(child.childcareCostAnnual !== undefined ? { childcareCostAnnual: child.childcareCostAnnual } : {}),
       ...(mappedRecipient !== undefined ? { benefitRecipient: mappedRecipient } : {}),
+      ...(mappedTaxRecipient !== undefined ? { taxCreditRecipient: mappedTaxRecipient } : {}),
       ...(child.c !== undefined ? { c: child.c } : {}),
       ...(child.cp !== undefined ? { cp: child.cp } : {}),
     };
@@ -388,6 +399,10 @@ export function removeParentAndRenumber(
     ...(firstChild.payoutMode === 'direct_to_child' ? { payoutMode: 'direct_to_child' } : {}),
     ...(firstChild.parentShares ? { parentShares: firstChild.parentShares } : {}),
     ...(firstChild.parentPcts ? { parentPcts: firstChild.parentPcts } : {}),
+    ...(firstChild.ownIncomeAnnual !== undefined ? { ownIncomeAnnual: firstChild.ownIncomeAnnual } : {}),
+    ...(firstChild.childcareCostAnnual !== undefined ? { childcareCostAnnual: firstChild.childcareCostAnnual } : {}),
+    ...(firstChild.benefitRecipient !== undefined ? { benefitRecipient: firstChild.benefitRecipient } : {}),
+    ...(firstChild.taxCreditRecipient !== undefined ? { taxCreditRecipient: firstChild.taxCreditRecipient } : {}),
     ...(firstChild.c !== undefined ? { c: firstChild.c } : {}),
     ...(firstChild.cp !== undefined ? { cp: firstChild.cp } : {}),
   };
@@ -405,6 +420,7 @@ export function removeParentAndRenumber(
     modelId: payload.modelId,
     year: payload.year,
     ...(payload.currency ? { currency: payload.currency } : {}),
+    ...(payload.childBenefitsPoolMode === true ? { childBenefitsPoolMode: true } : {}),
     child: nextChild,
     ...(nextExtras.length > 0 ? { children: nextExtras } : {}),
     parents: {
@@ -438,5 +454,102 @@ export function removeParentAndRenumber(
     ...(nextExtraParents.length > 0 ? { extraParents: nextExtraParents } : {}),
     ...(remappedSpousals[0] ? { spousal: remappedSpousals[0] } : {}),
     ...(remappedSpousals.length > 1 ? { extraSpousals: remappedSpousals.slice(1) } : {}),
+  });
+}
+
+function round1Pct(value: number): number {
+  const clamped = Math.min(100, Math.max(0, value));
+  return Math.round(clamped * 10) / 10;
+}
+
+/**
+ * Transfers effective or implied child percentages, country, and currency
+ * from the active national ruleset (`at_v1`, `de_v1`, `ch_v1`) into `generic_v1`.
+ */
+export function carryOverNationalToGeneric(
+  payload: V2ScenarioPayload,
+  currentResult: V2RulesetCalculationResult,
+): V2ScenarioPayload {
+  const allParents = getAllV2Parents(payload);
+  const parentMap = new Map(allParents.map((p) => [p.id, p]));
+  const allChildren = getAllV2Children(payload);
+
+  const derivePct = (childIdx: number, pid: string, fallbackPct: number): number => {
+    const breakdown = currentResult.childSupport.perChild[childIdx]?.parentBreakdown[pid];
+    if (breakdown && breakdown.pct > 0) {
+      return round1Pct(breakdown.pct);
+    }
+    const net = parentMap.get(pid)?.netAnnual ?? 0;
+    if (breakdown && breakdown.contribution > 0 && net > 0) {
+      return round1Pct((breakdown.contribution / net) * 100);
+    }
+    return fallbackPct;
+  };
+
+  const firstChild = allChildren[0];
+  const nextPctA = derivePct(0, 'parent_a', payload.parents.a.pct);
+  const nextPctB = derivePct(0, 'parent_b', payload.parents.b.pct);
+
+  const nextExtraParents = (payload.extraParents ?? []).map((ep) => ({
+    ...ep,
+    pct: derivePct(0, ep.id, ep.pct),
+  }));
+
+  const firstExtraPcts: Record<string, number> = {};
+  for (const pid of firstChild.parentIds) {
+    if (pid !== 'parent_a' && pid !== 'parent_b') {
+      firstExtraPcts[pid] = derivePct(0, pid, firstChild.parentPcts[pid] ?? 0);
+    }
+  }
+
+  const countryCode =
+    payload.modelId === 'at_v1' || payload.modelId === 'at_stub'
+      ? 'AT'
+      : payload.modelId === 'de_v1'
+        ? 'DE'
+        : payload.modelId === 'ch_v1'
+          ? 'CH'
+          : payload.child.c;
+
+  const nextChild: V2ScenarioPayload['child'] = {
+    ...payload.child,
+    ...(Object.keys(firstExtraPcts).length > 0 ? { parentPcts: firstExtraPcts } : {}),
+    ...(countryCode ? { c: countryCode } : {}),
+  };
+
+  const nextExtras: V2ChildEntry[] = (payload.children ?? []).map((entry, idx) => {
+    const childIdx = idx + 1;
+    const normChild = allChildren[childIdx];
+    const derivedA = derivePct(childIdx, 'parent_a', entry.pctA ?? nextPctA);
+    const derivedB = derivePct(childIdx, 'parent_b', entry.pctB ?? nextPctB);
+    const extraPcts: Record<string, number> = {};
+    if (normChild) {
+      for (const pid of normChild.parentIds) {
+        if (pid !== 'parent_a' && pid !== 'parent_b') {
+          extraPcts[pid] = derivePct(childIdx, pid, normChild.parentPcts[pid] ?? 0);
+        }
+      }
+    }
+    return {
+      ...entry,
+      pctA: derivedA,
+      pctB: derivedB,
+      ...(Object.keys(extraPcts).length > 0 ? { parentPcts: extraPcts } : {}),
+    };
+  });
+
+  const keepCurrency = currentResult.currency === 'CHF' ? 'CHF' : undefined;
+
+  return canonicalizeV2Payload({
+    ...payload,
+    modelId: 'generic_v1',
+    ...(keepCurrency ? { currency: keepCurrency } : { currency: undefined }),
+    child: nextChild,
+    ...(nextExtras.length > 0 ? { children: nextExtras } : {}),
+    parents: {
+      a: { ...payload.parents.a, pct: nextPctA },
+      b: { ...payload.parents.b, pct: nextPctB },
+    },
+    ...(nextExtraParents.length > 0 ? { extraParents: nextExtraParents } : {}),
   });
 }

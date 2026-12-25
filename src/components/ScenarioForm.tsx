@@ -62,6 +62,7 @@ interface ScenarioFormProps {
       ownIncomeAnnual?: number;
       childcareCostAnnual?: number;
       benefitRecipient?: BenefitRecipient | undefined;
+      taxCreditRecipient?: BenefitRecipient | undefined;
     },
   ) => void;
   onChildPctChange: (childIndex: number, parentId: string, value: number) => void;
@@ -1224,10 +1225,10 @@ export function ScenarioForm({
         />
       )}
 
-      {isNationalModel && (
-        <details className="country-details">
-          <summary>{ui.nationalChildDetailsTitle}</summary>
-          <div className="country-details-body">
+      <details className="country-details">
+        <summary>{ui.nationalChildDetailsTitle}</summary>
+        <div className="country-details-body">
+          {isNationalModel && (
             <div className="field-row-2">
               <div className="field">
                 <label htmlFor="child-own-income">
@@ -1260,6 +1261,8 @@ export function ScenarioForm({
                 />
               </div>
             </div>
+          )}
+          <div className="field-row-2">
             <div className="field">
               <label htmlFor="child-benefit-recipient">{ui.benefitRecipientLabel}</label>
               <select
@@ -1281,9 +1284,34 @@ export function ScenarioForm({
                 <option value="child">{activeChildLabel}</option>
               </select>
             </div>
+            {(payload.modelId === 'at_v1' ||
+              payload.modelId === 'at_stub' ||
+              (payload.modelId === 'generic_v1' && (countryPeriods[0]?.[0] ?? 'AT') === 'AT')) && (
+              <div className="field">
+                <label htmlFor="child-tax-credit-recipient">{ui.taxCreditRecipientLabel}</label>
+                <select
+                  id="child-tax-credit-recipient"
+                  value={activeChild.taxCreditRecipient ?? 'split'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onChildExtraChange(safeChildIndex, {
+                      taxCreditRecipient: val === 'split' ? undefined : val,
+                    });
+                  }}
+                >
+                  <option value="split">{ui.taxCreditRecipientSplit}</option>
+                  {activeChild.parentIds.map((pid) => (
+                    <option key={pid} value={pid}>
+                      {formatParentName(pid, locale)}
+                    </option>
+                  ))}
+                  <option value="child">{activeChildLabel}</option>
+                </select>
+              </div>
+            )}
           </div>
-        </details>
-      )}
+        </div>
+      </details>
             </>
           ) : (
             <>

@@ -36,6 +36,7 @@ const ROOT_ALLOWED_KEYS = new Set([
   'modelId',
   'year',
   'currency',
+  'childBenefitsPoolMode',
   'child',
   'children',
   'parents',
@@ -54,6 +55,7 @@ const CHILD_ALLOWED_KEYS = new Set([
   'ownIncomeAnnual',
   'childcareCostAnnual',
   'benefitRecipient',
+  'taxCreditRecipient',
   'c',
   'cp',
 ]);
@@ -70,6 +72,7 @@ const EXTRA_CHILD_ALLOWED_KEYS = new Set([
   'ownIncomeAnnual',
   'childcareCostAnnual',
   'benefitRecipient',
+  'taxCreditRecipient',
   'c',
   'cp',
 ]);
@@ -181,6 +184,9 @@ function canonicalizeChildBase<T extends V2ChildEntry>(entry: T): T {
   if (entry.benefitRecipient !== undefined) {
     out.benefitRecipient = entry.benefitRecipient;
   }
+  if (entry.taxCreditRecipient !== undefined && entry.taxCreditRecipient !== 'split') {
+    out.taxCreditRecipient = entry.taxCreditRecipient;
+  }
 
   if (entry.c !== undefined) out.c = entry.c;
   if (entry.cp !== undefined && entry.cp.length > 0) {
@@ -224,6 +230,7 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
     ...(payload.currency && payload.currency !== defaultCurrency
       ? { currency: payload.currency }
       : {}),
+    ...(payload.childBenefitsPoolMode === true ? { childBenefitsPoolMode: true } : {}),
     child,
     parents: {
       a: {
@@ -856,6 +863,24 @@ function validateChildEntry(
     }
   }
 
+  let taxCreditRecipient: BenefitRecipient | undefined;
+  if (input.taxCreditRecipient !== undefined) {
+    if (
+      typeof input.taxCreditRecipient === 'string' &&
+      (input.taxCreditRecipient === 'split' ||
+        input.taxCreditRecipient === 'child' ||
+        knownParentIds.has(input.taxCreditRecipient))
+    ) {
+      taxCreditRecipient = input.taxCreditRecipient;
+    } else {
+      issues.push({
+        path: `${path}.taxCreditRecipient`,
+        code: 'invalid_tax_credit_recipient',
+        message: `${path}.taxCreditRecipient must be a defined parent ID, "split", or "child".`,
+      });
+    }
+  }
+
   let c: IsoCountry | undefined;
   if (input.c !== undefined) {
     if (isValidIsoCountry(input.c)) {
@@ -890,6 +915,7 @@ function validateChildEntry(
   if (ownIncomeAnnual !== undefined && ownIncomeAnnual > 0) validated.ownIncomeAnnual = ownIncomeAnnual;
   if (childcareCostAnnual !== undefined && childcareCostAnnual > 0) validated.childcareCostAnnual = childcareCostAnnual;
   if (benefitRecipient !== undefined) validated.benefitRecipient = benefitRecipient;
+  if (taxCreditRecipient !== undefined) validated.taxCreditRecipient = taxCreditRecipient;
   if (c !== undefined) validated.c = c;
   if (cp !== undefined && cp.length > 0) validated.cp = cp;
   return validated;
@@ -1079,6 +1105,19 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
     }
   }
 
+  let childBenefitsPoolMode: boolean | undefined;
+  if (input.childBenefitsPoolMode !== undefined) {
+    if (typeof input.childBenefitsPoolMode === 'boolean') {
+      childBenefitsPoolMode = input.childBenefitsPoolMode;
+    } else {
+      issues.push({
+        path: 'childBenefitsPoolMode',
+        code: 'invalid_type',
+        message: 'childBenefitsPoolMode must be a boolean.',
+      });
+    }
+  }
+
   const { extraParents, knownParentIds } = validateExtraParents(input.extraParents, issues);
 
   const validatedChild = validateChildEntry(
@@ -1184,6 +1223,7 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
       modelId: input.modelId as RulesetModelId,
       year: input.year as number,
       ...(currency ? { currency } : {}),
+      ...(childBenefitsPoolMode === true ? { childBenefitsPoolMode: true } : {}),
       child: validatedChild,
       ...(validatedExtras && validatedExtras.length > 0 ? { children: validatedExtras } : {}),
       parents: {
