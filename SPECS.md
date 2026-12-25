@@ -19,10 +19,17 @@ Statischer, client-only Ausgleichs- und Szenario-Rechner (**ShareSketch**) für 
 - **Optionales Geburtsdatum (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`)** alternativ zur Altersgruppe.
 - **Lokale Entwürfe (`IndexedDB`-Slots, bis zu 10)** mit Variantenvergleich und RAM-Undo/Redo je Entwurf.
 - **Vorlagenbibliothek & anonymisierter (Teil-)Import (`partial: true`)** (siehe Abschnitt 9).
-- **Länderspezifische Planungs-Specs** für AT ([specs/v2-at-ruleset.md](specs/v2-at-ruleset.md)), DE ([specs/v2-de-ruleset.md](specs/v2-de-ruleset.md)) und CH ([specs/v2-ch-ruleset.md](specs/v2-ch-ruleset.md)) — Umsetzung der Adapter folgt in Schritt 5.
+- **Länder-Adapter (`at_v1`, `de_v1`, `ch_v1`) mit versionierten `2025`/`2026`-Tabellen** (`src/domain/rulesets/`):
+  - **AT (`at_v1`, EUR):** Prozentmethode, `Regelbedarf`, `Luxusgrenze`, Konkurrenzabzüge, Kontakte/Wechselmodell, unterhaltsneutraler **Familienbonus Plus** & **Unterhaltsabsetzbetrag** (OGH), **Anspannungsgrundsatz**, **Sonderbedarf** & **Selbsterhaltungsfähigkeit (18+)**.
+  - **DE (`de_v1`, EUR):** `Düsseldorfer Tabelle` (15 Gruppen), `Kindergeld`, aktiver `Bedarfskontrollbetrag`-Step-down, `Mangelfall`/`Selbstbehalt`-Skalierung, **Erwerbsobliegenheit** & **Mehr-/Sonderbedarf**.
+  - **CH (`ch_v1`, CHF):** Zweistufige Methode (`BGE 147 III 265`), `Manko`-Schutz, `Familienzulagen` (Bund + `CH-ZH`, `CH-GE`, `CH-BE`, `CH-BS`, `CH-VD`, `CH-AG`, `CH-ZG`), **Schulstufenmodell** (hypothetisches Einkommen) & **Art. 286 Abs. 3 ZGB**.
+  - Alle Warnungen und Hinweise sind zweisprachig lokalisiert (`src/i18n/warningCatalog.ts`).
+- **Privater Brutto-Netto-Rechner (`Brutto→Netto`, rein lokal):** Positionenbasiertes Modell (`employed`, `self_employed`, `childcare_benefit`, `unemployment_benefit`, `other_taxable`, `other_net`; `Brutto`/`Netto`; freie Vielfachheit `0..36`), saubere Übersichtstabelle (Anteil % & Nettobeitrag), getrenntes `localOnly`-Export-/Import-Format (`sharesketch_gross_net_private`), siehe [specs/v2-gross-net-calculator.md](specs/v2-gross-net-calculator.md).
+- **Saubere Währungstrennung & opt-in EZB-Wechselkurse:** Dynamische `EUR`/`CHF`-Anzeige, Mismatch-Schutz im Variantenvergleich sowie strikt freiwilliger Abruf von EZB-Tages- und Jahresdurchschnittskursen (`src/services/ecbFxRates.ts`, `api.frankfurter.dev`, `no-referrer`, `credentials: 'omit'`).
+- **Vorlagenbibliothek & anonymisierter (Teil-)Import (`partial: true`)** (siehe Abschnitt 9).
 
 Explizit **nicht** Teil des aktuellen Stands:
-- Landesrechtliche Berechnungsformeln (AT/DE/CH folgen in Schritt 5), Backend, Auth, OAuth/Google-Sheets-Sync, Live-P2P-Sync.
+- Backend, Auth, OAuth/Google-Sheets-Sync, Live-P2P-Sync, automatische externe Requests ohne Klick.
 
 ## 2. UX & UI Anforderungen
 - **Niederschwellig & schnell:** 1-Screen-Layout (Eingaben links/oben, Ergebnis & Fluss-Visualisierung rechts/unten).
@@ -56,6 +63,8 @@ Hinweis im UI: Das Modell dient nur zum Testen von Proportionen und UI/UX; Abwei
 
 ## 4. Datenschutz, Pseudonymisierung & technische Grenzen (DSGVO / revDSG)
 - **Client-only ohne Tracking:** Keine Server-Übertragung von Szenariodaten, keine Cookies, keine Analytics/Telemetrie, keine externen Laufzeit-Skripte oder Webfonts. `<meta name="referrer" content="no-referrer" />` ist aktiv.
+- **Optionaler EZB-Wechselkursabruf (Opt-in):** Ohne expliziten Klick erfolgt kein externer Request. Erst nach Klick auf *„EZB-Tageskurs laden“* bzw. *„EZB-Ø JJJJ“* ruft der Browser öffentliche EZB-Referenzkurse über `api.frankfurter.dev` ab (`referrerPolicy: 'no-referrer'`, `credentials: 'omit'`, keinerlei Einkommens- oder Szenariodaten).
+- **Private Brutto-Netto-Daten strikt getrennt:** Im eigenen IndexedDB-Store `gross_net_private` (`DB_VERSION = 2`) gespeichert; niemals in `#s=`, QR-Codes, Share-JSON oder Standard-Backup enthalten. Share-Importer weisen `sharesketch_gross_net_private` strikt ab.
 - **Hosting-Hinweis (GitHub Pages):** Beim reinen Abruf der statischen Dateien verarbeitet der Hostinganbieter (GitHub) technisch bedingt übliche Server-Logs (z. B. IP-Adresse, Zeitstempel).
 - **URL-Fragment (`#s=...`) — Chancen & Grenzen:** Nach RFC 3986 wird das Fragment (`#s=z....`) beim Browser-Request nicht an den Server übertragen. **Aber:** Geteilte Links verbleiben im Browser-Verlauf, in Messenger-/E-Mail-Verläufen und in Screenshots. Es gibt kein serverseitiges Zurückrufen geteilter Links.
 - **Pseudonymisierung & strikte Allowlist:**
@@ -64,7 +73,7 @@ Hinweis im UI: Das Modell dient nur zum Testen von Proportionen und UI/UX; Abwei
   - Der strikte JSON-/URL-Importer lehnt unbekannte Felder sowie `lang`, `region`, `fullName`, `iban` etc. ab.
 - **Datensparsamkeit beim Geburtsdatum:** `ageBracket` (`0-2`, `3-9`, `10-18`, `19+`) oder reines Geburtsjahr (`YYYY`) genügen in den meisten Fällen. Monat/Tag (`YYYY-MM`, `YYYY-MM-DD`) werden im Share-Link mitübertragen und tragen bei kleinen Haushalten ein erhöhtes Re-Identifikationsrisiko; die UI zeigt dafür einen expliziten Hinweis.
 - **Lokale Metadaten strikt getrennt:** `region` (z. B. `AT-9`, `DE-BY`, `CH-ZH`), Entwurfs-`label` und `lang` verlassen das Gerät in keinem Share-Link/QR/Share-JSON.
-- **Löschrecht / 1-Klick-Bereinigung:** Im Dialog **„Datenschutz & Rechtliches“** können alle lokal gespeicherten Entwürfe und Einstellungen in einem Schritt gelöscht werden (`store.clear()`).
+- **Löschrecht / 1-Klick-Bereinigung:** Im Dialog **„Datenschutz & Rechtliches“** können alle lokal gespeicherten Entwürfe, privaten Brutto-Netto-Daten und der lokale FX-Cache in einem Schritt gelöscht werden (`store.clear()`, `grossNetStore.clear()`, `clearFxRateCache()`).
 - **Nutzung externer KI-/LLM-Dienste mit eigenen Dokumenten:** ShareSketch selbst lädt keine Dokumente hoch. Wer die Prompt-Vorlagen (Abschnitt 9) mit einem externen LLM nutzt, sollte Klarnamen, Adressen, Ausweis-/Steuernummern und Bankdaten **vor dem Hochladen schwärzen**.
 
 ## 5. Rechtliche Hinweise & Haftungsausschluss
@@ -96,7 +105,7 @@ Diese offiziellen Quellen sind auch in der App (Ergebnis-Disclaimer und Dialog �
 - **JSON-Import:** Strikte Schema-Validierung für `v: 1`, `v: 2` und `partial: true` (inkl. automatischem Entfernen optionaler Markdown-Codefences).
 
 ## 8. Lokale Persistenz & GitHub Pages
-- `IndexedDB` (`sharesketch_v1`) mit automatischem In-Memory-Fallback.
+- `IndexedDB` (`sharesketch_v1`, `DB_VERSION = 2` mit Object Stores `scenarios` und `gross_net_private`) mit automatischem In-Memory-Fallback.
 - Statischer Build (`npm run build` -> `dist/`), relative Base-Path-Konfiguration (`./`), Deployment via GitHub Actions (`.github/workflows/deploy-pages.yml`).
 
 ## 9. Vorlagenbibliothek & anonymisierter (Teil-)Import (`partial: true`)
@@ -105,6 +114,7 @@ Nutzer können über den Button **„Vorlagen / Prompts“** geprüfte, zweispra
 2. **Scheidungsurkunde / Vergleich (`divorce_agreement`):** Erzeugt `partial: true` mit `children[]` und optional `spousals[]`.
 3. **Betreuungskalender (`care_calendar`):** Erzeugt `partial: true` mit `careShareA` bzw. `parentShares`.
 4. **Vollständiges Szenario (`full_scenario`):** Erzeugt ein komplettes `v: 2`-JSON.
+5. **Privat: Brutto→Netto (`gross_net_private`):** Erzeugt ein strikt lokales `sharesketch_gross_net_private`-JSON (`positions[]`, `localOnly: true`) für ein einzelnes Elternteil — niemals zum Teilen.
 
 ### Teil-Import-Format (`V2PartialImportPayload`)
 ```json
@@ -120,5 +130,5 @@ Nutzer können über den Button **„Vorlagen / Prompts“** geprüfte, zweispra
 - **Strikte Merge-Validierung (`src/domain/partialImport.ts`):** Nur explizit erlaubte Schlüssel; PII-Felder (`name`, `fullName`, `iban`, `address`, `lang`, `region`) werden abgewiesen. Nach dem Zusammenführen mit dem aktiven Entwurf wird das Ergebnis erneut durch `validateV2ScenarioPayload` geprüft.
 
 ## 10. Akzeptanzkriterien & Testfälle
-- **Unit-Tests (`npm test`):** `generic_v1` & V2-Engine (inkl. Multi-Kind, Patchwork, 3-Eltern-Zyklus, mehrere Ehegattenunterhalts-Ansprüche), Migration/Validierung, Geburtsdatum (inkl. Schaltjahre), Mutationen/Umnummerierung, Taschenrechner & Ratio-Regeln, Teil-Import (inkl. PII-Abweisung), Roundtrips (`#s=z....` + QR), Store & Backup, i18n inkl. offizieller Links & Prompt-Vorlagen.
+- **Unit-Tests (`npm test`):** `generic_v1`, V2-Engine & nationale Adapter (`at_v1`, `de_v1`, `ch_v1` inkl. Anspannung/Sonderbedarf & 7 CH-Kantone), privater positionenbasierter Brutto-Netto-Rechner + Codec/Store/PII-Sperre, opt-in EZB-FX-Client (gemockt), Migration/Validierung, Geburtsdatum (inkl. Schaltjahre), Mutationen/Umnummerierung, Taschenrechner & Ratio-Regeln, Teil-Import, Variantenvergleich (inkl. Währungsmismatch-Schutz), Roundtrips (`#s=z....` + QR), Store & Backup, i18n inkl. Warnungs-Lokalisierung, offizieller Links & Prompt-Vorlagen.
 - **UX- & Privacy-Check:** Neutrale Defaults, klares Tab-Layout, Mobile-Ausrichtung `< 320px`, 1-Klick-Löschen aller lokalen Daten, keine externen Runtime-Tracker, kein `lang`/`region`/`label` in Share-Payloads.
