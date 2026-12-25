@@ -7,9 +7,13 @@ describe('compareScenariosV2', () => {
     const base: V2ScenarioPayload = {
       ...createDefaultV2Scenario(),
       child: { id: 'child_1', careShareA: 0.5 }, // total 16800, expA=8400, contribA=9600 -> deltaA=+1200
+      parents: {
+        a: { netAnnual: 48000, pct: 20 },
+        b: { netAnnual: 36000, pct: 20 },
+      },
     };
     const other: V2ScenarioPayload = {
-      ...createDefaultV2Scenario(),
+      ...base,
       child: { id: 'child_1', careShareA: 0.57 }, // expA=9576, deltaA=+24
     };
 
@@ -23,7 +27,13 @@ describe('compareScenariosV2', () => {
   });
 
   it('tracks multi-child additions and spousal support differences', () => {
-    const base = createDefaultV2Scenario();
+    const base: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      parents: {
+        a: { netAnnual: 48000, pct: 20 },
+        b: { netAnnual: 36000, pct: 20 },
+      },
+    };
     const other: V2ScenarioPayload = {
       ...base,
       children: [

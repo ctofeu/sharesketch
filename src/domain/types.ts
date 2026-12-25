@@ -73,14 +73,14 @@ export function createDefaultScenario(): V1ScenarioPayload {
   return {
     v: 1,
     modelId: 'generic_v1',
-    year: 2026,
+    year: new Date().getFullYear(),
     child: {
       id: 'child_1',
-      careShareA: 0.57,
+      careShareA: 0.5,
     },
     parents: {
-      a: { netAnnual: 48000, pct: 20 },
-      b: { netAnnual: 36000, pct: 20 },
+      a: { netAnnual: 0, pct: 0 },
+      b: { netAnnual: 0, pct: 0 },
     },
   };
 }

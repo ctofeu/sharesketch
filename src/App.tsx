@@ -659,7 +659,7 @@ export function App() {
         ...prev.payload,
         extraParents: [
           ...(prev.payload.extraParents ?? []),
-          { id: nextParentId(prev.payload), netAnnual: 36000, pct: 20 },
+          { id: nextParentId(prev.payload), netAnnual: 0, pct: 0 },
         ],
       },
     }));
@@ -704,9 +704,9 @@ export function App() {
       const id = nextChildId(prev.payload);
       const entry: V2ChildEntry = {
         id,
-        careShareA: prev.payload.child.careShareA,
-        pctA: prev.payload.parents.a.pct,
-        pctB: prev.payload.parents.b.pct,
+        careShareA: 0.5,
+        pctA: 0,
+        pctB: 0,
       };
       return {
         ...prev,
@@ -745,7 +745,7 @@ export function App() {
       const entry: SpousalSupportInput = {
         enabled: true,
         mode: 'income_diff_pct',
-        diffPct: 20,
+        diffPct: 0,
         ...(!isStandard ? { parentIds: chosenPair } : {}),
       };
       if (!prev.payload.spousal?.enabled) {

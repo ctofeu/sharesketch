@@ -1,13 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { calculateGenericV1 } from '../engine';
-import { createDefaultScenario } from '../types';
+import { createDefaultScenario, type V1ScenarioPayload } from '../types';
 import { calculateScenarioV2 } from '../v2Engine';
 import { migrateV1ToV2 } from '../v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
 
 describe('calculateScenarioV2', () => {
-  it('matches generic_v1 identically in default between_parents mode without spousal', () => {
-    const v1 = createDefaultScenario();
+  it('uses neutral balanced defaults and matches generic_v1 identically on non-zero inputs', () => {
+    const defaultV1 = createDefaultScenario();
+    const defaultV2 = createDefaultV2Scenario();
+    expect(defaultV1.child.careShareA).toBe(0.5);
+    expect(defaultV1.parents).toEqual({
+      a: { netAnnual: 0, pct: 0 },
+      b: { netAnnual: 0, pct: 0 },
+    });
+    expect(defaultV2.child.careShareA).toBe(0.5);
+    expect(defaultV2.parents).toEqual({
+      a: { netAnnual: 0, pct: 0 },
+      b: { netAnnual: 0, pct: 0 },
+    });
+    const defaultResult = calculateScenarioV2(defaultV2);
+    expect(defaultResult.childSupport.direction).toBe('balanced');
+    expect(defaultResult.childSupport.totalDemand).toBe(0);
+    expect(defaultResult.transfers).toEqual([]);
+
+    const v1: V1ScenarioPayload = {
+      v: 1,
+      modelId: 'generic_v1',
+      year: 2026,
+      child: { id: 'child_1', careShareA: 0.57 },
+      parents: {
+        a: { netAnnual: 48000, pct: 20 },
+        b: { netAnnual: 36000, pct: 20 },
+      },
+    };
     const v1Result = calculateGenericV1(v1);
     const v2Result = calculateScenarioV2(migrateV1ToV2(v1));
 
