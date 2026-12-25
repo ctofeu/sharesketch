@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { IDBFactory } from 'fake-indexeddb';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -6,6 +8,7 @@ import { decodeShareV2Hash, encodeShareV2Url } from '../codec/v2ShareCodec';
 import { PrintSummarySheet } from '../components/PrintSummarySheet';
 import { ResultPanel } from '../components/ResultPanel';
 import { computeChildBenefitsSummary } from '../domain/childBenefits';
+import { computeSpecialNeedsSummary } from '../domain/specialNeeds';
 import { exportPrivateGrossNetJson, importPrivateGrossNetJson } from '../domain/grossNet/codec';
 import { calculateGrossNet } from '../domain/grossNet/engine';
 import { createDefaultGrossNetInput } from '../domain/grossNet/types';
@@ -138,7 +141,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
       modelId: 'at_v1',
       year: 2026,
       childBenefitsPoolMode: true,
-      child: { id: 'child_1', birth: '2016-01', careShareA: 0.5, c: 'AT' },
+      child: { id: 'child_1', birth: '2016-01', careShareA: 0.5, specialNeedsAnnual: 1200, c: 'AT' },
       parents: {
         a: { netAnnual: 48000, pct: 0 },
         b: { netAnnual: 24000, pct: 0 },
@@ -146,6 +149,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     };
     const atResult = calculateScenarioWithAdapter(atPayload);
     const atBenefits = computeChildBenefitsSummary(atPayload, atResult);
+    const atSpecialNeeds = computeSpecialNeedsSummary(atPayload, atResult.currency);
 
     for (const locale of ['de', 'en'] as const) {
       const ui = UI_CATALOG[locale];
@@ -154,12 +158,14 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
           payload={atPayload}
           result={atResult}
           childBenefits={atBenefits}
+          specialNeeds={atSpecialNeeds}
           primaryCountry="AT"
           locale={locale}
           ui={ui}
         />,
       );
       expect(html).toContain(ui.benefitsPoolResultTitle);
+      expect(html).toContain(ui.specialNeedsCardTitle);
       expect(html).toContain(ui.printSheetTitle);
       expect(html).not.toContain('sharesketch_gross_net_private');
     }
@@ -207,7 +213,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
       modelId: 'at_v1',
       year: 2026,
       childBenefitsPoolMode: true,
-      child: { id: 'child_1', birth: '2014-01', careShareA: 0, c: 'AT' },
+      child: { id: 'child_1', birth: '2014-01', careShareA: 0, specialNeedsAnnual: 1500, c: 'AT' },
       parents: {
         a: { netAnnual: 50000, pct: 0 },
         b: { netAnnual: 0, pct: 0 },
@@ -216,6 +222,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     };
     const atResult = calculateScenarioWithAdapter(atPayload);
     const atBenefits = computeChildBenefitsSummary(atPayload, atResult);
+    const atSpecialNeeds = computeSpecialNeedsSummary(atPayload, atResult.currency);
 
     for (const locale of ['de', 'en'] as const) {
       const ui = UI_CATALOG[locale];
@@ -227,6 +234,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
           showMonthly={false}
           onToggleMonthly={() => undefined}
           childBenefits={atBenefits}
+          specialNeeds={atSpecialNeeds}
           onToggleChildBenefitsPool={() => undefined}
           locale={locale}
           ui={ui}
@@ -234,6 +242,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
       );
       expect(html).toContain(ui.spousalSketchAt33);
       expect(html).toContain(ui.benefitsPoolResultTitle);
+      expect(html).toContain(ui.specialNeedsCardTitle);
       expect(html).toContain('https://www.ris.bka.gv.at');
     }
   });
@@ -322,5 +331,21 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     await gnStore.clear();
     expect(await scenarioStore.list()).toHaveLength(0);
     expect(await gnStore.listParentIdsForSlot(DEFAULT_SCENARIO_ID)).toHaveLength(0);
+  });
+
+  it('Flow 5: validates offline PWA manifest uses GitHub-Pages-safe relative paths', () => {
+    const raw = readFileSync(resolve(process.cwd(), 'public/manifest.webmanifest'), 'utf8');
+    const manifest = JSON.parse(raw) as {
+      name: string;
+      start_url: string;
+      scope: string;
+      display: string;
+      icons: Array<{ src: string; type: string }>;
+    };
+    expect(manifest.name).toBe('ShareSketch');
+    expect(manifest.start_url).toBe('./');
+    expect(manifest.scope).toBe('./');
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.icons[0].src).toBe('./icon.svg');
   });
 });
