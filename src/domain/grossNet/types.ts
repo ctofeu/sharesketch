@@ -5,6 +5,19 @@ export const MAX_GROSS_NET_POSITIONS = 12;
 export const DEFAULT_CHF_TO_EUR_RATE = 1.06;
 
 export type GrossNetCurrency = 'EUR' | 'CHF';
+export type GrossNetPositionCurrency = 'EUR' | 'CHF' | 'USD' | 'GBP';
+export type GrossNetForeignCurrency = Exclude<GrossNetPositionCurrency, 'EUR'>;
+export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] = [
+  'EUR',
+  'CHF',
+  'USD',
+  'GBP',
+];
+export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, number>> = {
+  CHF: DEFAULT_CHF_TO_EUR_RATE,
+  USD: 0.92,
+  GBP: 1.17,
+};
 export type GrossNetCountry = 'AT' | 'DE' | 'CH';
 export type GrossNetPositionKind =
   | 'employed'
@@ -26,7 +39,7 @@ export interface GrossNetPosition {
   basis: GrossNetAmountBasis;
   amount: number;
   multiplier: number;
-  currency?: GrossNetCurrency;
+  currency?: GrossNetPositionCurrency;
 }
 
 export interface AtGrossNetReliefs {
@@ -64,6 +77,7 @@ export interface GrossNetInput {
   country: GrossNetCountry;
   year: number;
   chfToEurRate?: number;
+  fxRatesToEur?: Partial<Record<GrossNetForeignCurrency, number>>;
   positions: GrossNetPosition[];
   at?: AtGrossNetReliefs;
   de?: DeGrossNetReliefs;
@@ -92,7 +106,7 @@ export interface GrossNetPositionResult {
   basis: GrossNetAmountBasis;
   amount: number;
   multiplier: number;
-  currency: GrossNetCurrency;
+  currency: GrossNetPositionCurrency;
   rawAnnual: number;
   socialSecurityAnnual: number;
   taxAnnual: number;
@@ -143,18 +157,55 @@ export function resolveChfToEurRate(rate: number | undefined): number {
   return DEFAULT_CHF_TO_EUR_RATE;
 }
 
+export function resolveFxRateToEur(
+  currency: GrossNetForeignCurrency,
+  input: Pick<GrossNetInput, 'chfToEurRate' | 'fxRatesToEur'>,
+): number {
+  const candidate =
+    currency === 'CHF'
+      ? input.chfToEurRate ?? input.fxRatesToEur?.CHF
+      : input.fxRatesToEur?.[currency];
+  if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0.05 && candidate <= 20) {
+    return candidate;
+  }
+  return DEFAULT_FX_TO_EUR_RATES[currency];
+}
+
+export function resolveAllFxRatesToEur(
+  input: Pick<GrossNetInput, 'chfToEurRate' | 'fxRatesToEur'>,
+): Record<GrossNetForeignCurrency, number> {
+  return {
+    CHF: resolveFxRateToEur('CHF', input),
+    USD: resolveFxRateToEur('USD', input),
+    GBP: resolveFxRateToEur('GBP', input),
+  };
+}
+
 /**
- * Converts a monetary amount between EUR and CHF using `1 CHF = chfToEurRate EUR`.
+ * Converts a monetary amount across EUR, CHF, USD, and GBP using `1 <foreign> = rate EUR`
+ * rates, pivoting through EUR. Accepts either a legacy numeric `chfToEurRate` or a rate map.
  */
 export function convertCurrencyAmount(
   amount: number,
-  from: GrossNetCurrency,
-  to: GrossNetCurrency,
-  chfToEurRate: number = DEFAULT_CHF_TO_EUR_RATE,
+  from: GrossNetPositionCurrency,
+  to: GrossNetPositionCurrency,
+  ratesOrChfRate:
+    | number
+    | Partial<Record<GrossNetForeignCurrency, number>> = DEFAULT_CHF_TO_EUR_RATE,
 ): number {
   if (from === to) return amount;
-  const rate = resolveChfToEurRate(chfToEurRate);
-  const raw = from === 'CHF' ? amount * rate : amount / rate;
+  const getRate = (cur: GrossNetForeignCurrency): number => {
+    if (typeof ratesOrChfRate === 'number') {
+      return cur === 'CHF' ? resolveChfToEurRate(ratesOrChfRate) : DEFAULT_FX_TO_EUR_RATES[cur];
+    }
+    const candidate = ratesOrChfRate[cur];
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0.05 && candidate <= 20) {
+      return candidate;
+    }
+    return DEFAULT_FX_TO_EUR_RATES[cur];
+  };
+  const eurAmount = from === 'EUR' ? amount : amount * getRate(from);
+  const raw = to === 'EUR' ? eurAmount : eurAmount / getRate(to);
   const rounded = Math.round(raw * 100) / 100;
   return Object.is(rounded, -0) ? 0 : rounded;
 }

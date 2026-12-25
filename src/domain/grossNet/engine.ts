@@ -9,13 +9,15 @@ import {
 import {
   convertCurrencyAmount,
   currencyForCountry,
-  resolveChfToEurRate,
+  resolveAllFxRatesToEur,
   type AtGrossNetReliefs,
   type ChGrossNetReliefs,
   type DeGrossNetReliefs,
   type GrossNetCurrency,
+  type GrossNetForeignCurrency,
   type GrossNetInput,
   type GrossNetPosition,
+  type GrossNetPositionCurrency,
   type GrossNetPositionResult,
   type GrossNetResult,
 } from './types';
@@ -37,7 +39,7 @@ function clampNonNeg(value: number | undefined): number {
 
 interface PositionWork {
   pos: GrossNetPosition;
-  posCurrency: GrossNetCurrency;
+  posCurrency: GrossNetPositionCurrency;
   unitAmountCalc: number;
   rawAnnual: number;
   isDirectNet: boolean;
@@ -52,14 +54,14 @@ interface PositionWork {
 function initWork(
   pos: GrossNetPosition,
   calcCurrency: GrossNetCurrency,
-  fxRate: number,
+  fxRates: Readonly<Record<GrossNetForeignCurrency, number>>,
 ): PositionWork {
   const amount = clampNonNeg(pos.amount);
   const multiplier = clampNonNeg(pos.multiplier);
-  const posCurrency: GrossNetCurrency = pos.currency ?? calcCurrency;
+  const posCurrency: GrossNetPositionCurrency = pos.currency ?? calcCurrency;
   const rawOriginalAnnual = round2(amount * multiplier);
-  const rawAnnual = convertCurrencyAmount(rawOriginalAnnual, posCurrency, calcCurrency, fxRate);
-  const unitAmountCalc = convertCurrencyAmount(amount, posCurrency, calcCurrency, fxRate);
+  const rawAnnual = convertCurrencyAmount(rawOriginalAnnual, posCurrency, calcCurrency, fxRates);
+  const unitAmountCalc = convertCurrencyAmount(amount, posCurrency, calcCurrency, fxRates);
   const isDirectNet = pos.basis === 'net' || pos.kind === 'other_net';
   return {
     pos,
@@ -79,19 +81,30 @@ function initWork(
 function maybeWarnMixedCurrency(
   works: PositionWork[],
   calcCurrency: GrossNetCurrency,
-  fxRate: number,
+  fxRates: Readonly<Record<GrossNetForeignCurrency, number>>,
   warnings: RulesetWarning[],
 ): void {
-  const hasMixed = works.some((w) => w.posCurrency !== calcCurrency && w.rawAnnual > 0);
-  if (hasMixed) {
-    warnings.push({
-      code: 'gross_net_fx_applied',
-      severity: 'info',
-      message: `Mixed position currencies were converted into ${calcCurrency} using 1 CHF = ${fxRate} EUR.`,
-      originalTerm: 'Wechselkurs',
-      params: { currency: calcCurrency, fxRate },
-    });
+  const mismatched = works.filter((w) => w.posCurrency !== calcCurrency && w.rawAnnual > 0);
+  if (mismatched.length === 0) return;
+
+  const foreignSet = new Set<GrossNetForeignCurrency>();
+  if (calcCurrency === 'CHF') foreignSet.add('CHF');
+  for (const w of mismatched) {
+    if (w.posCurrency !== 'EUR') foreignSet.add(w.posCurrency);
   }
+  const usedForeign = (['CHF', 'USD', 'GBP'] as const).filter((c) => foreignSet.has(c));
+  const currenciesStr = usedForeign.join(', ');
+  const onlyChf = usedForeign.length === 1 && usedForeign[0] === 'CHF';
+
+  warnings.push({
+    code: 'gross_net_fx_applied',
+    severity: 'info',
+    message: onlyChf
+      ? `Mixed position currencies were converted into ${calcCurrency} using 1 CHF = ${fxRates.CHF} EUR.`
+      : `Mixed position currencies (${currenciesStr}) were converted into ${calcCurrency}.`,
+    originalTerm: 'Wechselkurs',
+    params: { currency: calcCurrency, fxRate: fxRates.CHF, currencies: currenciesStr },
+  });
 }
 
 function finalizePositions(
@@ -204,9 +217,9 @@ function calculateAtGrossNet(input: GrossNetInput): GrossNetResult {
   };
 
   const calcCurrency = currencyForCountry('AT');
-  const fxRate = resolveChfToEurRate(input.chfToEurRate);
-  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRate));
-  maybeWarnMixedCurrency(works, calcCurrency, fxRate, warnings);
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
   const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
   const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
   const otherGrossWorks = works.filter(
@@ -470,9 +483,9 @@ function calculateDeGrossNet(input: GrossNetInput, localRegion?: string): GrossN
   }
 
   const calcCurrency = currencyForCountry('DE');
-  const fxRate = resolveChfToEurRate(input.chfToEurRate);
-  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRate));
-  maybeWarnMixedCurrency(works, calcCurrency, fxRate, warnings);
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
   const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
   const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
   const otherGrossWorks = works.filter(
@@ -658,9 +671,9 @@ function calculateChGrossNet(input: GrossNetInput, localRegion?: string): GrossN
   };
 
   const calcCurrency = currencyForCountry('CH');
-  const fxRate = resolveChfToEurRate(input.chfToEurRate);
-  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRate));
-  maybeWarnMixedCurrency(works, calcCurrency, fxRate, warnings);
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
   const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
   const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
   const otherGrossWorks = works.filter(

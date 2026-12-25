@@ -12,9 +12,10 @@ import {
   type DeWorkExpensesMode,
   type GrossNetAmountBasis,
   type GrossNetCountry,
-  type GrossNetCurrency,
+  type GrossNetForeignCurrency,
   type GrossNetInput,
   type GrossNetPosition,
+  type GrossNetPositionCurrency,
   type GrossNetPositionKind,
   type PrivateGrossNetEnvelope,
 } from './types';
@@ -28,6 +29,7 @@ const INPUT_ALLOWED_KEYS = new Set([
   'country',
   'year',
   'chfToEurRate',
+  'fxRatesToEur',
   'positions',
   'at',
   'de',
@@ -66,7 +68,8 @@ const CH_ALLOWED_KEYS = new Set([
   'customBvgAnnual',
 ]);
 
-const CURRENCIES = new Set<GrossNetCurrency>(['EUR', 'CHF']);
+const POSITION_CURRENCIES = new Set<GrossNetPositionCurrency>(['EUR', 'CHF', 'USD', 'GBP']);
+const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>(['CHF', 'USD', 'GBP']);
 const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH']);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
   'employed',
@@ -172,15 +175,15 @@ function validatePositions(raw: unknown, issues: ValidationIssue[]): GrossNetPos
 
     const amount = checkNonNegNumber(item.amount, `${path}.amount`, issues);
     const multiplier = checkNonNegNumber(item.multiplier, `${path}.multiplier`, issues, MAX_MULTIPLIER);
-    let currency: GrossNetCurrency | undefined;
+    let currency: GrossNetPositionCurrency | undefined;
     if (item.currency !== undefined) {
-      if (CURRENCIES.has(item.currency as GrossNetCurrency)) {
-        currency = item.currency as GrossNetCurrency;
+      if (POSITION_CURRENCIES.has(item.currency as GrossNetPositionCurrency)) {
+        currency = item.currency as GrossNetPositionCurrency;
       } else {
         issues.push({
           path: `${path}.currency`,
           code: 'invalid_currency',
-          message: `${path}.currency must be "EUR" or "CHF".`,
+          message: `${path}.currency must be "EUR", "CHF", "USD", or "GBP".`,
         });
       }
     }
@@ -346,6 +349,33 @@ export function validatePrivateGrossNetInput(raw: unknown): PrivateGrossNetValid
     }
   }
 
+  let fxRatesToEur: Partial<Record<GrossNetForeignCurrency, number>> | undefined;
+  if (raw.fxRatesToEur !== undefined) {
+    if (!isPlainObject(raw.fxRatesToEur)) {
+      issues.push({
+        path: 'input.fxRatesToEur',
+        code: 'invalid_type',
+        message: 'fxRatesToEur must be an object.',
+      });
+    } else {
+      checkAllowedKeys(raw.fxRatesToEur, FX_RATE_KEYS, 'input.fxRatesToEur', issues);
+      const cleanRates: Partial<Record<GrossNetForeignCurrency, number>> = {};
+      for (const [key, val] of Object.entries(raw.fxRatesToEur)) {
+        if (!FX_RATE_KEYS.has(key as GrossNetForeignCurrency)) continue;
+        if (!isFiniteNumber(val) || val < 0.05 || val > 20) {
+          issues.push({
+            path: `input.fxRatesToEur.${key}`,
+            code: 'invalid_number',
+            message: `input.fxRatesToEur.${key} must be a finite number between 0.05 and 20.`,
+          });
+        } else {
+          cleanRates[key as GrossNetForeignCurrency] = val;
+        }
+      }
+      if (Object.keys(cleanRates).length > 0) fxRatesToEur = cleanRates;
+    }
+  }
+
   const positions = validatePositions(raw.positions, issues);
   const at = raw.at !== undefined ? validateAt(raw.at, issues) : undefined;
   const de = raw.de !== undefined ? validateDe(raw.de, issues) : undefined;
@@ -384,6 +414,7 @@ export function validatePrivateGrossNetInput(raw: unknown): PrivateGrossNetValid
     country: raw.country as GrossNetCountry,
     year: raw.year as number,
     ...(chfToEurRate !== undefined ? { chfToEurRate } : {}),
+    ...(fxRatesToEur !== undefined ? { fxRatesToEur } : {}),
     positions,
     ...(at ? { at } : {}),
     ...(de ? { de } : {}),

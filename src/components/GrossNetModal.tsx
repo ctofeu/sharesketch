@@ -12,17 +12,19 @@ import {
   defaultChReliefs,
   defaultDeReliefs,
   defaultPositionConfig,
+  GROSS_NET_POSITION_CURRENCIES,
   MAX_GROSS_NET_POSITIONS,
-  resolveChfToEurRate,
+  resolveAllFxRatesToEur,
   type AtFamilienbonusMode,
   type ChAgeBand,
   type DeTaxClass,
   type DeWorkExpensesMode,
   type GrossNetAmountBasis,
   type GrossNetCountry,
-  type GrossNetCurrency,
+  type GrossNetForeignCurrency,
   type GrossNetInput,
   type GrossNetPosition,
+  type GrossNetPositionCurrency,
   type GrossNetPositionKind,
   type GrossNetScenarioContext,
 } from '../domain/grossNet/types';
@@ -101,9 +103,9 @@ export function GrossNetModal({
   const [showImport, setShowImport] = useState(false);
   const [importText, setImportText] = useState('');
   const [status, setStatus] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
-  const [fxLoading, setFxLoading] = useState(false);
-  const [fxQuote, setFxQuote] = useState<EcbFxQuote | null>(null);
-  const [fxError, setFxError] = useState<string | null>(null);
+  const [fxLoadingMap, setFxLoadingMap] = useState<Partial<Record<GrossNetForeignCurrency, boolean>>>({});
+  const [fxQuoteMap, setFxQuoteMap] = useState<Partial<Record<GrossNetForeignCurrency, EcbFxQuote>>>({});
+  const [fxErrorMap, setFxErrorMap] = useState<Partial<Record<GrossNetForeignCurrency, string>>>({});
   const fileRef = useRef<HTMLInputElement | null>(null);
   const dirtyRef = useRef(false);
 
@@ -113,24 +115,38 @@ export function GrossNetModal({
   );
   const fmt = (amount: number) => formatCurrency(amount, locale, result.currency);
   const fmtScenario = (amount: number) => formatCurrency(amount, locale, context.currency);
-  const fxRate = resolveChfToEurRate(input.chfToEurRate);
+  const fxRates = resolveAllFxRatesToEur(input);
   const calcCurrency = currencyForCountry(input.country);
-  const hasMixedPositionCurrencies = input.positions.some(
-    (p) => (p.currency ?? calcCurrency) !== calcCurrency,
-  );
   const needsScenarioConversion = result.currency !== context.currency;
-  const showFxControl = hasMixedPositionCurrencies || needsScenarioConversion;
+  const activeFxCurrencies: GrossNetForeignCurrency[] = (['CHF', 'USD', 'GBP'] as const).filter(
+    (cur) => {
+      if (input.positions.some((p) => (p.currency ?? calcCurrency) === cur && cur !== calcCurrency)) {
+        return true;
+      }
+      if (cur === 'CHF') {
+        if (needsScenarioConversion) return true;
+        if (
+          calcCurrency === 'CHF' &&
+          input.positions.some((p) => (p.currency ?? calcCurrency) !== 'CHF')
+        ) {
+          return true;
+        }
+      }
+      return false;
+    },
+  );
+  const showFxControl = activeFxCurrencies.length > 0;
   const convertedMaintenanceNet = convertCurrencyAmount(
     result.maintenanceNetAnnual,
     result.currency,
     context.currency,
-    fxRate,
+    fxRates,
   );
   const convertedActualNet = convertCurrencyAmount(
     result.actualNetAnnual,
     result.currency,
     context.currency,
-    fxRate,
+    fxRates,
   );
   const parentLabel = formatParentName(context.parentId, locale);
 
@@ -195,20 +211,33 @@ export function GrossNetModal({
 
   const canFetchYearAvg = input.year >= 1999 && input.year < new Date().getFullYear();
 
-  const handleFetchEcbRate = async (kind: 'latest' | 'year_average') => {
-    setFxLoading(true);
-    setFxError(null);
+  const handleFetchEcbRate = async (
+    currency: GrossNetForeignCurrency,
+    kind: 'latest' | 'year_average',
+  ) => {
+    setFxLoadingMap((prev) => ({ ...prev, [currency]: true }));
+    setFxErrorMap((prev) => ({ ...prev, [currency]: undefined }));
     const res =
       kind === 'latest'
-        ? await fetchEcbLatestRate('CHF', 'EUR')
-        : await fetchEcbYearAverageRate('CHF', 'EUR', input.year);
-    setFxLoading(false);
+        ? await fetchEcbLatestRate(currency, 'EUR')
+        : await fetchEcbYearAverageRate(currency, 'EUR', input.year);
+    setFxLoadingMap((prev) => ({ ...prev, [currency]: false }));
     if (!res.ok) {
-      setFxError(res.error);
+      setFxErrorMap((prev) => ({ ...prev, [currency]: res.error }));
       return;
     }
-    setFxQuote(res.quote);
-    updateInput((prev) => ({ ...prev, chfToEurRate: res.quote.rate }));
+    setFxQuoteMap((prev) => ({ ...prev, [currency]: res.quote }));
+    updateInput((prev) =>
+      currency === 'CHF'
+        ? { ...prev, chfToEurRate: res.quote.rate }
+        : {
+            ...prev,
+            fxRatesToEur: {
+              ...prev.fxRatesToEur,
+              [currency]: res.quote.rate,
+            },
+          },
+    );
   };
 
   const handleCountryChange = (nextCountry: GrossNetCountry) => {
@@ -315,7 +344,7 @@ export function GrossNetModal({
           <div className="gn-positions-list">
             {input.positions.map((pos) => {
               const isFixedNet = pos.kind === 'other_net';
-              const posCurrency: GrossNetCurrency = pos.currency ?? calcCurrency;
+              const posCurrency: GrossNetPositionCurrency = pos.currency ?? calcCurrency;
               const rawYear = pos.amount * pos.multiplier;
               return (
                 <div key={pos.id} className="gn-position-row">
@@ -389,14 +418,17 @@ export function GrossNetModal({
                         className="gn-pos-currency"
                         value={posCurrency}
                         onChange={(e) => {
-                          const nextCur = e.target.value as GrossNetCurrency;
+                          const nextCur = e.target.value as GrossNetPositionCurrency;
                           updatePosition(pos.id, {
                             currency: nextCur === calcCurrency ? undefined : nextCur,
                           });
                         }}
                       >
-                        <option value="EUR">EUR</option>
-                        <option value="CHF">CHF</option>
+                        {GROSS_NET_POSITION_CURRENCIES.map((cur) => (
+                          <option key={cur} value={cur}>
+                            {cur}
+                          </option>
+                        ))}
                       </select>
                     </div>
 
@@ -447,59 +479,76 @@ export function GrossNetModal({
 
           {showFxControl && (
             <div className="gn-fx-box">
-              <div className="gn-fx-row">
-                <label htmlFor="gn-fx-rate">{ui.gnFxRateLabel}</label>
-                <WheelNumberInput
-                  id="gn-fx-rate"
-                  min={0.1}
-                  max={10}
-                  step={0.01}
-                  decimals={4}
-                  value={fxRate}
-                  onValueChange={(next) => {
-                    setFxQuote(null);
-                    setFxError(null);
-                    updateInput((prev) => ({
-                      ...prev,
-                      chfToEurRate: Math.min(10, Math.max(0.1, next)),
-                    }));
-                  }}
-                />
-                <span>EUR</span>
-                <div className="gn-fx-buttons">
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={fxLoading}
-                    onClick={() => {
-                      void handleFetchEcbRate('latest');
-                    }}
-                  >
-                    {fxLoading ? ui.gnFxLoading : ui.gnBtnFetchEcbLatest}
-                  </button>
-                  {canFetchYearAvg && (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={fxLoading}
-                      onClick={() => {
-                        void handleFetchEcbRate('year_average');
-                      }}
-                    >
-                      {ui.gnBtnFetchEcbYearAvg} {input.year}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <span className="hint-text gn-fx-meta">
-                {fxError
-                  ? `${ui.gnFxFetchErrorPrefix} ${fxError}`
-                  : fxQuote
-                    ? fxQuote.kind === 'latest'
-                      ? `${ui.gnFxQuoteLatestPrefix} ${fxQuote.asOf} (${fxQuote.source})`
-                      : `${ui.gnFxQuoteAvgPrefix} ${fxQuote.asOf} (${fxQuote.source})`
-                    : ui.gnFxOptInHint}
-              </span>
+              {activeFxCurrencies.map((cur) => {
+                const isLoading = Boolean(fxLoadingMap[cur]);
+                const quote = fxQuoteMap[cur];
+                const err = fxErrorMap[cur];
+                return (
+                  <div key={cur} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <div className="gn-fx-row">
+                      <label htmlFor={`gn-fx-rate-${cur}`}>1 {cur} =</label>
+                      <WheelNumberInput
+                        id={`gn-fx-rate-${cur}`}
+                        min={0.05}
+                        max={20}
+                        step={0.01}
+                        decimals={4}
+                        value={fxRates[cur]}
+                        onValueChange={(next) => {
+                          const clamped = Math.min(20, Math.max(0.05, next));
+                          setFxQuoteMap((prev) => ({ ...prev, [cur]: undefined }));
+                          setFxErrorMap((prev) => ({ ...prev, [cur]: undefined }));
+                          updateInput((prev) =>
+                            cur === 'CHF'
+                              ? { ...prev, chfToEurRate: clamped }
+                              : {
+                                  ...prev,
+                                  fxRatesToEur: {
+                                    ...prev.fxRatesToEur,
+                                    [cur]: clamped,
+                                  },
+                                },
+                          );
+                        }}
+                      />
+                      <span>EUR</span>
+                      <div className="gn-fx-buttons">
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={isLoading}
+                          onClick={() => {
+                            void handleFetchEcbRate(cur, 'latest');
+                          }}
+                        >
+                          {isLoading ? ui.gnFxLoading : ui.gnBtnFetchEcbLatest}
+                        </button>
+                        {canFetchYearAvg && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            disabled={isLoading}
+                            onClick={() => {
+                              void handleFetchEcbRate(cur, 'year_average');
+                            }}
+                          >
+                            {ui.gnBtnFetchEcbYearAvg} {input.year}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <span className="hint-text gn-fx-meta">
+                      {err
+                        ? `${ui.gnFxFetchErrorPrefix} ${err}`
+                        : quote
+                          ? quote.kind === 'latest'
+                            ? `${ui.gnFxQuoteLatestPrefix} ${quote.asOf} (${quote.source})`
+                            : `${ui.gnFxQuoteAvgPrefix} ${quote.asOf} (${quote.source})`
+                          : ui.gnFxOptInHint}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

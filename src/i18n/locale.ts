@@ -54,16 +54,24 @@ export function writeStoredLocale(locale: Locale): void {
 export function formatCurrency(
   amount: number,
   locale: Locale,
-  currency: 'EUR' | 'CHF' = 'EUR',
+  currency: 'EUR' | 'CHF' | 'USD' | 'GBP' = 'EUR',
 ): string {
   const tag =
     currency === 'CHF'
       ? locale === 'de'
         ? 'de-CH'
         : 'en-CH'
-      : locale === 'de'
-        ? 'de-AT'
-        : 'en-IE';
+      : currency === 'USD'
+        ? locale === 'de'
+          ? 'de-AT'
+          : 'en-US'
+        : currency === 'GBP'
+          ? locale === 'de'
+            ? 'de-AT'
+            : 'en-GB'
+          : locale === 'de'
+            ? 'de-AT'
+            : 'en-IE';
   const safe = Object.is(amount, -0) ? 0 : amount;
   return new Intl.NumberFormat(tag, {
     style: 'currency',

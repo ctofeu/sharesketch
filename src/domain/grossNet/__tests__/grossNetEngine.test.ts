@@ -222,4 +222,42 @@ describe('calculateGrossNet (position-based AT/DE/CH)', () => {
     expect(res.warnings.some((w) => w.code === 'gross_net_fx_applied')).toBe(true);
     expect(convertCurrencyAmount(12300, 'EUR', 'CHF', 1.05)).toBeCloseTo(11714.29, 2);
   });
+
+  it('converts USD and GBP positions cleanly in AT (EUR) and CH (CHF via EUR pivot)', () => {
+    const atRes = calculateGrossNet(
+      makeInput({
+        country: 'AT',
+        year: 2026,
+        fxRatesToEur: { USD: 0.9, GBP: 1.2 },
+        positions: [
+          { id: 'pos_1', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 1, currency: 'EUR' },
+          { id: 'pos_2', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 1, currency: 'USD' },
+          { id: 'pos_3', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 1, currency: 'GBP' },
+        ],
+      }),
+    );
+    // 1000 + 900 + 1200 = 3100 EUR
+    expect(atRes.maintenanceNetAnnual).toBeCloseTo(3100, 2);
+    expect(atRes.warnings.find((w) => w.code === 'gross_net_fx_applied')?.params?.currencies).toBe(
+      'USD, GBP',
+    );
+
+    const chRes = calculateGrossNet(
+      makeInput({
+        country: 'CH',
+        year: 2026,
+        chfToEurRate: 1.05,
+        fxRatesToEur: { USD: 0.84, GBP: 1.26 },
+        positions: [
+          { id: 'pos_1', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 1, currency: 'USD' }, // 840 EUR -> 800 CHF
+          { id: 'pos_2', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 1, currency: 'GBP' }, // 1260 EUR -> 1200 CHF
+        ],
+      }),
+    );
+    expect(chRes.currency).toBe('CHF');
+    expect(chRes.maintenanceNetAnnual).toBeCloseTo(2000, 2);
+    expect(chRes.warnings.find((w) => w.code === 'gross_net_fx_applied')?.params?.currencies).toBe(
+      'CHF, USD, GBP',
+    );
+  });
 });

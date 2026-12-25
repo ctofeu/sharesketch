@@ -53,6 +53,39 @@ describe('private Gross-to-Net codec, share rejection & storage (positions schem
       input: { ...input, chfToEurRate: 25 },
     });
     expect(importPrivateGrossNetJson(badFx).ok).toBe(false);
+
+    // USD / GBP + fxRatesToEur roundtrip and strict rejection
+    const fxMulti = {
+      ...input,
+      fxRatesToEur: { USD: 0.91, GBP: 1.18 },
+      positions: [
+        { id: 'pos_1', kind: 'employed' as const, basis: 'gross' as const, amount: 4000, multiplier: 12, currency: 'USD' as const },
+        { id: 'pos_2', kind: 'other_net' as const, basis: 'net' as const, amount: 500, multiplier: 12, currency: 'GBP' as const },
+      ],
+    };
+    const parsedMulti = importPrivateGrossNetJson(exportPrivateGrossNetJson(fxMulti, false));
+    expect(parsedMulti.ok).toBe(true);
+    if (parsedMulti.ok) {
+      expect(parsedMulti.input.fxRatesToEur).toEqual({ USD: 0.91, GBP: 1.18 });
+      expect(parsedMulti.input.positions[0].currency).toBe('USD');
+      expect(parsedMulti.input.positions[1].currency).toBe('GBP');
+    }
+
+    const badFxKey = JSON.stringify({
+      kind: 'sharesketch_gross_net_private',
+      v: 1,
+      localOnly: true,
+      input: { ...input, fxRatesToEur: { JPY: 0.006 } },
+    });
+    expect(importPrivateGrossNetJson(badFxKey).ok).toBe(false);
+
+    const badFxValue = JSON.stringify({
+      kind: 'sharesketch_gross_net_private',
+      v: 1,
+      localOnly: true,
+      input: { ...input, fxRatesToEur: { USD: 50 } },
+    });
+    expect(importPrivateGrossNetJson(badFxValue).ok).toBe(false);
   });
 
   it('strictly rejects unknown PII keys on input and inside positions', () => {

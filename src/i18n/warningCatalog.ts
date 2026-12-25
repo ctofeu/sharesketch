@@ -115,8 +115,13 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
         return `Steuerklasse ${str(p, 'taxClass')} dient nur als Orientierung; maßgeblich ist die Jahresveranlagung.`;
       case 'ch_tax_estimate_hint':
         return `Indikativer effektiver Steuersatz (${str(p, 'ratePct')} %) verwendet. Für mehr Genauigkeit eigenen Gemeindesatz eintragen.`;
-      case 'gross_net_fx_applied':
+      case 'gross_net_fx_applied': {
+        const curs = str(p, 'currencies');
+        if (curs && curs !== 'CHF') {
+          return `Gemischte Positionswährungen (${curs}) wurden in ${str(p, 'currency')} umgerechnet.`;
+        }
         return `Gemischte Positionswährungen wurden mit 1 CHF = ${str(p, 'fxRate')} EUR in ${str(p, 'currency')} umgerechnet.`;
+      }
       default:
         return warning.message;
     }
@@ -211,8 +216,13 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
       return `Tax class ${str(p, 'taxClass')} is an orientation only; the final tax depends on annual assessment.`;
     case 'ch_tax_estimate_hint':
       return `Using indicative effective tax rate (${str(p, 'ratePct')}%). Enter your municipal rate to refine.`;
-    case 'gross_net_fx_applied':
+    case 'gross_net_fx_applied': {
+      const curs = str(p, 'currencies');
+      if (curs && curs !== 'CHF') {
+        return `Mixed position currencies (${curs}) were converted into ${str(p, 'currency')}.`;
+      }
       return `Mixed position currencies were converted into ${str(p, 'currency')} using 1 CHF = ${str(p, 'fxRate')} EUR.`;
+    }
     default:
       return warning.message;
   }
