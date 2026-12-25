@@ -3,6 +3,7 @@ import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface ShareBarProps {
   ui: UiCatalog;
+  onOpenPrompts: () => void;
   onExportJson: () => void;
   onOpenImportJson: () => void;
   onCopyUrl: () => void;
@@ -13,6 +14,7 @@ interface ShareBarProps {
 
 export function ShareBar({
   ui,
+  onOpenPrompts,
   onExportJson,
   onOpenImportJson,
   onCopyUrl,
@@ -39,6 +41,9 @@ export function ShareBar({
       <div className="share-row">
         <span className="share-bar-title">{ui.shareBarTitle}</span>
         <div className="share-actions">
+          <button type="button" className="btn" onClick={onOpenPrompts}>
+            {ui.btnPromptLibrary}
+          </button>
           <button type="button" className="btn" onClick={onExportJson}>
             {ui.btnExportJson}
           </button>

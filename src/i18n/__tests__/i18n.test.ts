@@ -9,6 +9,7 @@ import {
 } from '../entityLabels';
 import { LEGAL_CATALOG, resolveJurisdictionKey } from '../legalCatalog';
 import { detectInitialLocale } from '../locale';
+import { PROMPT_TEMPLATES, renderPromptTemplate } from '../promptTemplates';
 import { UI_CATALOG } from '../uiCatalog';
 
 describe('i18n catalogs & locale separation', () => {
@@ -30,6 +31,17 @@ describe('i18n catalogs & locale separation', () => {
     for (const locale of ['de', 'en'] as const) {
       for (const key of ['generic', 'AT', 'DE', 'CH'] as const) {
         expect(LEGAL_CATALOG[locale].jurisdictions[key].originalTerm.length).toBeGreaterThan(0);
+        if (key !== 'generic') {
+          expect(LEGAL_CATALOG[locale].jurisdictions[key].officialLinks.length).toBeGreaterThan(0);
+          for (const link of LEGAL_CATALOG[locale].jurisdictions[key].officialLinks) {
+            expect(link.url.startsWith('https://')).toBe(true);
+          }
+        }
+      }
+      for (const tpl of PROMPT_TEMPLATES) {
+        const text = renderPromptTemplate(tpl.id, locale, 'parent_a');
+        expect(text.length).toBeGreaterThan(50);
+        expect(text).not.toContain('Max Mustermann');
       }
     }
 

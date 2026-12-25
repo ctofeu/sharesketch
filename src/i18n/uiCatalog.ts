@@ -164,12 +164,29 @@ export interface UiCatalog {
   spousalSelectSecondHint: string;
   spousalChildDeductionLabel: string;
   spousalPostChildBaseLabel: string;
+  btnPromptLibrary: string;
+  promptModalTitle: string;
+  promptModalSubtitle: string;
+  promptPrivacyWarning: string;
+  promptTargetParentLabel: string;
+  promptCopyBtn: string;
+  promptCopiedBtn: string;
+  promptOpenImportBtn: string;
+  promptBadgePartial: string;
+  promptBadgeFull: string;
+  statusPartialImported: string;
+  importPartialHint: string;
+  btnPrivacyLegal: string;
+  privacyModalTitle: string;
+  privacyLinksHeading: string;
+  btnClearAllLocalData: string;
+  statusAllLocalDataCleared: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
   de: {
     appTitle: 'ShareSketch',
-    appSubtitle: 'Szenario- und Ausgleichsrechner (V1 Prototyp)',
+    appSubtitle: 'Szenario- und Ausgleichsrechner (lokal & pseudonymisiert)',
     modelBadge: 'Modell: generic_v1',
     languageLabel: 'Sprache',
     resetButton: 'Zurücksetzen',
@@ -238,7 +255,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     qrFallbackExportJson: 'Als JSON exportieren',
     qrClose: 'Schließen',
     importModalTitle: 'JSON importieren',
-    importModalSubtitle: 'Strikte Schema-Prüfung (v === 1, modelId === "generic_v1", ohne lang/region/Klarnamen).',
+    importModalSubtitle: 'Strikte Schema-Prüfung (v: 1, v: 2 oder Teil-Import mit partial: true; ohne lang/region/Klarnamen).',
     importFileLabel: 'JSON-Datei auswählen',
     importPasteLabel: 'Oder JSON direkt einfügen',
     importPastePlaceholder: '{"v":1,"modelId":"generic_v1",...}',
@@ -262,7 +279,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     calcFormulaToggle: 'Ergebnis-Rechnung einfügen',
     calcError: 'Ungültiger Ausdruck oder Division durch 0.',
     directToChildToggle: 'Zahlung direkt an child_1 (z. B. 19+ / eigener Haushalt)',
-    directToChildHint: 'Beide Elternteile zahlen ihren Beitrag direkt an child_1 — der Betreuungsschlüssel ist in diesem Modus inaktiv.',
+    directToChildHint: 'Alle beteiligten Elternteile zahlen ihren Beitrag direkt an child_1 — der Betreuungsschlüssel ist in diesem Modus inaktiv.',
     directToChildSummary: 'Direktzahlung an child_1',
     directToChildTotalLabel: 'Gesamtbetrag an child_1 (Jahr)',
     childFlowBadge: 'Kindesunterhalt',
@@ -333,10 +350,27 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
       'Bitte ein zweites Elternteil für den Ehegattenunterhalt auswählen.',
     spousalChildDeductionLabel: 'Abzug Kindesunterhalt',
     spousalPostChildBaseLabel: 'Basis nach Kindesunterhalt',
+    btnPromptLibrary: 'Vorlagen / Prompts',
+    promptModalTitle: 'Vorlagenbibliothek (KI-Prompts)',
+    promptModalSubtitle: 'Kopierbare Prompts für Steuerbescheid, Vergleich oder Kalender — anonymisierte JSON-Ausgabe für den Import.',
+    promptPrivacyWarning: 'Wichtig: Schwärze Klarnamen, Adressen, Steuernummern, SVNR/AHV und IBANs vor dem Hochladen in externe KI-Dienste!',
+    promptTargetParentLabel: 'Ziel-Elternteil',
+    promptCopyBtn: 'Prompt kopieren',
+    promptCopiedBtn: 'Kopiert!',
+    promptOpenImportBtn: 'Direkt zu JSON-Import',
+    promptBadgePartial: 'Teil-Import (partial: true)',
+    promptBadgeFull: 'Voll-Import (v: 2)',
+    statusPartialImported: 'Teil-Import wurde erfolgreich in den aktiven Entwurf übernommen.',
+    importPartialHint: 'Unterstützt auch Markdown-Codeblöcke (```json ... ```) und Teil-Importe ("partial": true).',
+    btnPrivacyLegal: 'Datenschutz & Rechtliches',
+    privacyModalTitle: 'Datenschutz, Rechtliches & Quellen',
+    privacyLinksHeading: 'Offizielle Gesetzgeber- & Behörden-Links',
+    btnClearAllLocalData: 'Alle lokalen Daten löschen',
+    statusAllLocalDataCleared: 'Alle lokal gespeicherten Entwürfe wurden gelöscht.',
   },
   en: {
     appTitle: 'ShareSketch',
-    appSubtitle: 'Scenario & Compensation Calculator (V1 Prototype)',
+    appSubtitle: 'Scenario & Compensation Calculator (local & pseudonymized)',
     modelBadge: 'Model: generic_v1',
     languageLabel: 'Language',
     resetButton: 'Reset',
@@ -405,7 +439,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     qrFallbackExportJson: 'Export as JSON',
     qrClose: 'Close',
     importModalTitle: 'Import JSON',
-    importModalSubtitle: 'Strict schema validation (v === 1, modelId === "generic_v1", no lang/region/real names).',
+    importModalSubtitle: 'Strict schema validation (v: 1, v: 2, or partial import with partial: true; no lang/region/real names).',
     importFileLabel: 'Choose JSON file',
     importPasteLabel: 'Or paste JSON directly',
     importPastePlaceholder: '{"v":1,"modelId":"generic_v1",...}',
@@ -429,7 +463,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     calcFormulaToggle: 'Load scenario calculation',
     calcError: 'Invalid expression or division by zero.',
     directToChildToggle: 'Direct payment to child_1 (e.g. 19+ / own household)',
-    directToChildHint: 'Both parents pay their contribution directly to child_1 — care-share split is inactive in this mode.',
+    directToChildHint: 'All participating parents pay their contribution directly to child_1 — care-share split is inactive in this mode.',
     directToChildSummary: 'Direct payment to child_1',
     directToChildTotalLabel: 'Total paid to child_1 (annual)',
     childFlowBadge: 'Child support',
@@ -499,5 +533,22 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSelectSecondHint: 'Please select a second parent for spousal support.',
     spousalChildDeductionLabel: 'Child support deduction',
     spousalPostChildBaseLabel: 'Post-child base',
+    btnPromptLibrary: 'Templates / Prompts',
+    promptModalTitle: 'Prompt Template Library',
+    promptModalSubtitle: 'Copy-ready prompts for tax docs, divorce decrees, or care calendars — outputs anonymized JSON for import.',
+    promptPrivacyWarning: 'Important: Redact real names, addresses, tax/social IDs, and IBANs before uploading documents to external AI services!',
+    promptTargetParentLabel: 'Target parent',
+    promptCopyBtn: 'Copy prompt',
+    promptCopiedBtn: 'Copied!',
+    promptOpenImportBtn: 'Open JSON import',
+    promptBadgePartial: 'Partial import (partial: true)',
+    promptBadgeFull: 'Full import (v: 2)',
+    statusPartialImported: 'Partial import merged into the active draft.',
+    importPartialHint: 'Also accepts Markdown code fences (```json ... ```) and partial imports ("partial": true).',
+    btnPrivacyLegal: 'Privacy & Legal',
+    privacyModalTitle: 'Privacy, Legal & Official Sources',
+    privacyLinksHeading: 'Official legislation & authority links',
+    btnClearAllLocalData: 'Delete all local data',
+    statusAllLocalDataCleared: 'All locally stored drafts have been deleted.',
   },
 };

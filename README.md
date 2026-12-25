@@ -1,39 +1,49 @@
 # ShareSketch
 
-Client-only scenario sketch calculator for income shares, care splits, and non-binding flow checks. Built for static hosting on GitHub Pages with pseudonymized local storage and shareable URL-hash, QR-code, and JSON exports.
+Client-only scenario and compensation sketch calculator for income shares, care splits, and non-binding flow checks. Built for static hosting on GitHub Pages with pseudonymized local storage, shareable URL-hash/QR/JSON exports, and anonymized prompt templates for document-assisted partial JSON imports.
 
-> **Disclaimer:** ShareSketch is a non-binding scenario and UI test tool. It does not provide legal advice, tax calculation, or official maintenance/child-support rulings.
+> **Disclaimer:** ShareSketch is a non-binding scenario tool. It does not provide legal or tax advice (RDG DE / RAO AT / BGFA CH) and does not replace official or court calculations.
 
-## Scope (V1)
+## Current Capabilities
 
-- Single-screen calculator for one reference year (`netAnnual` inputs, salary percentage shares per parent, care-split ratio).
-- Visual cash-flow direction (`parent_a -> parent_b`, `parent_b -> parent_a`, or balanced), shown as annual total with optional `÷ 12` secondary reference.
-- Care-split slider and permanent ratio/percentage inputs with presets (`50 / 50`, `2 / 5`, `4 / 3`, `70 / 30`, `100 / 0`, `0 / 100`), symmetric `>= 10` complement-to-100 auto-fill (suppressed when immediately editing the second field), and sum-preserving mouse-wheel scrolling.
-- Mouse-wheel stepping on numeric fields, age-bracket selector, and slider (`wheel` with `passive: false`; `Shift` + scroll steps net income by `±1000`).
-- Spartan single-field text calculator below the share bar supporting `+`, `-`, `*`, `/` and parentheses (no `eval`, decimal comma and `×`/`÷`/`−` supported), with an optional toggle to load the active child-support calculation as one expression (including `/ 12` in monthly view).
-- Local persistence via `IndexedDB` (with in-memory fallback) using pseudonymized IDs (`parent_a`, `parent_b`, `child_1`) and no mandatory password workflow.
-- Sharing via URL hash (`#s=z.<base64url(deflate-raw(json))>`), QR code (`errorCorrectionLevel: "L"`, 2500-char length guard, and JSON fallback), and strict JSON import/export.
-- Separated UI i18n catalogs (`de`, `en`) and legal/jurisdiction disclaimers, plus compact country-period hooks (`c`, `cp`) prepared for later jurisdiction modules (no `lang` or `region` in share payloads).
+- **Neutral defaults & reset:** Starts and resets cleanly to neutral values (`year`: current year, `50 / 50` care split, `0 € / 0 %` per parent).
+- **Single-screen folder-tab UI:**
+  - **Drafts (`Entwürfe`)** stored locally in `IndexedDB` (up to 10 slots, natural sorting, incremented duplicate labels like `Variante 1` → `Variante 2`, side-by-side comparison, per-slot RAM undo/redo via `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z`).
+  - **Inline reference year** in the inputs heading (`Eingaben (2026)`) with mouse-wheel support.
+  - **Children (`Kind 1..8`)** with optional `ageBracket` **or** birth date (`YYYY`, `YYYY-MM`, `YYYY-MM-DD` with leap-year validation and mid-year age-tier detection), plus optional `direct_to_child` mode.
+  - **Parents (`parent_a..f`)** supporting both **patchwork** (pairwise separation, no cross-netting) and **3+ co-parenting** (ratio mode with `In % umrechnen` + equal split). Participation checkboxes sit top-left on each card; non-participating cards auto-collapse; arbitrary removal renumbers cleanly.
+  - **Multiple spousal support tabs (`Ehegattenunterhalt 1..6`)** across arbitrary 2-parent pairs, strictly separated from `direct_to_child` transfers.
+- **Actual cash-flow previews:** On multi-child scenarios, parent cards show actual outgoing/incoming cash transfers (`zahlt` / `erhält`) rather than gross contributions including in-kind care.
+- **Spartan calculator:** Single-field arithmetic evaluator (`+`, `-`, `*`, `/`, parentheses, comma decimals, `×`/`÷`/`−`, no `eval`) with optional toggle to load the active child-support formula.
+- **Sharing & local-only backup:**
+  - URL hash (`#s=z.<base64url(deflate-raw(json))>`, 2500-char guard with `cp` trimming & JSON fallback) and SVG QR code (`errorCorrectionLevel: "L"`).
+  - Backward-compatible `v: 1` export when no V2-only features are active; strict validation for `v: 1`, `v: 2`, and `partial: true` imports (stripping optional Markdown code fences).
+  - Separate local-only **Store Backup (JSON)** (includes local `region`/`label`; rejected by share importers).
+- **Prompt Template Library & Partial Import:**
+  - Copy-ready bilingual (`de`/`en`) prompts for tax/income statements, divorce/custody agreements, care calendars, and full `v: 2` scenarios.
+  - Outputs strictly anonymized JSON (`partial: true` or full `v: 2`) that merges cleanly into the active draft without real names, IBANs, `lang`, or `region`.
+- **Privacy, Legal & Official Legislation Links:**
+  - Client-only (no cookies, no telemetry, no external runtime scripts, `no-referrer`).
+  - Footer dialog **„Datenschutz & Rechtliches“** explaining GitHub Pages hosting logs, `#s=` URL-fragment boundaries, birth-date minimization, LLM redaction, 1-click **„Alle lokalen Daten löschen“**, and official AT/DE/CH law links (also shown in the result disclaimer):
+    - **AT:** RIS (`ABGB § 231`, `Ehegesetz`), `oesterreich.gv.at`
+    - **DE:** BMJ (`BGB § 1601`, `BGB § 1612b`), OLG Düsseldorf (`Düsseldorfer Tabelle`)
+    - **CH:** Fedlex (`ZGB`, `FamZG`), BSV (`Familienzulagen`)
 
-## V2 Additions (Progressive / Backward-Compatible)
+## Roadmap Status
 
-- **Ruleset adapter contract (`specs/v2-ruleset-adapter.md`):** Pure `RulesetAdapter` interface with `generic_v1` intact and a non-binding `at_stub` placeholder (no national legal formulas yet). Header and disclaimer show active `modelId` and optional local-only `region`.
-- **Direct-to-child opt-in (`direct_to_child`):** Optional toggle (e.g. `19+` / own household) switches child support to two independent transfers (`parent_a → child_1`, `parent_b → child_1`) and hides the care-share slider.
-- **Optional spousal support (`spousal`):** Collapsed opt-in section supporting post-child `income_diff_pct` or fixed `manual` annual amount, rendered as a separate flow card. Never nets transfers addressed to `child_1` against `parent_a ↔ parent_b` spousal support; an informative net strip appears only when both run between `parent_a` and `parent_b`.
-- **Local-only Store Backup (JSON):** Separate backup download/restore including `localMeta.region` and `countryPeriods`, strictly rejected by share JSON importers so local-only metadata is never shared accidentally.
-- **Backward-compatible `v: 1` → `v: 2`:** Default scenarios without V2-only options still export as compact `v: 1` payloads; V1 hashes/JSON upgrade cleanly on import.
-
-Out of scope so far: backend services, authentication, OAuth/Google Sheets API sync, live P2P sync, and jurisdiction-specific legal/tax formulas.
+- **Done:** V1 core, V2 multi-child / multi-parent / multi-spousal / birth-date / folder-tab UI, neutral defaults, parallel AT/DE/CH planning specs, privacy/legal modal, official links, prompt library & partial JSON import.
+- **Next (Step 5):** Implement `V2RulesetAdapter`, versioned annual tables (`2025`/`2026`), and the `at_v1`, `de_v1`, `ch_v1` calculation adapters with reference test suites.
 
 ## Repository Layout
 
-- `specs.md` — V1 specification and payload contract.
-- `specs/v2-ruleset-adapter.md` — V2 ruleset adapter, storage-only `region`, `direct_to_child`, and optional spousal support spec.
-- `src/domain/` — Pure `generic_v1` engine, `RulesetAdapter` + `at_stub`, V2 types/migration/two-stage engine (`v2Types.ts`, `v2Migration.ts`, `v2Engine.ts`), validation, country-period normalization, arithmetic parser, and unit tests.
-- `src/storage/` — Pseudonymized `IndexedDB` store with in-memory fallback, local-only Store Backup JSON helpers, and tests.
-- `src/codec/` — V1 and V2 URL-hash codecs (`#s=z....`), 2500-char guard, SVG QR-code export (`errorCorrectionLevel: "L"`), strict JSON import/export, and roundtrip tests.
-- `src/i18n/` — Separated UI catalogs (`de`, `en`) and legal/jurisdiction disclaimer catalogs.
-- `src/components/` & `src/hooks/` — Single-screen progressive React UI, flow diagrams, share/QR/JSON modals, spartan calculator, and non-passive mouse-wheel hook.
+- `SPECS.md` — Consolidated specification (V1/V2, privacy/DSGVO/revDSG, legal scope, official links, prompt library).
+- `specs/v2-ruleset-adapter.md` — V2 adapter contract, multi-party transfer model, and shared AT/DE/CH gap analysis.
+- `specs/v2-at-ruleset.md`, `specs/v2-de-ruleset.md`, `specs/v2-ch-ruleset.md` — Country ruleset planning specs and reference test cases.
+- `src/domain/` — Pure `generic_v1` & V2 engines, `RulesetAdapter` + `at_stub`, `birthDate.ts`, `v2Migration.ts`, `v2Mutations.ts`, `partialImport.ts`, `scenarioCompare.ts`, `calculator.ts`, and unit tests.
+- `src/storage/` — Pseudonymized `IndexedDB` store with in-memory fallback and local-only Store Backup helpers.
+- `src/codec/` — V1/V2 URL-hash codecs, 2500-char guard, SVG QR export, strict JSON import/export.
+- `src/i18n/` — Separated UI catalogs (`uiCatalog.ts`), legal/privacy/official links (`legalCatalog.ts`), unified entity labels (`entityLabels.ts`), and prompt templates (`promptTemplates.ts`).
+- `src/components/` & `src/hooks/` — Progressive React UI, folder tabs, modals (`QrModal`, `JsonImportModal`, `PromptLibraryModal`, `PrivacyLegalModal`), spartan calculator, mouse-wheel & RAM undo/redo hooks.
 - `.github/workflows/deploy-pages.yml` — CI test, build, and GitHub Pages deployment workflow.
 
 ## Development & Deployment
@@ -46,7 +56,7 @@ npm run typecheck  # Run TypeScript check (tsc --noEmit)
 npm run build      # Typecheck + build static bundle into dist/ (Vite base: "./")
 ```
 
-Push to `main` to trigger `.github/workflows/deploy-pages.yml` (`npm ci`, `npm test`, `npm run build`, `actions/upload-pages-artifact`, and `actions/deploy-pages`). Ensure **Settings → Pages → Build and deployment → Source** is set to **GitHub Actions**.
+Push to `main` to trigger `.github/workflows/deploy-pages.yml`. Ensure **Settings → Pages → Build and deployment → Source** is set to **GitHub Actions**.
 
 ## License
 

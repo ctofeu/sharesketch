@@ -144,7 +144,24 @@ function clonePayload(payload: V1ScenarioPayload | V2ScenarioPayload): V1Scenari
       ...(payload.extraParents
         ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
         : {}),
-      ...(payload.spousal ? { spousal: { ...payload.spousal } } : {}),
+      ...(payload.spousal
+        ? {
+            spousal: {
+              ...payload.spousal,
+              ...(payload.spousal.parentIds
+                ? { parentIds: [...payload.spousal.parentIds] as [string, string] }
+                : {}),
+            },
+          }
+        : {}),
+      ...(payload.extraSpousals
+        ? {
+            extraSpousals: payload.extraSpousals.map((s) => ({
+              ...s,
+              ...(s.parentIds ? { parentIds: [...s.parentIds] as [string, string] } : {}),
+            })),
+          }
+        : {}),
     };
   }
 

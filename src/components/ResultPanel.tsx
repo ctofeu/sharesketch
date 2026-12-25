@@ -458,6 +458,21 @@ export function ResultPanel({
           <em>{jurisdiction.originalTerm}</em>
           {localRegion ? ` · ${ui.localRegionBadgePrefix}: ${localRegion}` : ''}
         </div>
+        {jurisdiction.officialLinks.length > 0 && (
+          <div className="legal-links-row">
+            {jurisdiction.officialLinks.map((link) => (
+              <a
+                key={link.url}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="legal-ext-link"
+              >
+                {link.label} ↗
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

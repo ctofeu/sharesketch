@@ -2,49 +2,118 @@ import type { Locale } from './locale';
 
 export type JurisdictionKey = 'generic' | 'AT' | 'DE' | 'CH';
 
+export interface LegalReferenceLink {
+  label: string;
+  url: string;
+}
+
 export interface JurisdictionNotice {
   label: string;
   originalTerm: string;
   note: string;
+  officialLinks: readonly LegalReferenceLink[];
 }
 
 export interface LegalCatalog {
   nonBindingDisclaimer: string;
   modelScopeNote: string;
+  legalScopeNote: string;
+  privacyTitle: string;
+  privacyClientOnly: string;
+  privacyHostingNote: string;
+  privacyFragmentCaveat: string;
+  privacyBirthDateNote: string;
+  privacyLlmRedaction: string;
   jurisdictions: Readonly<Record<JurisdictionKey, JurisdictionNotice>>;
 }
 
 /**
- * Strictly separated legal/disclaimer and jurisdiction catalog.
- * UI strings live in `uiCatalog.ts`; legal notices and original-language
- * jurisdiction terminology are maintained independently here.
+ * Strictly separated legal/disclaimer, privacy, and jurisdiction catalog.
+ * UI strings live in `uiCatalog.ts`; legal notices, official legislation links,
+ * and original-language terminology are maintained independently here.
  */
 export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
   de: {
     nonBindingDisclaimer:
       'Szenario-Entwurf (unverbindlich) — kein Rechtsrat, keine behördliche oder gerichtliche Berechnung.',
     modelScopeNote:
-      'Das Modell generic_v1 dient nur zum Testen von Proportionen und UI/UX; Abweichungen durch Einkommensgefälle, Naturalunterhalt, Transferleistungen oder Landesrecht sind in V1 nicht abgebildet.',
+      'Das Modell generic_v1 dient nur zum Testen von Proportionen und UI/UX; Abweichungen durch Einkommensgefälle, Naturalunterhalt, Transferleistungen oder Landesrecht sind in generic_v1 nicht abgebildet.',
+    legalScopeNote:
+      'ShareSketch erbringt keine Rechts- oder Steuerberatung (RDG DE / RAO AT / BGFA CH). Alle Werte, Hinweise und Verlinkungen sind unverbindliche Orientierungshilfen ohne Gewähr.',
+    privacyTitle: 'Datenschutz & technische Grenzen (DSGVO / revDSG)',
+    privacyClientOnly:
+      'Alle Berechnungen und Entwürfe bleiben lokal im Browser (IndexedDB / Arbeitsspeicher). Keine Cookies, kein Tracking, keine Analytics, keine externen Laufzeit-Skripte.',
+    privacyHostingNote:
+      'Beim Laden der statischen Seite über GitHub Pages verarbeitet der Hostinganbieter technisch bedingt übliche Server-Logs (z. B. IP-Adresse, Zeitstempel). Es gilt no-referrer.',
+    privacyFragmentCaveat:
+      'Geteilte Links nutzen das URL-Fragment (#s=...), das technisch nicht an den Server übertragen wird. Dennoch verbleiben geteilte Links im Browser-Verlauf, in Messengern, E-Mails und Screenshots und können nicht zurückgerufen werden.',
+    privacyBirthDateNote:
+      'Für maximale Datensparsamkeit genügen Altersgruppe oder Geburtsjahr (YYYY). Monat/Tag (YYYY-MM / YYYY-MM-DD) werden im Share-Link mitübertragen.',
+    privacyLlmRedaction:
+      'ShareSketch selbst lädt keine Dokumente hoch. Wenn du Prompt-Vorlagen mit einem externen KI-Dienst nutzt, schwärze Klarnamen, Adressen, Steuernummern, SVNR/AHV und IBANs unbedingt vor dem Hochladen.',
     jurisdictions: {
       generic: {
         label: 'Generisches Modell',
         originalTerm: 'generic_v1',
         note: 'Neutrales Proportionsmodell ohne landesrechtliche Regeln.',
+        officialLinks: [],
       },
       AT: {
-        label: 'Österreich (V1 nutzt generic_v1)',
+        label: 'Österreich (generic_v1 aktiv)',
         originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-        note: 'Länderspezifische AT-Regeln (z. B. Familienbeihilfe, Prozentmethode, Regelbedarf) sind nicht Teil von V1.',
+        note: 'Länderspezifische AT-Regeln (Prozentmethode, Regelbedarf, Familienbeihilfe) folgen in einem künftigen Adapter.',
+        officialLinks: [
+          {
+            label: 'RIS: ABGB § 231',
+            url: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622&Paragraf=231',
+          },
+          {
+            label: 'RIS: Ehegesetz',
+            url: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001871',
+          },
+          {
+            label: 'oesterreich.gv.at: Unterhalt',
+            url: 'https://www.oesterreich.gv.at/themen/familie_und_partnerschaft/scheidung/Seite.100020.html',
+          },
+        ],
       },
       DE: {
-        label: 'Deutschland (V1 nutzt generic_v1)',
+        label: 'Deutschland (generic_v1 aktiv)',
         originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
-        note: 'Länderspezifische DE-Regeln (z. B. Düsseldorfer Tabelle, Kindergeld) sind nicht Teil von V1.',
+        note: 'Länderspezifische DE-Regeln (Düsseldorfer Tabelle, Kindergeld) folgen in einem künftigen Adapter.',
+        officialLinks: [
+          {
+            label: 'BMJ: BGB § 1601',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1601.html',
+          },
+          {
+            label: 'BMJ: BGB § 1612b (Kindergeld)',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1612b.html',
+          },
+          {
+            label: 'OLG Düsseldorf: Düsseldorfer Tabelle',
+            url: 'https://www.olg-duesseldorf.nrw.de/infos/Duesseldorfer_Tabelle/',
+          },
+        ],
       },
       CH: {
-        label: 'Schweiz (V1 nutzt generic_v1)',
+        label: 'Schweiz (generic_v1 aktiv)',
         originalTerm: 'Kindesunterhalt (Bar- & Betreuungsunterhalt)',
-        note: 'Kantonale bzw. CH-spezifische Regeln sind nicht Teil von V1.',
+        note: 'CH-spezifische Regeln (zweistufige Methode, Familienzulagen) folgen in einem künftigen Adapter.',
+        officialLinks: [
+          {
+            label: 'Fedlex: ZGB (SR 210)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/de',
+          },
+          {
+            label: 'Fedlex: FamZG (SR 836.2)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/2008/756/de',
+          },
+          {
+            label: 'BSV: Familienzulagen',
+            url: 'https://www.bsv.admin.ch/bsv/de/home/sozialversicherungen/famz.html',
+          },
+        ],
       },
     },
   },
@@ -52,27 +121,83 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
     nonBindingDisclaimer:
       'Scenario draft (non-binding) — not legal advice, not an official or court calculation.',
     modelScopeNote:
-      'The generic_v1 model is strictly for testing proportions and UI/UX; deviations from income disparities, in-kind maintenance, public transfers, or national law are not modeled in V1.',
+      'The generic_v1 model is strictly for testing proportions and UI/UX; deviations from income disparities, in-kind maintenance, public transfers, or national law are not modeled in generic_v1.',
+    legalScopeNote:
+      'ShareSketch does not provide legal or tax advice (RDG DE / RAO AT / BGFA CH). All values, notes, and links are non-binding references without warranty.',
+    privacyTitle: 'Privacy & Technical Boundaries (GDPR / Swiss revDSG)',
+    privacyClientOnly:
+      'All calculations and drafts stay locally in your browser (IndexedDB / memory). No cookies, no tracking, no analytics, no external runtime scripts.',
+    privacyHostingNote:
+      'When loading static assets via GitHub Pages, the hosting provider processes standard technical access logs (e.g., IP address, timestamp). Referrer policy is set to no-referrer.',
+    privacyFragmentCaveat:
+      'Share links use the URL fragment (#s=...), which browsers do not transmit to the server. However, shared links remain in browser history, messengers, emails, and screenshots and cannot be revoked.',
+    privacyBirthDateNote:
+      'For maximum data minimization, use an age bracket or birth year only (YYYY). Month/day (YYYY-MM / YYYY-MM-DD) are included in shared links.',
+    privacyLlmRedaction:
+      'ShareSketch never uploads documents. If you use the prompt templates with an external AI service, redact real names, addresses, tax/social IDs, and IBANs before uploading.',
     jurisdictions: {
       generic: {
         label: 'Generic model',
         originalTerm: 'generic_v1',
         note: 'Neutral proportional model with no national legal rules.',
+        officialLinks: [],
       },
       AT: {
-        label: 'Austria (V1 runs generic_v1)',
+        label: 'Austria (generic_v1 active)',
         originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-        note: 'AT-specific legal rules (e.g. family allowance, percentage method) are outside V1 scope.',
+        note: 'AT-specific legal rules (percentage method, Regelbedarf, family allowance) are planned for a future adapter.',
+        officialLinks: [
+          {
+            label: 'RIS: ABGB § 231',
+            url: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622&Paragraf=231',
+          },
+          {
+            label: 'RIS: Ehegesetz',
+            url: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001871',
+          },
+          {
+            label: 'oesterreich.gv.at: Child support',
+            url: 'https://www.oesterreich.gv.at/themen/familie_und_partnerschaft/scheidung/Seite.100020.html',
+          },
+        ],
       },
       DE: {
-        label: 'Germany (V1 runs generic_v1)',
+        label: 'Germany (generic_v1 active)',
         originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
-        note: 'DE-specific legal rules (e.g. Düsseldorf Table, child benefit) are outside V1 scope.',
+        note: 'DE-specific legal rules (Düsseldorf Table, child benefit) are planned for a future adapter.',
+        officialLinks: [
+          {
+            label: 'BMJ: BGB § 1601',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1601.html',
+          },
+          {
+            label: 'BMJ: BGB § 1612b (Kindergeld)',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1612b.html',
+          },
+          {
+            label: 'OLG Düsseldorf: Düsseldorfer Tabelle',
+            url: 'https://www.olg-duesseldorf.nrw.de/infos/Duesseldorfer_Tabelle/',
+          },
+        ],
       },
       CH: {
-        label: 'Switzerland (V1 runs generic_v1)',
+        label: 'Switzerland (generic_v1 active)',
         originalTerm: 'Kindesunterhalt (Bar- & Betreuungsunterhalt)',
-        note: 'Cantonal and CH-specific legal rules are outside V1 scope.',
+        note: 'CH-specific rules (two-stage method, family allowances) are planned for a future adapter.',
+        officialLinks: [
+          {
+            label: 'Fedlex: ZGB (SR 210)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/de',
+          },
+          {
+            label: 'Fedlex: FamZG (SR 836.2)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/2008/756/de',
+          },
+          {
+            label: 'FSIO: Family allowances',
+            url: 'https://www.bsv.admin.ch/bsv/de/home/sozialversicherungen/famz.html',
+          },
+        ],
       },
     },
   },

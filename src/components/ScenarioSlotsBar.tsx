@@ -3,7 +3,7 @@ import { compareScenariosV2 } from '../domain/scenarioCompare';
 import type { LocalScenarioRecord, V1ScenarioPayload } from '../domain/types';
 import { migrateV1ToV2 } from '../domain/v2Migration';
 import type { V2ScenarioPayload } from '../domain/v2Types';
-import { compareNaturalId } from '../i18n/entityLabels';
+import { compareNaturalId, formatParentName } from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { MAX_LOCAL_SLOTS, MAX_SLOT_LABEL_LENGTH } from '../storage/scenarioStore';
@@ -195,13 +195,13 @@ export function ScenarioSlotsBar({
                   <td>{formatSignedCurrency(comparison.totalDemandDiff, locale)}</td>
                 </tr>
                 <tr>
-                  <td>{ui.breakdownContributionA}</td>
+                  <td>{`${ui.contributionPreview} ${formatParentName('parent_a', locale)}`}</td>
                   <td>{formatCurrency(comparison.base.childSupport.contributionA, locale)}</td>
                   <td>{formatCurrency(comparison.other.childSupport.contributionA, locale)}</td>
                   <td>{formatSignedCurrency(comparison.contributionADiff, locale)}</td>
                 </tr>
                 <tr>
-                  <td>{ui.breakdownContributionB}</td>
+                  <td>{`${ui.contributionPreview} ${formatParentName('parent_b', locale)}`}</td>
                   <td>{formatCurrency(comparison.base.childSupport.contributionB, locale)}</td>
                   <td>{formatCurrency(comparison.other.childSupport.contributionB, locale)}</td>
                   <td>{formatSignedCurrency(comparison.contributionBDiff, locale)}</td>

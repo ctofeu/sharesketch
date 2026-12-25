@@ -1,5 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
-import { importScenarioV2Json } from '../codec/v2ShareCodec';
+import {
+  importScenarioOrPartialJson,
+  type V2PartialImportPayload,
+} from '../domain/partialImport';
 import type { V2ScenarioPayload } from '../domain/v2Types';
 import type { ValidationIssue } from '../domain/validation';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -7,10 +10,16 @@ import type { UiCatalog } from '../i18n/uiCatalog';
 interface JsonImportModalProps {
   ui: UiCatalog;
   onImport: (payload: V2ScenarioPayload) => void;
+  onImportPartial: (partial: V2PartialImportPayload) => boolean;
   onClose: () => void;
 }
 
-export function JsonImportModal({ ui, onImport, onClose }: JsonImportModalProps) {
+export function JsonImportModal({
+  ui,
+  onImport,
+  onImportPartial,
+  onClose,
+}: JsonImportModalProps) {
   const [rawJson, setRawJson] = useState('');
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
 
@@ -35,9 +44,14 @@ export function JsonImportModal({ ui, onImport, onClose }: JsonImportModalProps)
   };
 
   const handleValidateAndLoad = () => {
-    const result = importScenarioV2Json(rawJson);
+    const result = importScenarioOrPartialJson(rawJson);
     if (!result.ok) {
       setIssues(result.issues);
+      return;
+    }
+    if (result.kind === 'partial') {
+      const mergedOk = onImportPartial(result.partial);
+      if (mergedOk) onClose();
       return;
     }
     onImport(result.payload);
@@ -84,6 +98,7 @@ export function JsonImportModal({ ui, onImport, onClose }: JsonImportModalProps)
               if (issues.length > 0) setIssues([]);
             }}
           />
+          <span className="hint-text">{ui.importPartialHint}</span>
         </div>
 
         {issues.length > 0 && (

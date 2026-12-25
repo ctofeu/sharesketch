@@ -1,6 +1,6 @@
 # ShareSketch V2 — Ruleset Adapter Specification
 
-> Status: Draft specification (V1 `specs.md` and `generic_v1` calculation logic in `src/domain/engine.ts` remain unchanged).
+> Status: Draft specification (V1 [SPECS.md](../SPECS.md) and `generic_v1` calculation logic in `src/domain/engine.ts` remain unchanged).
 
 ## 1. Pure `RulesetAdapter` Interface (`src/domain/rulesetAdapter.ts`)
 
@@ -155,7 +155,7 @@ The default screen stays as simple as V1; additional concepts appear strictly vi
 
 Planning Austria ([v2-at-ruleset.md](./v2-at-ruleset.md)), Germany ([v2-de-ruleset.md](./v2-de-ruleset.md)), and Switzerland ([v2-ch-ruleset.md](./v2-ch-ruleset.md)) in parallel surfaces **7 shared gaps** between the current V2 prototype and real national rulesets. All 7 must be resolved cleanly in Step 5 before (or alongside) implementing individual adapters.
 
-> Status: Planning specification only. `specs.md` (V1) and all `src/` runtime code remain unchanged in Step 4.
+> Status: Planning specification only. [SPECS.md](../SPECS.md) and all `src/` runtime code remain unchanged in Step 4.
 
 ### 6.1 Upgraded `V2RulesetAdapter` Contract
 The current `RulesetAdapter` operates on `V1ScenarioPayload -> CalculationResult`, which cannot represent multi-child, multi-parent, `direct_to_child`, `spousal`, currency, warnings, or calculation traces.

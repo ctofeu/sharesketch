@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { encodeShareUrl, exportScenarioJson } from './codec/shareCodec';
 import { decodeShareV2Hash, encodeShareV2Url, exportScenarioV2Json } from './codec/v2ShareCodec';
 import { JsonImportModal } from './components/JsonImportModal';
+import { PrivacyLegalModal } from './components/PrivacyLegalModal';
+import { PromptLibraryModal } from './components/PromptLibraryModal';
 import { QrModal } from './components/QrModal';
 import { ResultPanel } from './components/ResultPanel';
 import { ScenarioForm } from './components/ScenarioForm';
@@ -15,6 +17,7 @@ import {
   normalizeRegionCode,
 } from './domain/countryPeriods';
 import { genericV1Adapter, getRulesetAdapter } from './domain/rulesetAdapter';
+import { mergePartialImport, type V2PartialImportPayload } from './domain/partialImport';
 import {
   DEFAULT_COUNTRY,
   DEFAULT_SCENARIO_ID,
@@ -196,6 +199,8 @@ export function App() {
   const [banner, setBanner] = useState<StatusBanner | null>(null);
   const [isQrOpen, setIsQrOpen] = useState<boolean>(false);
   const [isImportOpen, setIsImportOpen] = useState<boolean>(false);
+  const [isPromptsOpen, setIsPromptsOpen] = useState<boolean>(false);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState<boolean>(false);
 
   const storeRef = useRef<ScenarioStore | null>(null);
   const hydratedRef = useRef<boolean>(false);
@@ -879,6 +884,47 @@ export function App() {
     setBanner({ tone: 'ok', text: ui.statusJsonImported });
   };
 
+  const handleImportPartial = (partial: V2PartialImportPayload): boolean => {
+    const merged = mergePartialImport(payload, partial);
+    if (!merged.ok) {
+      setBanner({
+        tone: 'error',
+        text: `${ui.importErrorPrefix} ${merged.issues.map((i) => i.message).join('; ')}`,
+      });
+      return false;
+    }
+    applyImportedPayload(merged.payload);
+    setBanner({ tone: 'ok', text: ui.statusPartialImported });
+    return true;
+  };
+
+  const handleClearAllLocalData = () => {
+    void storeRef.current?.clear();
+    if (window.location.hash) {
+      window.history.replaceState(null, '', getBaseUrlWithoutHash());
+    }
+    const fresh = createDefaultV2Scenario();
+    const freshDraft: DraftSnapshot = {
+      payload: fresh,
+      countryPeriods: [[DEFAULT_COUNTRY]],
+      localRegion: '',
+      localLabel: '',
+    };
+    const freshRecord = buildLocalRecord(
+      DEFAULT_SCENARIO_ID,
+      fresh,
+      [[DEFAULT_COUNTRY]],
+      '',
+      '',
+    );
+    setSlots([freshRecord]);
+    setActiveSlotId(DEFAULT_SCENARIO_ID);
+    setDraft(freshDraft);
+    setHistoryMap(initSlotHistory(createHistoryMap(), DEFAULT_SCENARIO_ID, freshDraft));
+    setShowMonthly(false);
+    setBanner({ tone: 'ok', text: ui.statusAllLocalDataCleared });
+  };
+
   const handleExportStoreBackup = () => {
     const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
     const json = exportStoreBackupJson(record, true);
@@ -1039,6 +1085,7 @@ export function App() {
 
       <ShareBar
         ui={ui}
+        onOpenPrompts={() => setIsPromptsOpen(true)}
         onExportJson={handleExportJson}
         onOpenImportJson={() => setIsImportOpen(true)}
         onCopyUrl={() => {
@@ -1051,7 +1098,16 @@ export function App() {
 
       <SpartanCalculator payload={payload} showMonthly={showMonthly} ui={ui} />
 
-      <footer className="app-footer">{ui.privacyFootNote}</footer>
+      <footer className="app-footer">
+        <span>{ui.privacyFootNote}</span>{' '}
+        <button
+          type="button"
+          className="footer-link-btn"
+          onClick={() => setIsPrivacyOpen(true)}
+        >
+          {ui.btnPrivacyLegal}
+        </button>
+      </footer>
 
       {isQrOpen && (
         <QrModal
@@ -1067,7 +1123,27 @@ export function App() {
         <JsonImportModal
           ui={ui}
           onImport={handleImportJsonSuccess}
+          onImportPartial={handleImportPartial}
           onClose={() => setIsImportOpen(false)}
+        />
+      )}
+
+      {isPromptsOpen && (
+        <PromptLibraryModal
+          parentIds={getAllV2Parents(payload).map((p) => p.id)}
+          locale={locale}
+          ui={ui}
+          onOpenImport={() => setIsImportOpen(true)}
+          onClose={() => setIsPromptsOpen(false)}
+        />
+      )}
+
+      {isPrivacyOpen && (
+        <PrivacyLegalModal
+          locale={locale}
+          ui={ui}
+          onClearAllLocalData={handleClearAllLocalData}
+          onClose={() => setIsPrivacyOpen(false)}
         />
       )}
     </div>
