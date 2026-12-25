@@ -25,6 +25,10 @@ Client-only scenario and compensation sketch calculator for income shares, care 
     - **DE (`de_v1`, EUR):** `Düsseldorfer Tabelle` (15 income groups), `Kindergeld`, active `Bedarfskontrollbetrag` step-down, `Mangelfall`/`Selbstbehalt` scaling, `Erwerbsobliegenheit`, and `Mehr-/Sonderbedarf` notes.
     - **CH (`ch_v1`, CHF):** Two-stage method (`BGE 147 III 265`), `Manko` protection, federal + cantonal `Familienzulagen` (`CH-ZH`, `CH-GE`, `CH-BE`, `CH-BS`, `CH-VD`, `CH-AG`, `CH-ZG`), `Schulstufenmodell` hypothetical income note, and `Art. 286(3) ZGB` notes.
   - All ruleset and gross-to-net warnings are localized in **DE/EN** (`src/i18n/warningCatalog.ts`).
+  - Switching from a national ruleset (`at_v1`, `de_v1`, `ch_v1`) to `generic_v1` automatically carries over effective/implied child percentages, country, and currency.
+- **Child-directed tax measures & alternative Child-Pool mode (`src/domain/childBenefits.ts`):**
+  - Lists all active child benefits and tax credits (AT `Familienbeihilfe` + `Geschwisterstaffelung` + `Kinderabsetzbetrag` + `Schulstartgeld` + `Familienbonus Plus` + `Unterhaltsabsetzbetrag`; DE `Kindergeld`; CH `Familienzulagen`) with recipient payout attribution (`benefitRecipient`, `taxCreditRecipient`).
+  - Optional **Child-Pool** checkbox (`childBenefitsPoolMode`): treats all benefits plus parent percentage contributions as belonging to the child first, then settles by care share.
 - **Private per-parent Gross-to-Net calculator (`Brutto→Netto`, local-only):**
   - Opt-in modal per parent (`IndexedDB` object store `gross_net_private`, `DB_VERSION = 2`) supporting flexible income **positions** (employed, self-employed, childcare benefit, unemployment benefit, other taxable/net) with `Brutto`/`Netto` toggle and arbitrary multipliers (`14`, `12`, `6`, `4.5`, `1`, etc.).
   - Clean overview table showing only **Position | Share (%) | Net/Year | Net/Month**, plus dual separation between **Kontonetto** and **unterhaltsrelevantes Jahresnetto**.
@@ -44,19 +48,19 @@ Client-only scenario and compensation sketch calculator for income shares, care 
 
 ## Roadmap Status
 
-- **Done:** V1 core, V2 multi-child / multi-parent / multi-spousal / birth-date / folder-tab UI, neutral defaults, AT/DE/CH ruleset adapters (`2025`/`2026` tables + `Anspannung`/`Sonderbedarf` notices + DE/EN warning localization + 7 CH cantons), private position-based Gross-to-Net calculator (`DB_VERSION = 2`), clean currency separation + opt-in ECB daily/annual-average FX fetcher (`api.frankfurter.dev`), privacy/legal modal, official links, prompt library & partial JSON import.
+- **Done:** V1 core, V2 multi-child / multi-parent / multi-spousal / birth-date / folder-tab UI, neutral defaults, AT/DE/CH ruleset adapters (`2025`/`2026` tables + `Anspannung`/`Sonderbedarf` notices + DE/EN warning localization + 7 CH cantons), national → `generic_v1` value carry-over, child-benefit breakdown & opt-in Child-Pool mode, private position-based Gross-to-Net calculator (`DB_VERSION = 2`), clean currency separation + opt-in ECB daily/annual-average FX fetcher (`api.frankfurter.dev`), lazy-loaded modal code-splitting, privacy/legal modal, official links, prompt library & partial JSON import.
 - **Potential next refinements:** Separate CH `Barunterhalt` vs. `Betreuungsunterhalt` breakdown, expose additional currencies (`USD`/`GBP`) in the position selector UI, and refine national spousal-support sketches.
 
 ## Repository Layout
 
 - `SPECS.md` — Consolidated specification (V1/V2, AT/DE/CH, Gross-to-Net, FX opt-in, privacy/DSGVO/revDSG, legal scope, official links, prompt library).
 - `specs/v2-ruleset-adapter.md`, `specs/v2-at-ruleset.md`, `specs/v2-de-ruleset.md`, `specs/v2-ch-ruleset.md`, `specs/v2-gross-net-calculator.md` — Ruleset & Gross-to-Net specifications and reference test cases.
-- `src/domain/` — Pure `generic_v1` & V2 engines, `RulesetAdapter` + `at_stub` + `rulesets/{at,de,ch}Ruleset.ts` + versioned tables, `grossNet/`, `birthDate.ts`, `v2Migration.ts`, `v2Mutations.ts`, `partialImport.ts`, `scenarioCompare.ts`, `calculator.ts`, and unit tests.
+- `src/domain/` — Pure `generic_v1` & V2 engines, `RulesetAdapter` + `at_stub` + `rulesets/{at,de,ch}Ruleset.ts` + versioned tables, `childBenefits.ts`, `grossNet/`, `birthDate.ts`, `v2Migration.ts`, `v2Mutations.ts`, `partialImport.ts`, `scenarioCompare.ts`, `calculator.ts`, and unit tests.
 - `src/services/` — Opt-in ECB exchange-rate fetcher (`ecbFxRates.ts`, `api.frankfurter.dev`) and unit tests.
 - `src/storage/` — Pseudonymized `IndexedDB` stores (`scenarios` + `gross_net_private`, `DB_VERSION = 2`) with in-memory fallback and local-only Store Backup helpers.
 - `src/codec/` — V1/V2 URL-hash codecs, 2500-char guard, SVG QR export, strict JSON import/export.
 - `src/i18n/` — Separated UI catalogs (`uiCatalog.ts`), localized warning catalog (`warningCatalog.ts`), legal/privacy/official links (`legalCatalog.ts`), unified entity labels (`entityLabels.ts`), and prompt templates (`promptTemplates.ts`).
-- `src/components/` & `src/hooks/` — Progressive React UI, folder tabs, modals (`QrModal`, `JsonImportModal`, `PromptLibraryModal`, `PrivacyLegalModal`, `GrossNetModal`), spartan calculator, `WheelNumberInput`, callback-ref wheel & RAM undo/redo hooks.
+- `src/components/` & `src/hooks/` — Progressive React UI, folder tabs, lazy-loaded modals (`QrModal`, `JsonImportModal`, `PromptLibraryModal`, `PrivacyLegalModal`, `GrossNetModal`), spartan calculator, `WheelNumberInput`, callback-ref wheel & RAM undo/redo hooks.
 - `.github/workflows/deploy-pages.yml` — CI test, build, and GitHub Pages deployment workflow.
 
 ## Development & Deployment

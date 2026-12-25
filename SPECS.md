@@ -26,7 +26,9 @@ Statischer, client-only Ausgleichs- und Szenario-Rechner (**ShareSketch**) für 
   - Alle Warnungen und Hinweise sind zweisprachig lokalisiert (`src/i18n/warningCatalog.ts`).
 - **Privater Brutto-Netto-Rechner (`Brutto→Netto`, rein lokal):** Positionenbasiertes Modell (`employed`, `self_employed`, `childcare_benefit`, `unemployment_benefit`, `other_taxable`, `other_net`; `Brutto`/`Netto`; freie Vielfachheit `0..36`), saubere Übersichtstabelle (Anteil % & Nettobeitrag), getrenntes `localOnly`-Export-/Import-Format (`sharesketch_gross_net_private`), siehe [specs/v2-gross-net-calculator.md](specs/v2-gross-net-calculator.md).
 - **Saubere Währungstrennung & opt-in EZB-Wechselkurse:** Dynamische `EUR`/`CHF`-Anzeige, Mismatch-Schutz im Variantenvergleich sowie strikt freiwilliger Abruf von EZB-Tages- und Jahresdurchschnittskursen (`src/services/ecbFxRates.ts`, `api.frankfurter.dev`, `no-referrer`, `credentials: 'omit'`).
-- **Vorlagenbibliothek & anonymisierter (Teil-)Import (`partial: true`)** (siehe Abschnitt 9).
+- **Werte-Übernahme (`national → generic_v1`):** Beim Wechsel von `at_v1`, `de_v1` oder `ch_v1` auf `generic_v1` übernimmt `carryOverNationalToGeneric` die effektiven bzw. impliziten Prozentanteile, das Land und die Währung (`EUR`/`CHF`).
+- **Leistungen fürs Kind & alternativer Kind-Pool (`src/domain/childBenefits.ts`):** Aufschlüsselung aller aktiven staatlichen/steuerlichen Maßnahmen (AT `Familienbeihilfe`, `Geschwisterstaffelung`, `Kinderabsetzbetrag`, `Schulstartgeld`, `Familienbonus Plus`, `Unterhaltsabsetzbetrag`; DE `Kindergeld`; CH `Familienzulagen`) mit Auszahlungsempfänger (`benefitRecipient`, `taxCreditRecipient`) und optionaler Checkbox `childBenefitsPoolMode` (werden bei `false`/Standard nicht in den Payload geschrieben → volle V1-Kompatibilität).
+- **Modal-Code-Splitting:** `GrossNetModal`, `QrModal`, `JsonImportModal`, `PromptLibraryModal` und `PrivacyLegalModal` werden per `React.lazy` / `Suspense` erst bei Bedarf nachgeladen.
 
 Explizit **nicht** Teil des aktuellen Stands:
 - Backend, Auth, OAuth/Google-Sheets-Sync, Live-P2P-Sync, automatische externe Requests ohne Klick.

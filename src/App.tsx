@@ -1,16 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { encodeShareUrl, exportScenarioJson } from './codec/shareCodec';
 import { decodeShareV2Hash, encodeShareV2Url, exportScenarioV2Json } from './codec/v2ShareCodec';
-import { GrossNetModal } from './components/GrossNetModal';
-import { JsonImportModal } from './components/JsonImportModal';
-import { PrivacyLegalModal } from './components/PrivacyLegalModal';
-import { PromptLibraryModal } from './components/PromptLibraryModal';
-import { QrModal } from './components/QrModal';
 import { ResultPanel } from './components/ResultPanel';
 import { ScenarioForm } from './components/ScenarioForm';
 import { ScenarioSlotsBar } from './components/ScenarioSlotsBar';
 import { ShareBar } from './components/ShareBar';
 import { SpartanCalculator } from './components/SpartanCalculator';
+
+const GrossNetModal = lazy(() =>
+  import('./components/GrossNetModal').then((m) => ({ default: m.GrossNetModal })),
+);
+const JsonImportModal = lazy(() =>
+  import('./components/JsonImportModal').then((m) => ({ default: m.JsonImportModal })),
+);
+const PrivacyLegalModal = lazy(() =>
+  import('./components/PrivacyLegalModal').then((m) => ({ default: m.PrivacyLegalModal })),
+);
+const PromptLibraryModal = lazy(() =>
+  import('./components/PromptLibraryModal').then((m) => ({ default: m.PromptLibraryModal })),
+);
+const QrModal = lazy(() =>
+  import('./components/QrModal').then((m) => ({ default: m.QrModal })),
+);
 import { computeChildBenefitsSummary } from './domain/childBenefits';
 import {
   compactCountryForPayload,
@@ -1516,62 +1527,64 @@ export function App() {
         </button>
       </footer>
 
-      {isQrOpen && (
-        <QrModal
-          payload={payload}
-          baseUrl={getBaseUrlWithoutHash()}
-          ui={ui}
-          onClose={() => setIsQrOpen(false)}
-          onFallbackExportJson={handleExportJson}
-        />
-      )}
+      <Suspense fallback={null}>
+        {isQrOpen && (
+          <QrModal
+            payload={payload}
+            baseUrl={getBaseUrlWithoutHash()}
+            ui={ui}
+            onClose={() => setIsQrOpen(false)}
+            onFallbackExportJson={handleExportJson}
+          />
+        )}
 
-      {isImportOpen && (
-        <JsonImportModal
-          ui={ui}
-          onImport={handleImportJsonSuccess}
-          onImportPartial={handleImportPartial}
-          onClose={() => setIsImportOpen(false)}
-        />
-      )}
+        {isImportOpen && (
+          <JsonImportModal
+            ui={ui}
+            onImport={handleImportJsonSuccess}
+            onImportPartial={handleImportPartial}
+            onClose={() => setIsImportOpen(false)}
+          />
+        )}
 
-      {isPromptsOpen && (
-        <PromptLibraryModal
-          parentIds={getAllV2Parents(payload).map((p) => p.id)}
-          locale={locale}
-          ui={ui}
-          onOpenImport={() => setIsImportOpen(true)}
-          onClose={() => setIsPromptsOpen(false)}
-        />
-      )}
+        {isPromptsOpen && (
+          <PromptLibraryModal
+            parentIds={getAllV2Parents(payload).map((p) => p.id)}
+            locale={locale}
+            ui={ui}
+            onOpenImport={() => setIsImportOpen(true)}
+            onClose={() => setIsPromptsOpen(false)}
+          />
+        )}
 
-      {isPrivacyOpen && (
-        <PrivacyLegalModal
-          locale={locale}
-          ui={ui}
-          onClearAllLocalData={handleClearAllLocalData}
-          onClose={() => setIsPrivacyOpen(false)}
-        />
-      )}
+        {isPrivacyOpen && (
+          <PrivacyLegalModal
+            locale={locale}
+            ui={ui}
+            onClearAllLocalData={handleClearAllLocalData}
+            onClose={() => setIsPrivacyOpen(false)}
+          />
+        )}
 
-      {grossNetModalParentId && grossNetInitialInput && (
-        <GrossNetModal
-          context={buildGrossNetContext(grossNetModalParentId)}
-          initialInput={grossNetInitialInput}
-          hasSavedRecord={grossNetHasSaved}
-          locale={locale}
-          ui={ui}
-          onSaveInput={(nextInput) => handleSaveGrossNet(grossNetModalParentId, nextInput)}
-          onDeletePrivate={() => handleDeleteGrossNet(grossNetModalParentId)}
-          onApplyNet={(netAnnual, nextInput) => {
-            handleSaveGrossNet(grossNetModalParentId, nextInput);
-            handleParentNetChange(grossNetModalParentId, netAnnual);
-            setGrossNetModalParentId(null);
-            setBanner({ tone: 'ok', text: ui.grossNetStatusApplied });
-          }}
-          onClose={() => setGrossNetModalParentId(null)}
-        />
-      )}
+        {grossNetModalParentId && grossNetInitialInput && (
+          <GrossNetModal
+            context={buildGrossNetContext(grossNetModalParentId)}
+            initialInput={grossNetInitialInput}
+            hasSavedRecord={grossNetHasSaved}
+            locale={locale}
+            ui={ui}
+            onSaveInput={(nextInput) => handleSaveGrossNet(grossNetModalParentId, nextInput)}
+            onDeletePrivate={() => handleDeleteGrossNet(grossNetModalParentId)}
+            onApplyNet={(netAnnual, nextInput) => {
+              handleSaveGrossNet(grossNetModalParentId, nextInput);
+              handleParentNetChange(grossNetModalParentId, netAnnual);
+              setGrossNetModalParentId(null);
+              setBanner({ tone: 'ok', text: ui.grossNetStatusApplied });
+            }}
+            onClose={() => setGrossNetModalParentId(null)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }
