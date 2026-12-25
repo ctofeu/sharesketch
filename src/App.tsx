@@ -88,6 +88,13 @@ import {
   type SlotHistoryMap,
 } from './hooks/useSlotHistory';
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
+import {
+  applyThemeToDocument,
+  nextThemePreference,
+  readStoredTheme,
+  writeStoredTheme,
+  type ThemePreference,
+} from './i18n/theme';
 import { UI_CATALOG } from './i18n/uiCatalog';
 import { clearFxRateCache } from './services/ecbFxRates';
 import {
@@ -185,7 +192,13 @@ function getBaseUrlWithoutHash(): string {
 
 export function App() {
   const [locale, setLocale] = useState<Locale>(() => detectInitialLocale());
+  const [theme, setTheme] = useState<ThemePreference>(() => readStoredTheme());
   const ui = UI_CATALOG[locale];
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
+    writeStoredTheme(theme);
+  }, [theme]);
 
   const initialPayload = useMemo(() => createDefaultV2Scenario(), []);
   const [activeSlotId, setActiveSlotId] = useState<string>(DEFAULT_SCENARIO_ID);
@@ -1375,6 +1388,9 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        {ui.skipToMainLabel}
+      </a>
       <header className="app-header">
         <div className="brand-group">
           <div className="brand-title-row">
@@ -1432,6 +1448,25 @@ export function App() {
               EN
             </button>
           </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label={`${ui.themeToggleLabel}: ${
+              theme === 'system'
+                ? ui.themeSystem
+                : theme === 'light'
+                  ? ui.themeLight
+                  : ui.themeDark
+            }`}
+            title={ui.themeToggleLabel}
+            onClick={() => setTheme((cur) => nextThemePreference(cur))}
+          >
+            {theme === 'system'
+              ? `◐ ${ui.themeSystem}`
+              : theme === 'light'
+                ? `☀ ${ui.themeLight}`
+                : `☾ ${ui.themeDark}`}
+          </button>
           <button type="button" className="btn btn-sm" onClick={handleReset}>
             {ui.resetButton}
           </button>
@@ -1469,7 +1504,7 @@ export function App() {
         onRedo={handleRedo}
       />
 
-      <main className="main-grid">
+      <main id="main-content" className="main-grid">
         <ScenarioForm
           payload={payload}
           result={v2Result}

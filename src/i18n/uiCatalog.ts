@@ -392,6 +392,11 @@ export interface UiCatalog {
   specialNeedsColTotal: string;
   specialNeedsColSplit: string;
   specialNeedsTotalsLabel: string;
+  skipToMainLabel: string;
+  themeToggleLabel: string;
+  themeSystem: string;
+  themeLight: string;
+  themeDark: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -789,6 +794,11 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     specialNeedsColTotal: 'Betrag / Jahr',
     specialNeedsColSplit: 'Aufteilung',
     specialNeedsTotalsLabel: 'Summe je Elternteil',
+    skipToMainLabel: 'Zum Hauptinhalt springen',
+    themeToggleLabel: 'Darstellung wechseln',
+    themeSystem: 'Auto',
+    themeLight: 'Hell',
+    themeDark: 'Dunkel',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1183,5 +1193,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     specialNeedsColTotal: 'Annual amount',
     specialNeedsColSplit: 'Split',
     specialNeedsTotalsLabel: 'Totals per parent',
+    skipToMainLabel: 'Skip to main content',
+    themeToggleLabel: 'Switch theme',
+    themeSystem: 'Auto',
+    themeLight: 'Light',
+    themeDark: 'Dark',
   },
 };
