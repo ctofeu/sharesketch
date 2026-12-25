@@ -52,6 +52,8 @@ export interface CalculationResult {
 }
 
 export interface LocalScenarioMeta {
+  /** Local-only pseudonymized slot label (e.g. "Variante A"). Never exported in share payloads. */
+  label?: string;
   region?: string; // local-only ISO-3166-2, e.g. AT-9, DE-BY, CH-ZH
   countryPeriods: CountryPeriod[];
 }

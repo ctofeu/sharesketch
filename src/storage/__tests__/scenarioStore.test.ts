@@ -2,7 +2,12 @@ import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { importScenarioJson } from '../../codec/shareCodec';
 import { createDefaultScenario, DEFAULT_SCENARIO_ID, type LocalScenarioRecord } from '../../domain/types';
-import { createScenarioStore, exportStoreBackupJson, importStoreBackupJson } from '../scenarioStore';
+import {
+  createNextSlotId,
+  createScenarioStore,
+  exportStoreBackupJson,
+  importStoreBackupJson,
+} from '../scenarioStore';
 
 function makeRecord(overrides?: Partial<LocalScenarioRecord>): LocalScenarioRecord {
   return {
@@ -162,5 +167,39 @@ describe('scenarioStore', () => {
       expect(restored.record.payload).toEqual(v2Record.payload);
       expect(restored.record.localMeta.region).toBe('AT-9');
     }
+  });
+
+  it('lists multiple local slots sorted by updatedAt and sanitizes localMeta.label', async () => {
+    const store = await createScenarioStore({ indexedDB: new IDBFactory() });
+    await store.save(
+      makeRecord({
+        id: 'active_scenario',
+        updatedAt: 100,
+        localMeta: { label: '  Variante   A  ', countryPeriods: [['AT']] },
+      }),
+    );
+    const nextId = createNextSlotId(['active_scenario']);
+    expect(nextId).toBe('slot_2');
+
+    await store.save(
+      makeRecord({
+        id: nextId,
+        updatedAt: 200,
+        localMeta: { label: 'x'.repeat(80), countryPeriods: [['DE']] },
+      }),
+    );
+
+    const listed = await store.list();
+    expect(listed).toHaveLength(2);
+    expect(listed[0].id).toBe('active_scenario');
+    expect(listed[0].localMeta.label).toBe('Variante A');
+    expect(listed[1].id).toBe('slot_2');
+    expect(listed[1].localMeta.label).toHaveLength(40);
+    expect('label' in listed[0].payload).toBe(false);
+
+    const memStore = await createScenarioStore({ indexedDB: null });
+    await memStore.save(makeRecord({ id: 'slot_a', updatedAt: 20 }));
+    await memStore.save(makeRecord({ id: 'slot_b', updatedAt: 10 }));
+    expect((await memStore.list()).map((s) => s.id)).toEqual(['slot_b', 'slot_a']);
   });
 });

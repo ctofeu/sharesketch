@@ -5,6 +5,7 @@ import { JsonImportModal } from './components/JsonImportModal';
 import { QrModal } from './components/QrModal';
 import { ResultPanel } from './components/ResultPanel';
 import { ScenarioForm } from './components/ScenarioForm';
+import { ScenarioSlotsBar } from './components/ScenarioSlotsBar';
 import { ShareBar } from './components/ShareBar';
 import { SpartanCalculator } from './components/SpartanCalculator';
 import {
@@ -19,6 +20,7 @@ import {
   DEFAULT_SCENARIO_ID,
   type AgeBracket,
   type CountryPeriod,
+  type LocalScenarioRecord,
   type V1ScenarioPayload,
 } from './domain/types';
 import { calculateScenarioV2 } from './domain/v2Engine';
@@ -34,9 +36,11 @@ import {
 import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
 import { UI_CATALOG } from './i18n/uiCatalog';
 import {
+  createNextSlotId,
   createScenarioStore,
   exportStoreBackupJson,
   importStoreBackupJson,
+  sanitizeSlotLabel,
   type ScenarioStore,
   type StorageBackend,
 } from './storage/scenarioStore';
@@ -101,6 +105,28 @@ function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null 
   };
 }
 
+function buildLocalRecord(
+  id: string,
+  payload: V2ScenarioPayload,
+  countryPeriods: readonly CountryPeriod[],
+  localRegion: string,
+  localLabel: string,
+): LocalScenarioRecord {
+  const v1Compat = toV1IfCompatible(payload);
+  const region = normalizeRegionCode(localRegion);
+  const label = sanitizeSlotLabel(localLabel);
+  return {
+    id,
+    updatedAt: Date.now(),
+    payload: v1Compat ?? payload,
+    localMeta: {
+      countryPeriods: normalizeCountryPeriods(countryPeriods),
+      ...(label ? { label } : {}),
+      ...(region ? { region } : {}),
+    },
+  };
+}
+
 function getBaseUrlWithoutHash(): string {
   const url = new URL(window.location.href);
   url.hash = '';
@@ -111,9 +137,14 @@ export function App() {
   const [locale, setLocale] = useState<Locale>(() => detectInitialLocale());
   const ui = UI_CATALOG[locale];
 
+  const [activeSlotId, setActiveSlotId] = useState<string>(DEFAULT_SCENARIO_ID);
+  const [slots, setSlots] = useState<LocalScenarioRecord[]>(() => [
+    buildLocalRecord(DEFAULT_SCENARIO_ID, createDefaultV2Scenario(), [[DEFAULT_COUNTRY]], '', ''),
+  ]);
   const [payload, setPayload] = useState<V2ScenarioPayload>(() => createDefaultV2Scenario());
   const [countryPeriods, setCountryPeriods] = useState<CountryPeriod[]>([[DEFAULT_COUNTRY]]);
   const [localRegion, setLocalRegion] = useState<string>('');
+  const [localLabel, setLocalLabel] = useState<string>('');
   const [showMonthly, setShowMonthly] = useState<boolean>(false);
   const [storageBackend, setStorageBackend] = useState<StorageBackend | null>(null);
   const [banner, setBanner] = useState<StatusBanner | null>(null);
@@ -122,6 +153,29 @@ export function App() {
 
   const storeRef = useRef<ScenarioStore | null>(null);
   const hydratedRef = useRef<boolean>(false);
+
+  const upsertSlotInState = useCallback((record: LocalScenarioRecord) => {
+    setSlots((prev) => {
+      const idx = prev.findIndex((s) => s.id === record.id);
+      if (idx === -1) return [...prev, record];
+      const next = [...prev];
+      next[idx] = record;
+      return next;
+    });
+  }, []);
+
+  const applyRecordToEditor = useCallback((record: LocalScenarioRecord) => {
+    const upgraded = record.payload.v === 1 ? migrateV1ToV2(record.payload) : record.payload;
+    setActiveSlotId(record.id);
+    setPayload(upgraded);
+    setCountryPeriods(
+      record.localMeta.countryPeriods.length > 0
+        ? record.localMeta.countryPeriods
+        : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
+    );
+    setLocalRegion(record.localMeta.region ?? '');
+    setLocalLabel(record.localMeta.label ?? '');
+  }, []);
 
   const applyImportedPayload = useCallback((nextPayload: V2ScenarioPayload) => {
     const expanded = expandCountryFromPayload(nextPayload as unknown as V1ScenarioPayload, DEFAULT_COUNTRY);
@@ -143,11 +197,22 @@ export function App() {
       storeRef.current = store;
       setStorageBackend(store.backend);
 
+      const existingSlots = await store.list();
+      if (!active) return;
+
       const hash = window.location.hash;
       if (hash && hash.includes('s=')) {
         const decoded = decodeShareV2Hash(hash);
         if (decoded.ok) {
-          applyImportedPayload(decoded.payload);
+          const expanded = expandCountryFromPayload(
+            decoded.payload as unknown as V1ScenarioPayload,
+            DEFAULT_COUNTRY,
+          );
+          const compacted = withCompactedCountryV2(decoded.payload, expanded);
+          const targetRecord = buildLocalRecord(DEFAULT_SCENARIO_ID, compacted, expanded, '', '');
+          applyRecordToEditor(targetRecord);
+          setSlots(existingSlots.length > 0 ? existingSlots : [targetRecord]);
+          upsertSlotInState(targetRecord);
           setBanner({ tone: 'info', text: UI_CATALOG[locale].statusLoadedFromHash });
           hydratedRef.current = true;
           return;
@@ -155,17 +220,11 @@ export function App() {
         setBanner({ tone: 'error', text: UI_CATALOG[locale].statusHashInvalid });
       }
 
-      const saved = await store.load(DEFAULT_SCENARIO_ID);
-      if (!active) return;
-      if (saved) {
-        const upgraded = saved.payload.v === 1 ? migrateV1ToV2(saved.payload) : saved.payload;
-        setPayload(upgraded);
-        setCountryPeriods(
-          saved.localMeta.countryPeriods.length > 0
-            ? saved.localMeta.countryPeriods
-            : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
-        );
-        setLocalRegion(saved.localMeta.region ?? '');
+      if (existingSlots.length > 0) {
+        const primary =
+          existingSlots.find((s) => s.id === DEFAULT_SCENARIO_ID) ?? existingSlots[0];
+        setSlots(existingSlots);
+        applyRecordToEditor(primary);
       } else if (store.backend === 'memory') {
         setBanner({ tone: 'warn', text: UI_CATALOG[locale].statusMemoryFallback });
       }
@@ -178,7 +237,7 @@ export function App() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyImportedPayload]);
+  }, [applyRecordToEditor, upsertSlotInState]);
 
   // React to hash navigation in the same tab
   useEffect(() => {
@@ -197,24 +256,16 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [applyImportedPayload, ui.statusHashInvalid, ui.statusLoadedFromHash]);
 
-  // Persist pseudonymized scenario locally after hydration
+  // Persist active pseudonymized scenario locally after hydration
   useEffect(() => {
     if (!hydratedRef.current || !storeRef.current) return;
-    const region = normalizeRegionCode(localRegion);
-    const v1Compat = toV1IfCompatible(payload);
+    const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
+    upsertSlotInState(record);
     const timer = window.setTimeout(() => {
-      void storeRef.current?.save({
-        id: DEFAULT_SCENARIO_ID,
-        updatedAt: Date.now(),
-        payload: v1Compat ?? payload,
-        localMeta: {
-          countryPeriods: normalizeCountryPeriods(countryPeriods),
-          ...(region ? { region } : {}),
-        },
-      });
+      void storeRef.current?.save(record);
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [payload, countryPeriods, localRegion]);
+  }, [activeSlotId, payload, countryPeriods, localRegion, localLabel, upsertSlotInState]);
 
   const activeAdapter = useMemo(
     () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
@@ -223,6 +274,50 @@ export function App() {
   const v2Result = useMemo(() => calculateScenarioV2(payload), [payload]);
   const primaryCountry = countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
   const normalizedLocalRegion = normalizeRegionCode(localRegion);
+
+  const flushActiveRecord = useCallback((): LocalScenarioRecord => {
+    const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
+    upsertSlotInState(record);
+    void storeRef.current?.save(record);
+    return record;
+  }, [activeSlotId, payload, countryPeriods, localRegion, localLabel, upsertSlotInState]);
+
+  const handleSelectSlot = (slotId: string) => {
+    if (slotId === activeSlotId) return;
+    flushActiveRecord();
+    const target = slots.find((s) => s.id === slotId);
+    if (!target) return;
+    applyRecordToEditor(target);
+  };
+
+  const handleDuplicateSlot = () => {
+    const current = flushActiveRecord();
+    const nextId = createNextSlotId(slots.map((s) => s.id));
+    const currentName = sanitizeSlotLabel(localLabel) ?? `${ui.slotDefaultPrefix} ${slots.length}`;
+    const copyLabel = sanitizeSlotLabel(`${currentName} (2)`);
+    const cloned: LocalScenarioRecord = {
+      id: nextId,
+      updatedAt: Date.now(),
+      payload: current.payload,
+      localMeta: {
+        ...current.localMeta,
+        ...(copyLabel ? { label: copyLabel } : {}),
+      },
+    };
+    upsertSlotInState(cloned);
+    void storeRef.current?.save(cloned);
+    applyRecordToEditor(cloned);
+  };
+
+  const handleDeleteSlot = (slotId: string) => {
+    if (slots.length <= 1) return;
+    const remaining = slots.filter((s) => s.id !== slotId);
+    setSlots(remaining);
+    void storeRef.current?.delete(slotId);
+    if (slotId === activeSlotId) {
+      applyRecordToEditor(remaining[0]);
+    }
+  };
 
   const handleYearChange = (year: number) => {
     setPayload((prev) => ({ ...prev, year }));
@@ -407,12 +502,19 @@ export function App() {
     setPayload(fresh);
     setCountryPeriods([[DEFAULT_COUNTRY]]);
     setLocalRegion('');
+    setLocalLabel('');
     setShowMonthly(false);
     setBanner(null);
     if (window.location.hash) {
       window.history.replaceState(null, '', getBaseUrlWithoutHash());
     }
-    void storeRef.current?.delete(DEFAULT_SCENARIO_ID);
+    const freshRecord = buildLocalRecord(activeSlotId, fresh, [[DEFAULT_COUNTRY]], '', '');
+    upsertSlotInState(freshRecord);
+    if (slots.length <= 1) {
+      void storeRef.current?.delete(activeSlotId);
+    } else {
+      void storeRef.current?.save(freshRecord);
+    }
   };
 
   const handleExportJson = () => {
@@ -455,19 +557,8 @@ export function App() {
   };
 
   const handleExportStoreBackup = () => {
-    const v1Compat = toV1IfCompatible(payload);
-    const json = exportStoreBackupJson(
-      {
-        id: DEFAULT_SCENARIO_ID,
-        updatedAt: Date.now(),
-        payload: v1Compat ?? payload,
-        localMeta: {
-          countryPeriods: normalizeCountryPeriods(countryPeriods),
-          ...(normalizedLocalRegion ? { region: normalizedLocalRegion } : {}),
-        },
-      },
-      true,
-    );
+    const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
+    const json = exportStoreBackupJson(record, true);
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -487,14 +578,13 @@ export function App() {
       return;
     }
     const { record } = imported;
-    const upgraded = record.payload.v === 1 ? migrateV1ToV2(record.payload) : record.payload;
-    setPayload(upgraded);
-    setCountryPeriods(
-      record.localMeta.countryPeriods.length > 0
-        ? record.localMeta.countryPeriods
-        : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
-    );
-    setLocalRegion(record.localMeta.region ?? '');
+    const restoredRecord: LocalScenarioRecord = {
+      ...record,
+      id: activeSlotId,
+    };
+    applyRecordToEditor(restoredRecord);
+    upsertSlotInState(restoredRecord);
+    void storeRef.current?.save(restoredRecord);
     setBanner({ tone: 'ok', text: ui.statusBackupImported });
   };
 
@@ -565,6 +655,18 @@ export function App() {
           </button>
         </div>
       )}
+
+      <ScenarioSlotsBar
+        slots={slots}
+        activeSlotId={activeSlotId}
+        activeLabel={localLabel}
+        locale={locale}
+        ui={ui}
+        onSelectSlot={handleSelectSlot}
+        onDuplicateSlot={handleDuplicateSlot}
+        onRenameActiveSlot={setLocalLabel}
+        onDeleteSlot={handleDeleteSlot}
+      />
 
       <main className="main-grid">
         <ScenarioForm

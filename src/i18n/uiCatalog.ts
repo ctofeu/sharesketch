@@ -120,6 +120,18 @@ export interface UiCatalog {
   perChildBreakdownTitle: string;
   betweenParentsSummaryTitle: string;
   childCountBadge: string;
+  slotsTitle: string;
+  slotDefaultPrefix: string;
+  slotLabelPlaceholder: string;
+  slotLabelAria: string;
+  btnDuplicateSlot: string;
+  btnDeleteSlot: string;
+  btnCompareSlots: string;
+  compareTitle: string;
+  compareWithLabel: string;
+  compareMetric: string;
+  compareOffsetLabel: string;
+  slotsLocalOnlyHint: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -243,6 +255,18 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     perChildBreakdownTitle: 'Übersicht je Kind',
     betweenParentsSummaryTitle: 'Ausgleich zwischen Eltern (parent_a ↔ parent_b)',
     childCountBadge: 'Kinder',
+    slotsTitle: 'Entwürfe',
+    slotDefaultPrefix: 'Variante',
+    slotLabelPlaceholder: 'Bezeichnung (lokal, z. B. Variante A)',
+    slotLabelAria: 'Lokale Szenario-Bezeichnung',
+    btnDuplicateSlot: '+ Duplizieren',
+    btnDeleteSlot: 'Entwurf löschen',
+    btnCompareSlots: 'Vergleichen',
+    compareTitle: 'Variantenvergleich (Δ = Vergleich − Aktiv)',
+    compareWithLabel: 'Mit:',
+    compareMetric: 'Kennzahl',
+    compareOffsetLabel: 'Ausgleich A↔B',
+    slotsLocalOnlyHint: 'Entwürfe & Bezeichnungen bleiben rein lokal (nicht im Share-Link/QR).',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -364,5 +388,17 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     perChildBreakdownTitle: 'Per-child summary',
     betweenParentsSummaryTitle: 'Between parents offset (parent_a ↔ parent_b)',
     childCountBadge: 'children',
+    slotsTitle: 'Drafts',
+    slotDefaultPrefix: 'Variant',
+    slotLabelPlaceholder: 'Label (local, e.g. Variant A)',
+    slotLabelAria: 'Local scenario label',
+    btnDuplicateSlot: '+ Duplicate',
+    btnDeleteSlot: 'Delete draft',
+    btnCompareSlots: 'Compare',
+    compareTitle: 'Variant comparison (Δ = Compared − Active)',
+    compareWithLabel: 'With:',
+    compareMetric: 'Metric',
+    compareOffsetLabel: 'Offset A↔B',
+    slotsLocalOnlyHint: 'Drafts and labels stay strictly local (excluded from share link/QR).',
   },
 };

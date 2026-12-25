@@ -7,15 +7,33 @@ import { validateV1ScenarioPayload } from '../domain/validation';
 const DB_NAME = 'sharesketch_v1';
 const DB_VERSION = 1;
 const STORE_NAME = 'scenarios';
+export const MAX_LOCAL_SLOTS = 10;
+export const MAX_SLOT_LABEL_LENGTH = 40;
 
 export type StorageBackend = 'indexeddb' | 'memory';
 
 export interface ScenarioStore {
   readonly backend: StorageBackend;
   load(id?: string): Promise<LocalScenarioRecord | null>;
+  list(): Promise<LocalScenarioRecord[]>;
   save(record: LocalScenarioRecord): Promise<void>;
   delete(id?: string): Promise<void>;
   clear(): Promise<void>;
+}
+
+export function sanitizeSlotLabel(raw: string | undefined): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_SLOT_LABEL_LENGTH);
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function createNextSlotId(existingIds: readonly string[]): string {
+  const used = new Set(existingIds);
+  for (let i = 2; i <= MAX_LOCAL_SLOTS + 20; i++) {
+    const candidate = `slot_${i}`;
+    if (!used.has(candidate)) return candidate;
+  }
+  return `slot_${Date.now()}`;
 }
 
 /**
@@ -40,10 +58,14 @@ export function sanitizeLocalRecord(record: LocalScenarioRecord): LocalScenarioR
 
   const normalizedPeriods = normalizeCountryPeriods(record.localMeta?.countryPeriods ?? []);
   const region = normalizeRegionCode(record.localMeta?.region);
+  const label = sanitizeSlotLabel(record.localMeta?.label);
 
   const localMeta: LocalScenarioRecord['localMeta'] = {
     countryPeriods: normalizedPeriods,
   };
+  if (label !== undefined) {
+    localMeta.label = label;
+  }
   if (region !== undefined) {
     localMeta.region = region;
   }
@@ -103,6 +125,7 @@ function cloneRecord(record: LocalScenarioRecord): LocalScenarioRecord {
     updatedAt: record.updatedAt,
     payload: clonePayload(record.payload),
     localMeta: {
+      ...(record.localMeta.label !== undefined ? { label: record.localMeta.label } : {}),
       ...(record.localMeta.region !== undefined ? { region: record.localMeta.region } : {}),
       countryPeriods: record.localMeta.countryPeriods.map((p) => [...p] as CountryPeriod),
     },
@@ -116,6 +139,12 @@ export class InMemoryScenarioStore implements ScenarioStore {
   async load(id: string = DEFAULT_SCENARIO_ID): Promise<LocalScenarioRecord | null> {
     const found = this.records.get(id);
     return found ? cloneRecord(found) : null;
+  }
+
+  async list(): Promise<LocalScenarioRecord[]> {
+    return Array.from(this.records.values())
+      .map((r) => cloneRecord(r))
+      .sort((a, b) => a.updatedAt - b.updatedAt);
   }
 
   async save(record: LocalScenarioRecord): Promise<void> {
@@ -159,6 +188,29 @@ class IndexedDbScenarioStore implements ScenarioStore {
         }
       };
       req.onerror = () => reject(req.error ?? new Error('Failed to load record from IndexedDB.'));
+    });
+  }
+
+  async list(): Promise<LocalScenarioRecord[]> {
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.getAll();
+
+      req.onsuccess = () => {
+        const rawList = (req.result as LocalScenarioRecord[] | undefined) ?? [];
+        const sanitized: LocalScenarioRecord[] = [];
+        for (const item of rawList) {
+          try {
+            sanitized.push(sanitizeLocalRecord(item));
+          } catch {
+            // Skip corrupted records safely
+          }
+        }
+        sanitized.sort((a, b) => a.updatedAt - b.updatedAt);
+        resolve(sanitized);
+      };
+      req.onerror = () => reject(req.error ?? new Error('Failed to list records from IndexedDB.'));
     });
   }
 
