@@ -244,6 +244,11 @@ export interface V2ParentTotals {
   netAnnual: number;
   totalChildContribution: number;
   postChildBase: number;
+  childCount: number;
+  totalCashOutgoing: number;
+  totalCashIncoming: number;
+  /** `totalCashIncoming - totalCashOutgoing` (positive = net receiver, negative = net payer). */
+  netCashFlow: number;
 }
 
 export interface V2CalculationResult {

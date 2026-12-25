@@ -94,7 +94,11 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
   const allParents = getAllV2Parents(payload);
   const parentMap = new Map(allParents.map((p) => [p.id, p]));
   const totalContribByParent: Record<string, number> = {};
-  for (const p of allParents) totalContribByParent[p.id] = 0;
+  const childCountByParent: Record<string, number> = {};
+  for (const p of allParents) {
+    totalContribByParent[p.id] = 0;
+    childCountByParent[p.id] = 0;
+  }
 
   const allChildren = getAllV2Children(payload);
   const perChild: V2ChildCalculation[] = [];
@@ -158,6 +162,8 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
 
       totalContribByParent.parent_a += v1.contributionA;
       totalContribByParent.parent_b += v1.contributionB;
+      childCountByParent.parent_a += 1;
+      childCountByParent.parent_b += 1;
 
       parentBreakdown.parent_a = {
         pct: v1Input.parents.a.pct,
@@ -219,6 +225,7 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
         contribs[pid] = c;
         childTotalDemand += c;
         totalContribByParent[pid] = (totalContribByParent[pid] ?? 0) + c;
+        childCountByParent[pid] = (childCountByParent[pid] ?? 0) + 1;
       }
       childTotalDemand = normalizeZero(childTotalDemand);
       childContribA = contribs.parent_a ?? 0;
@@ -284,19 +291,6 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
     });
   }
 
-  // Build parentTotals across all parents
-  const parentTotals: Record<string, V2ParentTotals> = {};
-  for (const p of allParents) {
-    const contrib = normalizeZero(totalContribByParent[p.id] ?? 0);
-    parentTotals[p.id] = {
-      netAnnual: p.netAnnual,
-      totalChildContribution: contrib,
-      postChildBase: normalizeZero(Math.max(0, p.netAnnual - contrib)),
-    };
-  }
-
-  const totalContributionA = parentTotals.parent_a.totalChildContribution;
-  const totalContributionB = parentTotals.parent_b.totalChildContribution;
   totalDemand = normalizeZero(totalDemand);
 
   // Pairwise-netted inter-parent transfers (preserves patchwork separation!)
@@ -308,6 +302,46 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
       interParentTransfers.push(makeTransfer(from, to, 'child', Math.abs(entry.signed)));
     }
   }
+
+  const childTransfersAll: DirectedTransfer[] = [
+    ...interParentTransfers,
+    ...directChildTransfers,
+  ];
+
+  const cashOutByParent: Record<string, number> = {};
+  const cashInByParent: Record<string, number> = {};
+  for (const p of allParents) {
+    cashOutByParent[p.id] = 0;
+    cashInByParent[p.id] = 0;
+  }
+  for (const t of childTransfersAll) {
+    if (t.from in cashOutByParent) {
+      cashOutByParent[t.from] += t.annualAmount;
+    }
+    if (parentMap.has(t.to)) {
+      cashInByParent[t.to] = (cashInByParent[t.to] ?? 0) + t.annualAmount;
+    }
+  }
+
+  // Build parentTotals across all parents
+  const parentTotals: Record<string, V2ParentTotals> = {};
+  for (const p of allParents) {
+    const contrib = normalizeZero(totalContribByParent[p.id] ?? 0);
+    const totalCashOutgoing = normalizeZero(cashOutByParent[p.id] ?? 0);
+    const totalCashIncoming = normalizeZero(cashInByParent[p.id] ?? 0);
+    parentTotals[p.id] = {
+      netAnnual: p.netAnnual,
+      totalChildContribution: contrib,
+      postChildBase: normalizeZero(Math.max(0, p.netAnnual - contrib)),
+      childCount: childCountByParent[p.id] ?? 0,
+      totalCashOutgoing,
+      totalCashIncoming,
+      netCashFlow: normalizeZero(totalCashIncoming - totalCashOutgoing),
+    };
+  }
+
+  const totalContributionA = parentTotals.parent_a.totalChildContribution;
+  const totalContributionB = parentTotals.parent_b.totalChildContribution;
 
   const abPair = pairSignedFlows.get(pairKey('parent_a', 'parent_b'));
   const betweenParentsDeltaA = abPair ? normalizeZero(abPair.signed) : 0; // parent_a < parent_b -> positive is a->b
@@ -330,11 +364,6 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
   } else {
     aggregateDirection = betweenParentsDeltaA > 0 ? 'a_to_b' : 'b_to_a';
   }
-
-  const childTransfersAll: DirectedTransfer[] = [
-    ...interParentTransfers,
-    ...directChildTransfers,
-  ];
 
   const primary = perChild[0];
   const expectedByCareA =

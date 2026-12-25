@@ -143,6 +143,11 @@ export interface UiCatalog {
   ratioModeBadge: string;
   btnUndo: string;
   btnRedo: string;
+  cashSummaryAllChildren: string;
+  cashPaysPrefix: string;
+  cashReceivesPrefix: string;
+  breakdownTotalDemandMulti: string;
+  breakdownInKindSuffix: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -289,6 +294,11 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     ratioModeBadge: 'Relation',
     btnUndo: 'Rückgängig',
     btnRedo: 'Wiederholen',
+    cashSummaryAllChildren: 'Ausgleich (alle Kinder)',
+    cashPaysPrefix: 'zahlt',
+    cashReceivesPrefix: 'erhält',
+    breakdownTotalDemandMulti: 'Gesamtbedarf (alle Beiträge)',
+    breakdownInKindSuffix: 'inkl. Betreuung',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -433,5 +443,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     ratioModeBadge: 'Ratio',
     btnUndo: 'Undo',
     btnRedo: 'Redo',
+    cashSummaryAllChildren: 'Cash offset (all children)',
+    cashPaysPrefix: 'pays',
+    cashReceivesPrefix: 'receives',
+    breakdownTotalDemandMulti: 'Total demand (all contributions)',
+    breakdownInKindSuffix: 'incl. care',
   },
 };

@@ -12,6 +12,7 @@ import {
   type ChildPayoutMode,
   type SpousalSupportInput,
   type V2CalculationResult,
+  type V2ParentTotals,
   type V2ScenarioPayload,
 } from '../domain/v2Types';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
@@ -47,6 +48,23 @@ interface ScenarioFormProps {
 function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, value));
+}
+
+function formatParentCashSummary(
+  totals: V2ParentTotals | undefined,
+  locale: Locale,
+  ui: UiCatalog,
+): string {
+  if (!totals || (totals.totalCashOutgoing === 0 && totals.totalCashIncoming === 0)) {
+    return formatCurrency(0, locale);
+  }
+  if (totals.totalCashOutgoing > 0 && totals.totalCashIncoming > 0) {
+    return `${ui.cashPaysPrefix} ${formatCurrency(totals.totalCashOutgoing, locale)} · ${ui.cashReceivesPrefix} ${formatCurrency(totals.totalCashIncoming, locale)}`;
+  }
+  if (totals.totalCashOutgoing > 0) {
+    return `${ui.cashPaysPrefix} ${formatCurrency(totals.totalCashOutgoing, locale)}`;
+  }
+  return `${ui.cashReceivesPrefix} ${formatCurrency(totals.totalCashIncoming, locale)}`;
 }
 
 export function ScenarioForm({
@@ -285,33 +303,53 @@ export function ScenarioForm({
               {ui.btnAddParent}
             </button>
           )}
-          {allChildren.length < MAX_CHILDREN && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                onAddChild();
-                setActiveChildIndex(allChildren.length);
-              }}
-            >
-              {ui.btnAddChild}
-            </button>
-          )}
         </div>
       </div>
 
-      {hasMultipleChildren && (
-        <div className="child-tabs" role="tablist" aria-label={ui.childCountBadge}>
+      <div className="field">
+        <label htmlFor="scenario-year">{ui.yearLabel}</label>
+        <input
+          ref={yearWheelRef}
+          id="scenario-year"
+          type="number"
+          min={1900}
+          max={2200}
+          step={1}
+          value={yearDraft}
+          onChange={(e) => {
+            const raw = e.target.value;
+            setYearDraft(raw);
+            if (raw.trim() === '') return;
+            const num = Number(raw);
+            if (Number.isInteger(num) && num >= 1900 && num <= 2200) {
+              onYearChange(num);
+            }
+          }}
+          onBlur={() => {
+            const num = Number(yearDraft);
+            if (yearDraft.trim() === '' || !Number.isFinite(num)) {
+              setYearDraft(String(payload.year));
+              return;
+            }
+            const clamped = Math.round(clamp(num, 1900, 2200));
+            onYearChange(clamped);
+            setYearDraft(String(clamped));
+          }}
+        />
+      </div>
+
+      <div className="child-tabs-section">
+        <div className="tab-strip" role="tablist" aria-label={ui.childCountBadge}>
           {allChildren.map((child, idx) => (
             <div
               key={child.id}
-              className={`child-tab-pill ${idx === safeChildIndex ? 'active' : ''}`}
+              className={`tab-item ${idx === safeChildIndex ? 'active' : ''}`}
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={idx === safeChildIndex}
-                className="child-tab-btn"
+                className="tab-btn"
                 onClick={() => setActiveChildIndex(idx)}
               >
                 {formatChildName(child.id, locale)}
@@ -321,7 +359,7 @@ export function ScenarioForm({
               {hasMultipleChildren && (
                 <button
                   type="button"
-                  className="child-tab-remove"
+                  className="tab-close"
                   aria-label={`${ui.btnRemoveChild} ${formatChildName(child.id, locale)}`}
                   title={ui.btnRemoveChild}
                   onClick={() => {
@@ -338,66 +376,44 @@ export function ScenarioForm({
               )}
             </div>
           ))}
-        </div>
-      )}
-
-      <div className="field-row-2">
-        <div className="field">
-          <label htmlFor="scenario-year">{ui.yearLabel}</label>
-          <input
-            ref={yearWheelRef}
-            id="scenario-year"
-            type="number"
-            min={1900}
-            max={2200}
-            step={1}
-            value={yearDraft}
-            onChange={(e) => {
-              const raw = e.target.value;
-              setYearDraft(raw);
-              if (raw.trim() === '') return;
-              const num = Number(raw);
-              if (Number.isInteger(num) && num >= 1900 && num <= 2200) {
-                onYearChange(num);
-              }
-            }}
-            onBlur={() => {
-              const num = Number(yearDraft);
-              if (yearDraft.trim() === '' || !Number.isFinite(num)) {
-                setYearDraft(String(payload.year));
-                return;
-              }
-              const clamped = Math.round(clamp(num, 1900, 2200));
-              onYearChange(clamped);
-              setYearDraft(String(clamped));
-            }}
-          />
+          {allChildren.length < MAX_CHILDREN && (
+            <button
+              type="button"
+              className="tab-add-btn"
+              onClick={() => {
+                onAddChild();
+                setActiveChildIndex(allChildren.length);
+              }}
+            >
+              {ui.btnAddChild}
+            </button>
+          )}
         </div>
 
-        <div className="field">
-          <label htmlFor="child-age-bracket">
-            {hasMultipleChildren ? `${ui.ageBracketLabel} (${activeChildLabel})` : ui.ageBracketLabel}
-          </label>
-          <select
-            ref={ageWheelRef}
-            id="child-age-bracket"
-            value={activeChild.ageBracket ?? ''}
-            onChange={(e) => {
-              const val = e.target.value;
-              onAgeBracketChange(safeChildIndex, val ? (val as AgeBracket) : undefined);
-            }}
-          >
-            <option value="">{ui.ageBracketNone}</option>
-            {AGE_BRACKETS.map((bracket) => (
-              <option key={bracket} value={bracket}>
-                {bracket}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        <div className="child-tab-panel" role="tabpanel">
+          <div className="field">
+            <label htmlFor="child-age-bracket">
+              {hasMultipleChildren ? `${ui.ageBracketLabel} (${activeChildLabel})` : ui.ageBracketLabel}
+            </label>
+            <select
+              ref={ageWheelRef}
+              id="child-age-bracket"
+              value={activeChild.ageBracket ?? ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                onAgeBracketChange(safeChildIndex, val ? (val as AgeBracket) : undefined);
+              }}
+            >
+              <option value="">{ui.ageBracketNone}</option>
+              {AGE_BRACKETS.map((bracket) => (
+                <option key={bracket} value={bracket}>
+                  {bracket}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      <div className="parent-grid">
+          <div className="parent-grid">
         <div
           className={`parent-card parent-a ${hasExtraParents && !parentAIncluded ? 'inactive-parent' : ''} ${isParentACollapsed ? 'collapsed-parent' : ''}`}
         >
@@ -446,8 +462,7 @@ export function ScenarioForm({
               {hasMultipleChildren && (
                 <span>
                   {' · '}
-                  {ui.totalContributionPreview}:{' '}
-                  {formatCurrency(result.parentTotals.parent_a?.totalChildContribution ?? 0, locale)}
+                  {formatParentCashSummary(result.parentTotals.parent_a, locale, ui)}
                 </span>
               )}
             </div>
@@ -489,8 +504,8 @@ export function ScenarioForm({
               </div>
               {hasMultipleChildren && (
                 <div className="parent-card-preview">
-                  <span>{ui.totalContributionPreview}</span>
-                  <strong>{formatCurrency(result.parentTotals.parent_a?.totalChildContribution ?? 0, locale)}</strong>
+                  <span>{ui.cashSummaryAllChildren}</span>
+                  <strong>{formatParentCashSummary(result.parentTotals.parent_a, locale, ui)}</strong>
                 </div>
               )}
             </>
@@ -545,8 +560,7 @@ export function ScenarioForm({
               {hasMultipleChildren && (
                 <span>
                   {' · '}
-                  {ui.totalContributionPreview}:{' '}
-                  {formatCurrency(result.parentTotals.parent_b?.totalChildContribution ?? 0, locale)}
+                  {formatParentCashSummary(result.parentTotals.parent_b, locale, ui)}
                 </span>
               )}
             </div>
@@ -588,8 +602,8 @@ export function ScenarioForm({
               </div>
               {hasMultipleChildren && (
                 <div className="parent-card-preview">
-                  <span>{ui.totalContributionPreview}</span>
-                  <strong>{formatCurrency(result.parentTotals.parent_b?.totalChildContribution ?? 0, locale)}</strong>
+                  <span>{ui.cashSummaryAllChildren}</span>
+                  <strong>{formatParentCashSummary(result.parentTotals.parent_b, locale, ui)}</strong>
                 </div>
               )}
             </>
@@ -646,8 +660,7 @@ export function ScenarioForm({
                   {hasMultipleChildren && (
                     <span>
                       {' · '}
-                      {ui.totalContributionPreview}:{' '}
-                      {formatCurrency(result.parentTotals[ep.id]?.totalChildContribution ?? 0, locale)}
+                      {formatParentCashSummary(result.parentTotals[ep.id], locale, ui)}
                     </span>
                   )}
                 </div>
@@ -687,8 +700,8 @@ export function ScenarioForm({
                   </div>
                   {hasMultipleChildren && (
                     <div className="parent-card-preview">
-                      <span>{ui.totalContributionPreview}</span>
-                      <strong>{formatCurrency(result.parentTotals[ep.id]?.totalChildContribution ?? 0, locale)}</strong>
+                      <span>{ui.cashSummaryAllChildren}</span>
+                      <strong>{formatParentCashSummary(result.parentTotals[ep.id], locale, ui)}</strong>
                     </div>
                   )}
                 </>
@@ -743,6 +756,8 @@ export function ScenarioForm({
           ui={ui}
         />
       )}
+        </div>
+      </div>
 
       <details className="country-details spousal-details">
         <summary>

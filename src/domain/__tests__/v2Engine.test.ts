@@ -293,4 +293,60 @@ describe('calculateScenarioV2', () => {
     ]);
     expect(direct3.parentNetSummary).toBeNull();
   });
+
+  it('tracks actual per-parent cash flows vs gross contributions in a 3-parent, 3-child cycle', () => {
+    const cycle: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      child: {
+        id: 'child_1',
+        careShareA: 1, // A cares 100%, B cares 0% -> B pays A 7200
+      },
+      children: [
+        {
+          id: 'child_2',
+          careShareA: 1,
+          parentShares: { parent_b: 1, parent_c: 0 }, // B cares 100%, C cares 0% -> C pays B 7200
+        },
+        {
+          id: 'child_3',
+          careShareA: 0,
+          parentShares: { parent_c: 1, parent_a: 0 }, // C cares 100%, A cares 0% -> A pays C 9600
+        },
+      ],
+      parents: {
+        a: { netAnnual: 48000, pct: 20 }, // 9600 per child
+        b: { netAnnual: 36000, pct: 20 }, // 7200 per child
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 36000, pct: 20 }], // 7200 per child
+    };
+
+    const res = calculateScenarioV2(cycle);
+
+    expect(res.parentTotals.parent_a.childCount).toBe(2);
+    expect(res.parentTotals.parent_b.childCount).toBe(2);
+    expect(res.parentTotals.parent_c.childCount).toBe(2);
+
+    // Gross contributions still include in-kind care for own household child
+    expect(res.parentTotals.parent_a.totalChildContribution).toBe(19200);
+    expect(res.parentTotals.parent_b.totalChildContribution).toBe(14400);
+    expect(res.parentTotals.parent_c.totalChildContribution).toBe(14400);
+
+    // Actual cash outgoing is 1x (only the non-resident child), not 2x
+    expect(res.parentTotals.parent_a.totalCashOutgoing).toBe(9600);
+    expect(res.parentTotals.parent_b.totalCashOutgoing).toBe(7200);
+    expect(res.parentTotals.parent_c.totalCashOutgoing).toBe(7200);
+
+    expect(res.parentTotals.parent_a.totalCashIncoming).toBe(7200);
+    expect(res.parentTotals.parent_b.totalCashIncoming).toBe(7200);
+    expect(res.parentTotals.parent_c.totalCashIncoming).toBe(9600);
+
+    expect(res.parentTotals.parent_a.netCashFlow).toBe(-2400);
+    expect(res.parentTotals.parent_b.netCashFlow).toBe(0);
+    expect(res.parentTotals.parent_c.netCashFlow).toBe(2400);
+    expect(
+      res.parentTotals.parent_a.netCashFlow +
+        res.parentTotals.parent_b.netCashFlow +
+        res.parentTotals.parent_c.netCashFlow,
+    ).toBe(0);
+  });
 });

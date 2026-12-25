@@ -78,19 +78,19 @@ export function ScenarioSlotsBar({
 
   return (
     <section className="slots-bar" aria-label={ui.slotsTitle}>
-      <div className="slots-top-row">
-        <div className="slots-list" role="tablist" aria-label={ui.slotsTitle}>
-          <span className="preset-label">{ui.slotsTitle}:</span>
+      <div className="slots-tab-header">
+        <div className="tab-strip slots-tab-strip" role="tablist" aria-label={ui.slotsTitle}>
+          <span className="tab-strip-label">{ui.slotsTitle}</span>
           {sortedSlotsWithLabels.map(({ slot, label }) => (
             <div
               key={slot.id}
-              className={`child-tab-pill ${slot.id === activeSlotId ? 'active' : ''}`}
+              className={`tab-item ${slot.id === activeSlotId ? 'active' : ''}`}
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={slot.id === activeSlotId}
-                className="child-tab-btn"
+                className="tab-btn"
                 onClick={() => onSelectSlot(slot.id)}
               >
                 {label}
@@ -98,7 +98,7 @@ export function ScenarioSlotsBar({
               {slots.length > 1 && (
                 <button
                   type="button"
-                  className="child-tab-remove"
+                  className="tab-close"
                   aria-label={`${ui.btnDeleteSlot} ${label}`}
                   title={ui.btnDeleteSlot}
                   onClick={() => onDeleteSlot(slot.id)}
@@ -108,8 +108,15 @@ export function ScenarioSlotsBar({
               )}
             </div>
           ))}
+          {slots.length < MAX_LOCAL_SLOTS && (
+            <button type="button" className="tab-add-btn" onClick={onDuplicateSlot}>
+              {ui.btnDuplicateSlot}
+            </button>
+          )}
         </div>
+      </div>
 
+      <div className="slots-tab-body">
         <div className="slots-actions">
           <button
             type="button"
@@ -140,11 +147,6 @@ export function ScenarioSlotsBar({
             aria-label={ui.slotLabelAria}
             onChange={(e) => onRenameActiveSlot(e.target.value)}
           />
-          {slots.length < MAX_LOCAL_SLOTS && (
-            <button type="button" className="btn btn-sm" onClick={onDuplicateSlot}>
-              {ui.btnDuplicateSlot}
-            </button>
-          )}
           {otherEntries.length > 0 && (
             <button
               type="button"
@@ -156,74 +158,74 @@ export function ScenarioSlotsBar({
             </button>
           )}
         </div>
-      </div>
 
-      {compareOpen && comparison && activeEntry && compareEntry && (
-        <div className="compare-panel">
-          <div className="compare-header">
-            <strong>{ui.compareTitle}</strong>
-            <label className="compare-select-label">
-              <span>{ui.compareWithLabel}</span>
-              <select
-                value={resolvedCompareId}
-                onChange={(e) => setCompareWithId(e.target.value)}
-              >
-                {otherEntries.map(({ slot, label }) => (
-                  <option key={slot.id} value={slot.id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+        {compareOpen && comparison && activeEntry && compareEntry && (
+          <div className="compare-panel">
+            <div className="compare-header">
+              <strong>{ui.compareTitle}</strong>
+              <label className="compare-select-label">
+                <span>{ui.compareWithLabel}</span>
+                <select
+                  value={resolvedCompareId}
+                  onChange={(e) => setCompareWithId(e.target.value)}
+                >
+                  {otherEntries.map(({ slot, label }) => (
+                    <option key={slot.id} value={slot.id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
-          <table className="breakdown-table compare-table">
-            <thead>
-              <tr>
-                <th>{ui.compareMetric}</th>
-                <th>{activeEntry.label}</th>
-                <th>{compareEntry.label}</th>
-                <th>Δ</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>{ui.breakdownTotalDemand}</td>
-                <td>{formatCurrency(comparison.base.childSupport.totalDemand, locale)}</td>
-                <td>{formatCurrency(comparison.other.childSupport.totalDemand, locale)}</td>
-                <td>{formatSignedCurrency(comparison.totalDemandDiff, locale)}</td>
-              </tr>
-              <tr>
-                <td>{ui.breakdownContributionA}</td>
-                <td>{formatCurrency(comparison.base.childSupport.contributionA, locale)}</td>
-                <td>{formatCurrency(comparison.other.childSupport.contributionA, locale)}</td>
-                <td>{formatSignedCurrency(comparison.contributionADiff, locale)}</td>
-              </tr>
-              <tr>
-                <td>{ui.breakdownContributionB}</td>
-                <td>{formatCurrency(comparison.base.childSupport.contributionB, locale)}</td>
-                <td>{formatCurrency(comparison.other.childSupport.contributionB, locale)}</td>
-                <td>{formatSignedCurrency(comparison.contributionBDiff, locale)}</td>
-              </tr>
-              <tr>
-                <td>{ui.compareOffsetLabel}</td>
-                <td>{formatOffset(comparison.base.childSupport.deltaA)}</td>
-                <td>{formatOffset(comparison.other.childSupport.deltaA)}</td>
-                <td>{formatSignedCurrency(comparison.betweenParentsDeltaDiff, locale)}</td>
-              </tr>
-              {(comparison.base.spousalSupport.enabled || comparison.other.spousalSupport.enabled) && (
+            <table className="breakdown-table compare-table">
+              <thead>
                 <tr>
-                  <td>{ui.spousalFlowTitle}</td>
-                  <td>{formatCurrency(comparison.base.spousalSupport.transfer?.annualAmount ?? 0, locale)}</td>
-                  <td>{formatCurrency(comparison.other.spousalSupport.transfer?.annualAmount ?? 0, locale)}</td>
-                  <td>{formatSignedCurrency(comparison.spousalSignedDiff, locale)}</td>
+                  <th>{ui.compareMetric}</th>
+                  <th>{activeEntry.label}</th>
+                  <th>{compareEntry.label}</th>
+                  <th>Δ</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-          <span className="hint-text">{ui.slotsLocalOnlyHint}</span>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{ui.breakdownTotalDemand}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.totalDemand, locale)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.totalDemand, locale)}</td>
+                  <td>{formatSignedCurrency(comparison.totalDemandDiff, locale)}</td>
+                </tr>
+                <tr>
+                  <td>{ui.breakdownContributionA}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.contributionA, locale)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.contributionA, locale)}</td>
+                  <td>{formatSignedCurrency(comparison.contributionADiff, locale)}</td>
+                </tr>
+                <tr>
+                  <td>{ui.breakdownContributionB}</td>
+                  <td>{formatCurrency(comparison.base.childSupport.contributionB, locale)}</td>
+                  <td>{formatCurrency(comparison.other.childSupport.contributionB, locale)}</td>
+                  <td>{formatSignedCurrency(comparison.contributionBDiff, locale)}</td>
+                </tr>
+                <tr>
+                  <td>{ui.compareOffsetLabel}</td>
+                  <td>{formatOffset(comparison.base.childSupport.deltaA)}</td>
+                  <td>{formatOffset(comparison.other.childSupport.deltaA)}</td>
+                  <td>{formatSignedCurrency(comparison.betweenParentsDeltaDiff, locale)}</td>
+                </tr>
+                {(comparison.base.spousalSupport.enabled || comparison.other.spousalSupport.enabled) && (
+                  <tr>
+                    <td>{ui.spousalFlowTitle}</td>
+                    <td>{formatCurrency(comparison.base.spousalSupport.transfer?.annualAmount ?? 0, locale)}</td>
+                    <td>{formatCurrency(comparison.other.spousalSupport.transfer?.annualAmount ?? 0, locale)}</td>
+                    <td>{formatSignedCurrency(comparison.spousalSignedDiff, locale)}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <span className="hint-text">{ui.slotsLocalOnlyHint}</span>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

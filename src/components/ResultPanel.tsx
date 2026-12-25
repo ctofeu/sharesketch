@@ -394,12 +394,20 @@ export function ResultPanel({
           <tbody>
             {parentIds.map((pid) => (
               <tr key={pid}>
-                <td>{`${ui.contributionPreview} ${formatParentName(pid, locale)}`}</td>
+                <td>
+                  {hasMultipleChildren
+                    ? `${ui.contributionPreview} ${formatParentName(pid, locale)} (${ui.breakdownInKindSuffix})`
+                    : `${ui.contributionPreview} ${formatParentName(pid, locale)}`}
+                </td>
                 <td>{formatCurrency(parentTotals[pid].totalChildContribution, locale)}</td>
               </tr>
             ))}
             <tr className="total-row">
-              <td>{ui.breakdownTotalDemand}</td>
+              <td>
+                {hasExtraParents || hasMultipleChildren
+                  ? ui.breakdownTotalDemandMulti
+                  : ui.breakdownTotalDemand}
+              </td>
               <td>{formatCurrency(childSupport.totalDemand, locale)}</td>
             </tr>
             {!hasExtraParents && !hasMultipleChildren && betweenChildren.length > 0 && (
