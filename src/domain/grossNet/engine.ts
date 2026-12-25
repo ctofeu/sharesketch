@@ -12,12 +12,18 @@ import {
   type ChGrossNetReliefs,
   type DeGrossNetReliefs,
   type GrossNetInput,
+  type GrossNetPosition,
+  type GrossNetPositionResult,
   type GrossNetResult,
-  type GrossNetStep,
 } from './types';
 
 function round2(value: number): number {
   const rounded = Math.round(value * 100) / 100;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function round1(value: number): number {
+  const rounded = Math.round(value * 10) / 10;
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
@@ -26,43 +32,93 @@ function clampNonNeg(value: number | undefined): number {
   return Math.max(0, value);
 }
 
-function resolveSelfEmployedProfit(
-  input: GrossNetInput,
-  warnings: RulesetWarning[],
-): number {
-  if (input.mode === 'employed') return 0;
-  if (input.selfEmployedProfitMode === 'revenue_minus_expenses') {
-    const rev = clampNonNeg(input.selfEmployedRevenueAnnual);
-    const exp = clampNonNeg(input.selfEmployedExpensesAnnual);
-    return Math.max(0, rev - exp);
-  }
-  if (input.selfEmployedProfitMode === 'three_year_avg') {
-    const years = input.selfEmployedProfitYears;
-    if (years && years.length === 3) {
-      const avg =
-        (clampNonNeg(years[0]) + clampNonNeg(years[1]) + clampNonNeg(years[2])) / 3;
-      warnings.push({
-        code: 'self_employed_three_year_avg',
-        severity: 'info',
-        message: 'Self-employed income uses the 3-year arithmetic average.',
-        originalTerm: '3-Jahres-Durchschnitt',
-      });
-      return round2(avg);
-    }
-  }
-  return clampNonNeg(input.selfEmployedProfitAnnual);
+interface PositionWork {
+  pos: GrossNetPosition;
+  rawAnnual: number;
+  isDirectNet: boolean;
+  sv: number;
+  szTaxable: number;
+  szTax: number;
+  regularTaxable: number;
+  regularTax: number;
+  workExpenses: number;
 }
 
-function computeAtTariffTax(taxableAnnual: number, brackets: readonly { upperBound: number; rate: number }[]): number {
+function initWork(pos: GrossNetPosition): PositionWork {
+  const amount = clampNonNeg(pos.amount);
+  const multiplier = clampNonNeg(pos.multiplier);
+  const rawAnnual = round2(amount * multiplier);
+  const isDirectNet = pos.basis === 'net' || pos.kind === 'other_net';
+  return {
+    pos,
+    rawAnnual,
+    isDirectNet,
+    sv: 0,
+    szTaxable: 0,
+    szTax: 0,
+    regularTaxable: 0,
+    regularTax: 0,
+    workExpenses: 0,
+  };
+}
+
+function finalizePositions(
+  works: PositionWork[],
+): { positionResults: GrossNetPositionResult[]; sumPosNet: number } {
+  const preliminary = works.map((w) => {
+    const netContributionAnnual = w.isDirectNet
+      ? w.rawAnnual
+      : round2(Math.max(0, w.rawAnnual - w.sv - w.szTax - w.regularTax - w.workExpenses));
+    return { w, netContributionAnnual };
+  });
+
+  const sumPosNet = round2(
+    preliminary.reduce((acc, item) => acc + item.netContributionAnnual, 0),
+  );
+
+  const positionResults: GrossNetPositionResult[] = preliminary.map(({ w, netContributionAnnual }) => ({
+    id: w.pos.id,
+    kind: w.pos.kind,
+    basis: w.pos.basis,
+    amount: clampNonNeg(w.pos.amount),
+    multiplier: clampNonNeg(w.pos.multiplier),
+    rawAnnual: w.rawAnnual,
+    socialSecurityAnnual: round2(w.sv),
+    taxAnnual: round2(w.szTax + w.regularTax),
+    netContributionAnnual,
+    netContributionMonthly: round2(netContributionAnnual / 12),
+    sharePct: sumPosNet > 0 ? round1((netContributionAnnual / sumPosNet) * 100) : 0,
+  }));
+
+  return { positionResults, sumPosNet };
+}
+
+function attributeByWeight(
+  items: PositionWork[],
+  getWeight: (w: PositionWork) => number,
+  totalAmount: number,
+  apply: (w: PositionWork, share: number) => void,
+): void {
+  if (totalAmount <= 0) return;
+  const totalWeight = items.reduce((acc, w) => acc + Math.max(0, getWeight(w)), 0);
+  if (totalWeight <= 0) return;
+  for (const w of items) {
+    const wt = Math.max(0, getWeight(w));
+    if (wt > 0) apply(w, (totalAmount * wt) / totalWeight);
+  }
+}
+
+function computeAtTariffTax(
+  taxableAnnual: number,
+  brackets: readonly { upperBound: number; rate: number }[],
+): number {
   const base = Math.max(0, taxableAnnual);
   let prevBound = 0;
   let tax = 0;
   for (const bracket of brackets) {
     if (base <= prevBound) break;
     const slice = Math.min(base, bracket.upperBound) - prevBound;
-    if (slice > 0) {
-      tax += slice * bracket.rate;
-    }
+    if (slice > 0) tax += slice * bracket.rate;
     prevBound = bracket.upperBound;
   }
   return tax;
@@ -113,115 +169,138 @@ function calculateAtGrossNet(input: GrossNetInput): GrossNetResult {
     grundfreibetragEnabled: true,
   };
 
-  const employedGross = input.mode === 'self_employed' ? 0 : clampNonNeg(input.employedGrossAnnual);
-  const selfProfit = resolveSelfEmployedProfit(input, warnings);
-  const grossTotal = round2(employedGross + selfProfit);
-
-  const steps: GrossNetStep[] = [
-    { id: 'gross_total', labelKey: 'grossTotal', amountAnnual: grossTotal },
-  ];
+  const works = input.positions.map(initWork);
+  const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
+  const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
+  const otherGrossWorks = works.filter(
+    (w) => !w.isDirectNet && w.pos.kind !== 'employed' && w.pos.kind !== 'self_employed',
+  );
 
   // Employed ASVG SV & ongoing vs Sonderzahlungen split
-  const payments = input.salaryPaymentsPerYear;
-  const sonderMonths = Math.max(0, payments - 12);
-  const ongoingGross = payments > 12 ? (employedGross * 12) / payments : employedGross;
-  const sonderGross = payments > 12 ? employedGross - ongoingGross : 0;
+  let totalEmployedGross = 0;
+  let totalAsvgSz = 0;
+  for (const w of employedGrossWorks) {
+    const amount = clampNonNeg(w.pos.amount);
+    const mult = clampNonNeg(w.pos.multiplier);
+    const ongoingMonths = Math.min(mult, 12);
+    const szMonths = Math.max(0, mult - 12);
+    const ongoingGross = amount * ongoingMonths;
+    const szGross = amount * szMonths;
+    totalEmployedGross += w.rawAnnual;
 
-  let asvgSvOngoing = 0;
-  let asvgSvSonder = 0;
-  if (employedGross > 0) {
-    const ongoingMonthly = ongoingGross / 12;
-    if (ongoingMonthly > table.geringfuegigkeitMonthly) {
-      const cappedOngoingAnnual = Math.min(ongoingGross, table.hbglMonthly * 12);
-      asvgSvOngoing = cappedOngoingAnnual * table.asvgOngoingRate;
-      const cappedSonderAnnual = Math.min(sonderGross, table.hbglMonthly * sonderMonths);
-      asvgSvSonder = cappedSonderAnnual * table.asvgSonderzahlungRate;
+    let asvgOngoing = 0;
+    let asvgSz = 0;
+    if (amount > table.geringfuegigkeitMonthly && mult > 0) {
+      asvgOngoing = Math.min(amount, table.hbglMonthly) * ongoingMonths * table.asvgOngoingRate;
+      asvgSz = Math.min(amount, table.hbglMonthly) * szMonths * table.asvgSonderzahlungRate;
     }
+    w.sv = round2(asvgOngoing + asvgSz);
+    w.szTaxable = Math.max(0, szGross - asvgSz);
+    w.regularTaxable = Math.max(0, ongoingGross - asvgOngoing);
+    totalAsvgSz += asvgSz;
   }
 
-  // Self-employed SVS
-  let svsSv = 0;
-  let grundfreibetrag = 0;
-  if (selfProfit > 0) {
+  // Self-employed SVS & Grundfreibetrag (§ 10 EStG)
+  const totalSelfProfit = selfGrossWorks.reduce((acc, w) => acc + w.rawAnnual, 0);
+  let totalGrundfreibetrag = 0;
+  let totalSvs = 0;
+  if (totalSelfProfit > 0) {
     if (at.grundfreibetragEnabled) {
-      grundfreibetrag = Math.min(selfProfit, table.grundfreibetragCapProfit) * table.grundfreibetragRate;
+      totalGrundfreibetrag =
+        Math.min(totalSelfProfit, table.grundfreibetragCapProfit) * table.grundfreibetragRate;
     }
-    const svsBase = Math.max(0, selfProfit - grundfreibetrag);
-    const cappedSvsBase = Math.min(svsBase, table.svsHbglAnnual);
-    svsSv = cappedSvsBase * table.svsRate + table.svsUvAnnual;
+    const svsBase = Math.max(0, totalSelfProfit - totalGrundfreibetrag);
+    totalSvs = Math.min(svsBase, table.svsHbglAnnual) * table.svsRate + table.svsUvAnnual;
+    attributeByWeight(selfGrossWorks, (w) => w.rawAnnual, totalSvs, (w, share) => {
+      w.sv = round2(share);
+    });
+    for (const w of selfGrossWorks) {
+      const gfbShare = (totalGrundfreibetrag * w.rawAnnual) / totalSelfProfit;
+      w.regularTaxable = Math.max(0, w.rawAnnual - w.sv - gfbShare);
+    }
   }
 
-  let socialSecurity = asvgSvOngoing + asvgSvSonder + svsSv;
+  // Other taxable gross positions
+  for (const w of otherGrossWorks) {
+    w.regularTaxable = w.rawAnnual;
+  }
+
+  // Custom total SV override if specified
+  const computedSvTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  let socialSecurityTotal = computedSvTotal;
   if (at.customSvAnnual !== undefined && Number.isFinite(at.customSvAnnual)) {
-    socialSecurity = Math.max(0, at.customSvAnnual);
-  } else if (input.mode === 'combined' && employedGross > 0 && selfProfit > 0) {
+    socialSecurityTotal = round2(Math.max(0, at.customSvAnnual));
+    const taxableGrossWorks = works.filter((w) => !w.isDirectNet && w.rawAnnual > 0);
+    if (computedSvTotal > 0) {
+      const scale = socialSecurityTotal / computedSvTotal;
+      for (const w of works) {
+        if (!w.isDirectNet) w.sv = round2(w.sv * scale);
+      }
+    } else if (taxableGrossWorks.length > 0) {
+      attributeByWeight(taxableGrossWorks, (w) => w.rawAnnual, socialSecurityTotal, (w, share) => {
+        w.sv = round2(share);
+      });
+    }
+    // Realign regularTaxable when custom SV overrides computed SV
+    for (const w of selfGrossWorks) {
+      const gfbShare = totalSelfProfit > 0 ? (totalGrundfreibetrag * w.rawAnnual) / totalSelfProfit : 0;
+      w.regularTaxable = Math.max(0, w.rawAnnual - w.sv - gfbShare);
+    }
+    for (const w of employedGrossWorks) {
+      const amount = clampNonNeg(w.pos.amount);
+      const ongoingMonths = Math.min(clampNonNeg(w.pos.multiplier), 12);
+      const ongoingGross = amount * ongoingMonths;
+      const szSvApprox = totalAsvgSz > 0 ? Math.min(w.sv, (w.szTaxable / Math.max(1, w.rawAnnual)) * w.sv) : 0;
+      w.regularTaxable = Math.max(0, ongoingGross - Math.max(0, w.sv - szSvApprox));
+    }
+  } else if (totalEmployedGross > 0 && totalSelfProfit > 0) {
     warnings.push({
       code: 'at_combined_sv_differenz',
       severity: 'info',
-      message: 'Combined ASVG+SVS income may trigger a Differenzvorschreibung capped at HBGL; adjust custom SV if needed.',
+      message:
+        'Combined ASVG+SVS income may trigger a Differenzvorschreibung capped at HBGL; adjust custom SV if needed.',
       originalTerm: 'Differenzvorschreibung',
     });
   }
-  socialSecurity = round2(socialSecurity);
-  steps.push({ id: 'social_security', labelKey: 'socialSecurity', amountAnnual: -socialSecurity });
 
-  // Sonderzahlungen preferential tax (6 % after 620 EUR Freibetrag, within Jahressechstel)
-  const sonderNetBeforeTax = Math.max(0, sonderGross - asvgSvSonder);
-  const szTax =
-    sonderNetBeforeTax <= table.szFreigrenze
+  // Sonderzahlungen pooled preferential tax (6 % after 620 € Freibetrag)
+  const totalSzTaxable = works.reduce((acc, w) => acc + w.szTaxable, 0);
+  const szTaxTotal =
+    totalSzTaxable <= table.szFreigrenze
       ? 0
-      : Math.max(0, sonderNetBeforeTax - table.szFreibetrag) * table.szFlatRate;
+      : round2(Math.max(0, totalSzTaxable - table.szFreibetrag) * table.szFlatRate);
+  attributeByWeight(employedGrossWorks, (w) => w.szTaxable, szTaxTotal, (w, share) => {
+    w.szTax = share;
+  });
 
-  // Regular taxable income base (uses rounded SV so displayed waterfall reconciles to the cent)
-  const ongoingSvForTax =
-    at.customSvAnnual !== undefined
-      ? Math.max(0, socialSecurity - asvgSvSonder)
-      : round2(asvgSvOngoing + svsSv);
+  // Regular annual taxable income base
+  const rawRegularTaxableTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
   const pendlerpauschale = clampNonNeg(at.pendlerpauschaleAnnual);
   const extraDeductible = clampNonNeg(input.extraTaxDeductibleAnnual);
-  const taxableBase = round2(
-    Math.max(
-      0,
-      ongoingGross + selfProfit - ongoingSvForTax - grundfreibetrag - pendlerpauschale - extraDeductible,
-    ),
+  const taxableBaseAnnual = round2(
+    Math.max(0, rawRegularTaxableTotal - pendlerpauschale - extraDeductible),
   );
 
-  if (grundfreibetrag > 0) {
-    steps.push({
-      id: 'at_grundfreibetrag',
-      labelKey: 'grundfreibetrag',
-      amountAnnual: -round2(grundfreibetrag),
-      note: '§ 10 EStG (15 %)',
-    });
-  }
-  if (pendlerpauschale > 0) {
-    steps.push({
-      id: 'at_pendlerpauschale',
-      labelKey: 'pendlerpauschale',
-      amountAnnual: -round2(pendlerpauschale),
-    });
-  }
-  if (extraDeductible > 0) {
-    steps.push({
-      id: 'extra_deductible',
-      labelKey: 'extraDeductible',
-      amountAnnual: -round2(extraDeductible),
-    });
-  }
-  steps.push({ id: 'taxable_base', labelKey: 'taxableBase', amountAnnual: taxableBase });
+  const regularTaxGross = computeAtTariffTax(taxableBaseAnnual, table.brackets);
+  const grossTaxTotal = round2(regularTaxGross + szTaxTotal);
 
-  const regularTax = computeAtTariffTax(taxableBase, table.brackets);
-  const grossTaxTotal = round2(regularTax + szTax);
-
-  // Regular (maintenance-relevant) tax credits
-  const vab = employedGross > 0 ? table.vabAnnual : 0;
+  // Regular (maintenance-relevant) credits
+  const vab = totalEmployedGross > 0 ? table.vabAnnual : 0;
   const pendlereuro = clampNonNeg(at.pendlereuroAnnual);
-  const totalChildrenForAvab = Math.max(0, Math.floor(at.childrenUnder18) + Math.floor(at.children18Plus));
+  const totalChildrenForAvab = Math.max(
+    0,
+    Math.floor(at.childrenUnder18) + Math.floor(at.children18Plus),
+  );
   const avab = at.singleParentCredit ? computeAtAvabAnnual(totalChildrenForAvab, table.avab) : 0;
   const extraCredit = clampNonNeg(input.extraTaxCreditAnnual);
-
   const regularCreditsRaw = vab + pendlereuro + avab + extraCredit;
-  const taxAfterRegularCredits = Math.max(0, regularTax - (vab + pendlereuro + avab + extraCredit));
+  const regularCreditsApplied = Math.min(regularTaxGross, regularCreditsRaw);
+  const regularTaxNet = round2(Math.max(0, regularTaxGross - regularCreditsApplied));
+
+  // Attribute maintenance-relevant regular tax proportionally across taxable positions
+  attributeByWeight(works, (w) => w.regularTaxable, regularTaxNet, (w, share) => {
+    w.regularTax = share;
+  });
 
   // Maintenance-neutral credits (OGH: Familienbonus Plus & Unterhaltsabsetzbetrag)
   const faboFactor =
@@ -230,80 +309,68 @@ function calculateAtGrossNet(input: GrossNetInput): GrossNetResult {
     (Math.max(0, Math.floor(at.childrenUnder18)) * table.familienbonusUnder18 +
       Math.max(0, Math.floor(at.children18Plus)) * table.familienbonus18Plus) *
     faboFactor;
-  const faboApplied = round2(Math.min(taxAfterRegularCredits, faboRaw));
-  const taxAfterFabo = Math.max(0, taxAfterRegularCredits - faboApplied);
+  const faboApplied = round2(Math.min(regularTaxNet, faboRaw));
+  const taxAfterFabo = Math.max(0, regularTaxNet - faboApplied);
 
   const uhabRaw = computeAtUnterhaltsabsetzbetragAnnual(
     at.unterhaltsabsetzbetragChildren,
     table.unterhaltsabsetzbetragMonthly,
   );
   const uhabApplied = round2(Math.min(taxAfterFabo, uhabRaw));
-
   const maintenanceNeutralCredits = round2(faboApplied + uhabApplied);
-  const totalCreditsApplied = round2(
-    Math.min(regularTax, regularCreditsRaw) + maintenanceNeutralCredits,
-  );
-  const effectiveTaxForActual = round2(Math.max(0, grossTaxTotal - totalCreditsApplied));
+  const totalCreditsApplied = round2(regularCreditsApplied + maintenanceNeutralCredits);
 
-  steps.push({ id: 'income_tax', labelKey: 'incomeTax', amountAnnual: -grossTaxTotal });
-  if (totalCreditsApplied > 0) {
-    steps.push({ id: 'tax_credits', labelKey: 'taxCredits', amountAnnual: totalCreditsApplied });
-  }
   if (faboApplied > 0) {
-    steps.push({
-      id: 'at_familienbonus',
-      labelKey: 'familienbonusPlus',
-      amountAnnual: faboApplied,
-      note: 'OGH: unterhaltsneutral',
-    });
     warnings.push({
       code: 'at_fabo_maintenance_neutral',
       severity: 'info',
-      message: 'Familienbonus Plus reduces Kontonetto only and is excluded from maintenance-relevant net (OGH).',
+      message:
+        'Familienbonus Plus increases take-home Kontonetto only and is excluded from maintenance-relevant net (OGH).',
       originalTerm: 'Familienbonus Plus',
     });
   }
-  if (uhabApplied > 0) {
-    steps.push({
-      id: 'at_uhab',
-      labelKey: 'unterhaltsabsetzbetrag',
-      amountAnnual: uhabApplied,
-      note: 'OGH: unterhaltsneutral',
+
+  // Progressionsvorbehalt hint if benefit position sits alongside taxable income
+  const hasNetBenefit = works.some(
+    (w) =>
+      w.isDirectNet &&
+      w.rawAnnual > 0 &&
+      (w.pos.kind === 'unemployment_benefit' || w.pos.kind === 'childcare_benefit'),
+  );
+  if (hasNetBenefit && taxableBaseAnnual > 0) {
+    warnings.push({
+      code: 'benefit_progression_hint',
+      severity: 'info',
+      message:
+        'Wage-replacement benefits alongside taxable income may trigger progression effects (Progressionsvorbehalt) in the annual assessment.',
+      originalTerm: 'Progressionsvorbehalt',
     });
   }
 
-  const actualNetAnnual = round2(Math.max(0, grossTotal - socialSecurity - effectiveTaxForActual));
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
   const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
     ? input.customMaintenanceAdjustmentAnnual
     : 0;
-  const maintenanceNetAnnual = round2(
-    Math.max(0, actualNetAnnual - maintenanceNeutralCredits + customMaintAdj),
-  );
-  const maintenanceAdjustmentDeltaAnnual = round2(maintenanceNetAnnual - actualNetAnnual);
 
-  if (customMaintAdj !== 0) {
-    steps.push({
-      id: 'custom_maint_adj',
-      labelKey: 'customMaintenanceAdjustment',
-      amountAnnual: round2(customMaintAdj),
-    });
-  }
+  const actualNetAnnual = round2(Math.max(0, sumPosNet + maintenanceNeutralCredits));
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
 
   return {
     country: 'AT',
     tableYear: table.year,
     currency: currencyForCountry('AT'),
-    grossTotalAnnual: grossTotal,
-    socialSecurityAnnual: socialSecurity,
-    taxableBaseAnnual: taxableBase,
+    grossTotalAnnual,
+    socialSecurityAnnual: socialSecurityTotal,
+    taxableBaseAnnual,
     incomeTaxAnnual: grossTaxTotal,
     taxCreditsAppliedAnnual: totalCreditsApplied,
     actualNetAnnual,
     actualNetMonthly: round2(actualNetAnnual / 12),
-    maintenanceAdjustmentDeltaAnnual,
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - actualNetAnnual),
     maintenanceNetAnnual,
     maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
-    steps,
+    positionResults,
     warnings,
   };
 }
@@ -363,130 +430,146 @@ function calculateDeGrossNet(input: GrossNetInput, localRegion?: string): GrossN
     });
   }
 
-  const employedGross = input.mode === 'self_employed' ? 0 : clampNonNeg(input.employedGrossAnnual);
-  const selfProfit = resolveSelfEmployedProfit(input, warnings);
-  const grossTotal = round2(employedGross + selfProfit);
+  const works = input.positions.map(initWork);
+  const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
+  const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
+  const otherGrossWorks = works.filter(
+    (w) => !w.isDirectNet && w.pos.kind !== 'employed' && w.pos.kind !== 'self_employed',
+  );
 
-  const steps: GrossNetStep[] = [
-    { id: 'gross_total', labelKey: 'grossTotal', amountAnnual: grossTotal },
-  ];
+  // Employee SV shares (BBG scaled by monthsFactor for part-year contracts)
+  const isSaxony = localRegion?.trim().toUpperCase() === 'DE-SN';
+  const pvBase = isSaxony ? table.pvEmployeeSaxonyRate : table.pvEmployeeBaseRate;
+  const childrenCount = Math.max(0, Math.floor(de.pvChildrenCount));
+  const pvRate =
+    childrenCount === 0
+      ? pvBase + table.pvChildlessSurcharge
+      : Math.max(0, pvBase - Math.min(4, Math.max(0, childrenCount - 1)) * table.pvExtraChildDiscount);
+  const zusatzRate =
+    Math.max(
+      0,
+      Number.isFinite(de.kvZusatzbeitragPct) ? de.kvZusatzbeitragPct : table.defaultKvZusatzbeitragPct,
+    ) /
+    100 /
+    2;
 
-  // Employee SV shares
-  let employeeSv = 0;
-  if (employedGross > 0) {
-    const rvAvBase = Math.min(employedGross, table.bbgRvAvAnnual);
-    const kvPvBase = Math.min(employedGross, table.bbgKvPvAnnual);
-    const zusatzRate = Math.max(0, Number.isFinite(de.kvZusatzbeitragPct) ? de.kvZusatzbeitragPct : table.defaultKvZusatzbeitragPct) / 100 / 2;
-    const isSaxony = localRegion?.trim().toUpperCase() === 'DE-SN';
-    const pvBase = isSaxony ? table.pvEmployeeSaxonyRate : table.pvEmployeeBaseRate;
-    const childrenCount = Math.max(0, Math.floor(de.pvChildrenCount));
-    const pvRate =
-      childrenCount === 0
-        ? pvBase + table.pvChildlessSurcharge
-        : Math.max(0, pvBase - Math.min(4, Math.max(0, childrenCount - 1)) * table.pvExtraChildDiscount);
-
-    employeeSv =
+  let totalEmployedGross = 0;
+  for (const w of employedGrossWorks) {
+    totalEmployedGross += w.rawAnnual;
+    const monthsFactor = Math.min(12, Math.max(1, clampNonNeg(w.pos.multiplier))) / 12;
+    const rvAvBase = Math.min(w.rawAnnual, table.bbgRvAvAnnual * monthsFactor);
+    const kvPvBase = Math.min(w.rawAnnual, table.bbgKvPvAnnual * monthsFactor);
+    w.sv = round2(
       rvAvBase * (table.rvEmployeeRate + table.avEmployeeRate) +
-      kvPvBase * (table.kvEmployeeBaseRate + zusatzRate + pvRate);
+        kvPvBase * (table.kvEmployeeBaseRate + zusatzRate + pvRate),
+    );
+    w.regularTaxable = Math.max(0, w.rawAnnual - w.sv);
   }
 
-  const selfVorsorge = input.mode === 'employed' ? 0 : clampNonNeg(de.selfEmployedVorsorgeAnnual);
-  const socialSecurity = round2(employeeSv + selfVorsorge);
-  steps.push({ id: 'social_security', labelKey: 'socialSecurity', amountAnnual: -socialSecurity });
+  // Self-employed vorsorge
+  const selfVorsorge = clampNonNeg(de.selfEmployedVorsorgeAnnual);
+  if (selfGrossWorks.length > 0 && selfVorsorge > 0) {
+    attributeByWeight(selfGrossWorks, (w) => w.rawAnnual, selfVorsorge, (w, share) => {
+      w.sv = round2(share);
+    });
+  }
+  for (const w of selfGrossWorks) {
+    w.regularTaxable = Math.max(0, w.rawAnnual - w.sv);
+  }
+  for (const w of otherGrossWorks) {
+    w.regularTaxable = w.rawAnnual;
+  }
 
-  const pauschbetrag = employedGross > 0 ? table.arbeitnehmerPauschbetrag : 0;
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawRegularTaxableTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const pauschbetrag = totalEmployedGross > 0 ? table.arbeitnehmerPauschbetrag : 0;
   const entlastungsbetrag =
     de.taxClass === 'II'
       ? table.entlastungsbetragBase +
         Math.max(0, Math.floor(de.singleParentChildren) - 1) * table.entlastungsbetragExtraChild
       : 0;
   const extraDeductible = clampNonNeg(input.extraTaxDeductibleAnnual);
-
-  const taxableBase = round2(
-    Math.max(0, grossTotal - socialSecurity - pauschbetrag - entlastungsbetrag - extraDeductible),
+  const taxableBaseAnnual = round2(
+    Math.max(0, rawRegularTaxableTotal - pauschbetrag - entlastungsbetrag - extraDeductible),
   );
-  if (entlastungsbetrag > 0) {
-    steps.push({
-      id: 'de_entlastungsbetrag',
-      labelKey: 'entlastungsbetrag',
-      amountAnnual: -entlastungsbetrag,
-      note: '§ 24b EStG (StKl II)',
-    });
-  }
-  if (extraDeductible > 0) {
-    steps.push({
-      id: 'extra_deductible',
-      labelKey: 'extraDeductible',
-      amountAnnual: -round2(extraDeductible),
-    });
-  }
-  steps.push({ id: 'taxable_base', labelKey: 'taxableBase', amountAnnual: taxableBase });
 
-  const estgTax = computeDeEstgTax(taxableBase, table);
+  const estgTax = computeDeEstgTax(taxableBaseAnnual, table);
   const soli = computeDeSoli(estgTax, table);
   const churchTax = estgTax * (de.churchTaxRate / 100);
   const incomeTaxGross = round2(estgTax + soli + churchTax);
   const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
   const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
 
-  steps.push({ id: 'income_tax', labelKey: 'incomeTax', amountAnnual: -incomeTaxGross });
-  if (creditsApplied > 0) {
-    steps.push({ id: 'tax_credits', labelKey: 'taxCredits', amountAnnual: creditsApplied });
-  }
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, share) => {
+    w.regularTax = share;
+  });
 
-  const actualNetAnnual = round2(Math.max(0, grossTotal - socialSecurity - effectiveTax));
+  // Net before maintenance work expenses (Kontonetto)
+  const netBeforeWorkExpenses = round2(
+    works.reduce(
+      (acc, w) =>
+        acc + (w.isDirectNet ? w.rawAnnual : Math.max(0, w.rawAnnual - w.sv - w.regularTax)),
+      0,
+    ),
+  );
 
   // Berufsbedingte Aufwendungen (5 % clamped 600..1,800 €/yr) for maintenance-relevant net
-  let workExpenses = 0;
-  if (de.workExpensesMode === 'pauschale_5pct' && employedGross > 0) {
-    const raw5 = actualNetAnnual * table.workExpensesRate;
-    workExpenses = Math.min(
+  let workExpensesTotal = 0;
+  if (de.workExpensesMode === 'pauschale_5pct' && totalEmployedGross > 0) {
+    const employedNetApprox = employedGrossWorks.reduce(
+      (acc, w) => acc + Math.max(0, w.rawAnnual - w.sv - w.regularTax),
+      0,
+    );
+    workExpensesTotal = Math.min(
       table.workExpensesMaxAnnual,
-      Math.max(table.workExpensesMinAnnual, raw5),
+      Math.max(table.workExpensesMinAnnual, employedNetApprox * table.workExpensesRate),
     );
   } else if (de.workExpensesMode === 'custom') {
-    workExpenses = clampNonNeg(de.customWorkExpensesAnnual);
+    workExpensesTotal = clampNonNeg(de.customWorkExpensesAnnual);
   }
-  workExpenses = round2(workExpenses);
+  workExpensesTotal = round2(workExpensesTotal);
+  attributeByWeight(employedGrossWorks, (w) => w.rawAnnual, workExpensesTotal, (w, share) => {
+    w.workExpenses = share;
+  });
 
-  if (workExpenses > 0) {
-    steps.push({
-      id: 'de_work_expenses',
-      labelKey: 'workExpenses',
-      amountAnnual: -workExpenses,
-      note: de.workExpensesMode === 'pauschale_5pct' ? '5 % (50–150 €/Mo)' : undefined,
+  const hasNetBenefit = works.some(
+    (w) =>
+      w.isDirectNet &&
+      w.rawAnnual > 0 &&
+      (w.pos.kind === 'unemployment_benefit' || w.pos.kind === 'childcare_benefit'),
+  );
+  if (hasNetBenefit && taxableBaseAnnual > 0) {
+    warnings.push({
+      code: 'benefit_progression_hint',
+      severity: 'info',
+      message:
+        'Wage-replacement benefits alongside taxable income may trigger progression effects (Progressionsvorbehalt) in the annual assessment.',
+      originalTerm: 'Progressionsvorbehalt',
     });
   }
 
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
   const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
     ? input.customMaintenanceAdjustmentAnnual
     : 0;
-  if (customMaintAdj !== 0) {
-    steps.push({
-      id: 'custom_maint_adj',
-      labelKey: 'customMaintenanceAdjustment',
-      amountAnnual: round2(customMaintAdj),
-    });
-  }
-
-  const maintenanceNetAnnual = round2(Math.max(0, actualNetAnnual - workExpenses + customMaintAdj));
-  const maintenanceAdjustmentDeltaAnnual = round2(maintenanceNetAnnual - actualNetAnnual);
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
 
   return {
     country: 'DE',
     tableYear: table.year,
     currency: currencyForCountry('DE'),
-    grossTotalAnnual: grossTotal,
-    socialSecurityAnnual: socialSecurity,
-    taxableBaseAnnual: taxableBase,
+    grossTotalAnnual,
+    socialSecurityAnnual: socialSecurityTotal,
+    taxableBaseAnnual,
     incomeTaxAnnual: incomeTaxGross,
     taxCreditsAppliedAnnual: creditsApplied,
-    actualNetAnnual,
-    actualNetMonthly: round2(actualNetAnnual / 12),
-    maintenanceAdjustmentDeltaAnnual,
+    actualNetAnnual: netBeforeWorkExpenses,
+    actualNetMonthly: round2(netBeforeWorkExpenses / 12),
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - netBeforeWorkExpenses),
     maintenanceNetAnnual,
     maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
-    steps,
+    positionResults,
     warnings,
   };
 }
@@ -531,82 +614,83 @@ function calculateChGrossNet(input: GrossNetInput, localRegion?: string): GrossN
     childTaxDeductionChildren: 0,
   };
 
-  const employedGross = input.mode === 'self_employed' ? 0 : clampNonNeg(input.employedGrossAnnual);
-  const selfProfit = resolveSelfEmployedProfit(input, warnings);
-  const grossTotal = round2(employedGross + selfProfit);
+  const works = input.positions.map(initWork);
+  const employedGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'employed');
+  const selfGrossWorks = works.filter((w) => !w.isDirectNet && w.pos.kind === 'self_employed');
+  const otherGrossWorks = works.filter(
+    (w) => !w.isDirectNet && w.pos.kind !== 'employed' && w.pos.kind !== 'self_employed',
+  );
 
-  const steps: GrossNetStep[] = [
-    { id: 'gross_total', labelKey: 'grossTotal', amountAnnual: grossTotal },
-  ];
-
-  // Employed 1st & 2nd pillar
-  const ahvEmployee = employedGross * table.ahvEmployeeRate;
-  const alvEmployee = Math.min(employedGross, table.alvMaxAnnual) * table.alvEmployeeRate;
-  let bvgEmployee = 0;
+  // Employed 1st & 2nd pillar (ALV capped globally at 148,200 CHF)
+  const totalEmployedGross = employedGrossWorks.reduce((acc, w) => acc + w.rawAnnual, 0);
+  const alvTotal = Math.min(totalEmployedGross, table.alvMaxAnnual) * table.alvEmployeeRate;
+  let bvgTotal = 0;
   const hasBvg =
     ch.customBvgAnnual !== undefined
       ? ch.customBvgAnnual > 0
-      : employedGross >= table.bvgEntryThreshold;
+      : totalEmployedGross >= table.bvgEntryThreshold;
   if (ch.customBvgAnnual !== undefined && Number.isFinite(ch.customBvgAnnual)) {
-    bvgEmployee = Math.max(0, ch.customBvgAnnual);
-  } else if (employedGross >= table.bvgEntryThreshold) {
-    const rawCoordinated = Math.min(employedGross, table.bvgMaxSalary) - table.bvgCoordinationDeduction;
+    bvgTotal = Math.max(0, ch.customBvgAnnual);
+  } else if (totalEmployedGross >= table.bvgEntryThreshold) {
+    const rawCoordinated =
+      Math.min(totalEmployedGross, table.bvgMaxSalary) - table.bvgCoordinationDeduction;
     const coordinated = Math.min(
       table.bvgMaxCoordinated,
       Math.max(table.bvgMinCoordinated, rawCoordinated),
     );
     const ageRate = table.bvgAgeRates[ch.ageBand] ?? 0.05;
-    bvgEmployee = coordinated * (ageRate + table.bvgRiskRate);
+    bvgTotal = coordinated * (ageRate + table.bvgRiskRate);
+  }
+
+  if (employedGrossWorks.length > 0) {
+    for (const w of employedGrossWorks) {
+      w.sv = round2(w.rawAnnual * table.ahvEmployeeRate);
+    }
+    attributeByWeight(employedGrossWorks, (w) => w.rawAnnual, alvTotal + bvgTotal, (w, share) => {
+      w.sv = round2(w.sv + share);
+    });
+    for (const w of employedGrossWorks) {
+      w.regularTaxable = Math.max(0, w.rawAnnual - w.sv);
+    }
   }
 
   // Self-employed AHV/IV/EO (sinkende Beitragsskala, no ALV)
-  const ahvSelf = calculateChSelfEmployedAhv(selfProfit, table);
+  const totalSelfProfit = selfGrossWorks.reduce((acc, w) => acc + w.rawAnnual, 0);
+  if (totalSelfProfit > 0) {
+    const ahvSelfTotal = calculateChSelfEmployedAhv(totalSelfProfit, table);
+    attributeByWeight(selfGrossWorks, (w) => w.rawAnnual, ahvSelfTotal, (w, share) => {
+      w.sv = round2(share);
+    });
+    for (const w of selfGrossWorks) {
+      w.regularTaxable = Math.max(0, w.rawAnnual - w.sv);
+    }
+  }
+  for (const w of otherGrossWorks) {
+    w.regularTaxable = w.rawAnnual;
+  }
 
-  const socialSecurity = round2(ahvEmployee + alvEmployee + bvgEmployee + ahvSelf);
-  steps.push({ id: 'social_security', labelKey: 'socialSecurity', amountAnnual: -socialSecurity });
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawRegularTaxableTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const grossTaxableIncome = works.reduce((acc, w) => acc + (w.isDirectNet ? 0 : w.rawAnnual), 0);
 
-  // Pillar 3a cap & child deduction
   const pillar3aCap = hasBvg
     ? table.pillar3aCapWithBvg
-    : Math.min(table.pillar3aCapWithoutBvg, grossTotal * table.pillar3aRateWithoutBvg);
+    : Math.min(table.pillar3aCapWithoutBvg, grossTaxableIncome * table.pillar3aRateWithoutBvg);
   const pillar3a = Math.min(clampNonNeg(ch.pillar3aAnnual), pillar3aCap);
   const childDeduction =
     Math.max(0, Math.floor(ch.childTaxDeductionChildren)) * table.childTaxDeductionDefault;
   const extraDeductible = clampNonNeg(input.extraTaxDeductibleAnnual);
-
-  const taxableBase = round2(
-    Math.max(0, grossTotal - socialSecurity - pillar3a - childDeduction - extraDeductible),
+  const taxableBaseAnnual = round2(
+    Math.max(0, rawRegularTaxableTotal - pillar3a - childDeduction - extraDeductible),
   );
-  if (pillar3a > 0) {
-    steps.push({
-      id: 'ch_pillar_3a',
-      labelKey: 'pillar3a',
-      amountAnnual: -round2(pillar3a),
-    });
-  }
-  if (childDeduction > 0) {
-    steps.push({
-      id: 'ch_child_deduction',
-      labelKey: 'childDeduction',
-      amountAnnual: -round2(childDeduction),
-    });
-  }
-  if (extraDeductible > 0) {
-    steps.push({
-      id: 'extra_deductible',
-      labelKey: 'extraDeductible',
-      amountAnnual: -round2(extraDeductible),
-    });
-  }
-  steps.push({ id: 'taxable_base', labelKey: 'taxableBase', amountAnnual: taxableBase });
 
   const hasManualRate =
     ch.effectiveTaxRatePct !== undefined && Number.isFinite(ch.effectiveTaxRatePct);
   const taxRatePct = hasManualRate
     ? Math.min(60, Math.max(0, ch.effectiveTaxRatePct as number))
-    : estimateChEffectiveTaxRatePct(taxableBase, localRegion);
+    : estimateChEffectiveTaxRatePct(taxableBaseAnnual, localRegion);
 
-  if (!hasManualRate) {
+  if (!hasManualRate && taxableBaseAnnual > 0) {
     warnings.push({
       code: 'ch_tax_estimate_hint',
       severity: 'info',
@@ -615,56 +699,43 @@ function calculateChGrossNet(input: GrossNetInput, localRegion?: string): GrossN
     });
   }
 
-  const incomeTaxGross = round2(taxableBase * (taxRatePct / 100));
+  const incomeTaxGross = round2(taxableBaseAnnual * (taxRatePct / 100));
   const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
   const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
 
-  steps.push({
-    id: 'income_tax',
-    labelKey: 'incomeTax',
-    amountAnnual: -incomeTaxGross,
-    note: `${taxRatePct.toFixed(1)} %`,
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, share) => {
+    w.regularTax = share;
   });
-  if (creditsApplied > 0) {
-    steps.push({ id: 'tax_credits', labelKey: 'taxCredits', amountAnnual: creditsApplied });
-  }
 
-  const actualNetAnnual = round2(Math.max(0, grossTotal - socialSecurity - effectiveTax));
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
   const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
     ? input.customMaintenanceAdjustmentAnnual
     : 0;
-  if (customMaintAdj !== 0) {
-    steps.push({
-      id: 'custom_maint_adj',
-      labelKey: 'customMaintenanceAdjustment',
-      amountAnnual: round2(customMaintAdj),
-    });
-  }
-  const maintenanceNetAnnual = round2(Math.max(0, actualNetAnnual + customMaintAdj));
-  const maintenanceAdjustmentDeltaAnnual = round2(maintenanceNetAnnual - actualNetAnnual);
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
 
   return {
     country: 'CH',
     tableYear: table.year,
     currency: currencyForCountry('CH'),
-    grossTotalAnnual: grossTotal,
-    socialSecurityAnnual: socialSecurity,
-    taxableBaseAnnual: taxableBase,
+    grossTotalAnnual,
+    socialSecurityAnnual: socialSecurityTotal,
+    taxableBaseAnnual,
     incomeTaxAnnual: incomeTaxGross,
     taxCreditsAppliedAnnual: creditsApplied,
-    actualNetAnnual,
-    actualNetMonthly: round2(actualNetAnnual / 12),
-    maintenanceAdjustmentDeltaAnnual,
+    actualNetAnnual: sumPosNet,
+    actualNetMonthly: round2(sumPosNet / 12),
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet),
     maintenanceNetAnnual,
     maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
-    steps,
+    positionResults,
     warnings,
   };
 }
 
 /**
- * Pure, deterministic gross-to-net calculator for AT, DE, and CH.
- * Separates take-home Kontonetto from maintenance-relevant net income.
+ * Pure, deterministic position-based gross-to-net calculator for AT, DE, and CH.
+ * Aggregates taxes & social security across all positions and attributes shares back cleanly.
  */
 export function calculateGrossNet(
   input: GrossNetInput,

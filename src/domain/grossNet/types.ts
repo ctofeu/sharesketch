@@ -1,14 +1,30 @@
 import type { RulesetWarning } from '../rulesetAdapter';
 
 export const PRIVATE_GROSS_NET_KIND = 'sharesketch_gross_net_private' as const;
+export const MAX_GROSS_NET_POSITIONS = 12;
 
 export type GrossNetCountry = 'AT' | 'DE' | 'CH';
-export type GrossNetEmploymentMode = 'employed' | 'self_employed' | 'combined';
-export type SelfEmployedProfitMode = 'direct' | 'revenue_minus_expenses' | 'three_year_avg';
+export type GrossNetPositionKind =
+  | 'employed'
+  | 'self_employed'
+  | 'childcare_benefit'
+  | 'unemployment_benefit'
+  | 'other_net'
+  | 'other_taxable';
+export type GrossNetAmountBasis = 'gross' | 'net';
+
 export type AtFamilienbonusMode = 'none' | 'half' | 'full';
 export type DeTaxClass = 'I' | 'II' | 'III' | 'IV' | 'V';
 export type DeWorkExpensesMode = 'pauschale_5pct' | 'custom' | 'none';
 export type ChAgeBand = 'under_25' | '25_34' | '35_44' | '45_54' | '55_65';
+
+export interface GrossNetPosition {
+  id: string;
+  kind: GrossNetPositionKind;
+  basis: GrossNetAmountBasis;
+  amount: number;
+  multiplier: number;
+}
 
 export interface AtGrossNetReliefs {
   familienbonusMode: AtFamilienbonusMode;
@@ -44,14 +60,7 @@ export interface ChGrossNetReliefs {
 export interface GrossNetInput {
   country: GrossNetCountry;
   year: number;
-  mode: GrossNetEmploymentMode;
-  salaryPaymentsPerYear: 12 | 13 | 14;
-  employedGrossAnnual: number;
-  selfEmployedProfitMode: SelfEmployedProfitMode;
-  selfEmployedProfitAnnual: number;
-  selfEmployedRevenueAnnual?: number;
-  selfEmployedExpensesAnnual?: number;
-  selfEmployedProfitYears?: [number, number, number];
+  positions: GrossNetPosition[];
   at?: AtGrossNetReliefs;
   de?: DeGrossNetReliefs;
   ch?: ChGrossNetReliefs;
@@ -73,11 +82,18 @@ export interface GrossNetScenarioContext {
   isCashPayerAnyChild: boolean;
 }
 
-export interface GrossNetStep {
+export interface GrossNetPositionResult {
   id: string;
-  labelKey: string;
-  amountAnnual: number;
-  note?: string;
+  kind: GrossNetPositionKind;
+  basis: GrossNetAmountBasis;
+  amount: number;
+  multiplier: number;
+  rawAnnual: number;
+  socialSecurityAnnual: number;
+  taxAnnual: number;
+  netContributionAnnual: number;
+  netContributionMonthly: number;
+  sharePct: number;
 }
 
 export interface GrossNetResult {
@@ -94,7 +110,7 @@ export interface GrossNetResult {
   maintenanceAdjustmentDeltaAnnual: number;
   maintenanceNetAnnual: number;
   maintenanceNetMonthly: number;
-  steps: readonly GrossNetStep[];
+  positionResults: readonly GrossNetPositionResult[];
   warnings: readonly RulesetWarning[];
 }
 
@@ -115,6 +131,44 @@ export function currencyForCountry(country: GrossNetCountry): 'EUR' | 'CHF' {
   return country === 'CH' ? 'CHF' : 'EUR';
 }
 
+export function defaultPositionConfig(
+  kind: GrossNetPositionKind,
+  country: GrossNetCountry,
+): { basis: GrossNetAmountBasis; multiplier: number } {
+  switch (kind) {
+    case 'employed':
+      return { basis: 'gross', multiplier: defaultPaymentsForCountry(country) };
+    case 'self_employed':
+      return { basis: 'gross', multiplier: 1 };
+    case 'childcare_benefit':
+      return { basis: 'net', multiplier: 12 };
+    case 'unemployment_benefit':
+      return { basis: 'net', multiplier: 6 };
+    case 'other_net':
+      return { basis: 'net', multiplier: 12 };
+    case 'other_taxable':
+      return { basis: 'gross', multiplier: 12 };
+  }
+}
+
+export function createGrossNetPosition(
+  kind: GrossNetPositionKind,
+  country: GrossNetCountry,
+  existingIds: readonly string[],
+): GrossNetPosition {
+  const used = new Set(existingIds);
+  let id = `pos_${existingIds.length + 1}`;
+  for (let i = 1; i <= MAX_GROSS_NET_POSITIONS + 20; i++) {
+    const candidate = `pos_${i}`;
+    if (!used.has(candidate)) {
+      id = candidate;
+      break;
+    }
+  }
+  const { basis, multiplier } = defaultPositionConfig(kind, country);
+  return { id, kind, basis, amount: 0, multiplier };
+}
+
 export function defaultAtReliefs(context: GrossNetScenarioContext): AtGrossNetReliefs {
   const totalChildren = context.childrenUnder18Count + context.children18PlusCount;
   return {
@@ -131,13 +185,10 @@ export function defaultAtReliefs(context: GrossNetScenarioContext): AtGrossNetRe
 
 export function defaultDeReliefs(context: GrossNetScenarioContext): DeGrossNetReliefs {
   const totalChildren = context.childrenUnder18Count + context.children18PlusCount;
-  const region = context.localRegion?.trim().toUpperCase();
-  const churchDefault: 0 | 8 | 9 =
-    region === 'DE-BY' || region === 'DE-BW' ? 0 : 0;
   return {
     taxClass: context.isPrimaryCarerAnyChild && totalChildren > 0 ? 'II' : 'I',
     singleParentChildren: Math.max(1, totalChildren),
-    churchTaxRate: churchDefault,
+    churchTaxRate: 0,
     kvZusatzbeitragPct: context.year <= 2025 ? 2.5 : 2.7,
     pvChildrenCount: totalChildren,
     workExpensesMode: 'pauschale_5pct',
@@ -158,11 +209,7 @@ export function createDefaultGrossNetInput(context: GrossNetScenarioContext): Gr
   return {
     country: context.country,
     year: context.year,
-    mode: 'employed',
-    salaryPaymentsPerYear: defaultPaymentsForCountry(context.country),
-    employedGrossAnnual: 0,
-    selfEmployedProfitMode: 'direct',
-    selfEmployedProfitAnnual: 0,
+    positions: [createGrossNetPosition('employed', context.country, [])],
     at: defaultAtReliefs(context),
     de: defaultDeReliefs(context),
     ch: defaultChReliefs(context),

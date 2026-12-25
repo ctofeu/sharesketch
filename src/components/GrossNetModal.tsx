@@ -5,19 +5,22 @@ import {
 } from '../domain/grossNet/codec';
 import { calculateGrossNet } from '../domain/grossNet/engine';
 import {
+  createGrossNetPosition,
   defaultAtReliefs,
   defaultChReliefs,
   defaultDeReliefs,
-  defaultPaymentsForCountry,
+  defaultPositionConfig,
+  MAX_GROSS_NET_POSITIONS,
   type AtFamilienbonusMode,
   type ChAgeBand,
   type DeTaxClass,
   type DeWorkExpensesMode,
+  type GrossNetAmountBasis,
   type GrossNetCountry,
-  type GrossNetEmploymentMode,
   type GrossNetInput,
+  type GrossNetPosition,
+  type GrossNetPositionKind,
   type GrossNetScenarioContext,
-  type SelfEmployedProfitMode,
 } from '../domain/grossNet/types';
 import { formatParentName } from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
@@ -36,41 +39,41 @@ interface GrossNetModalProps {
   onClose: () => void;
 }
 
-function stepLabel(labelKey: string, ui: UiCatalog): string {
-  switch (labelKey) {
-    case 'grossTotal':
-      return ui.grossNetStepGrossTotal;
-    case 'socialSecurity':
-      return ui.grossNetStepSocialSecurity;
-    case 'grundfreibetrag':
-      return ui.grossNetStepGrundfreibetrag;
-    case 'pendlerpauschale':
-      return ui.grossNetStepPendlerpauschale;
-    case 'entlastungsbetrag':
-      return ui.grossNetStepEntlastungsbetrag;
-    case 'pillar3a':
-      return ui.grossNetStepPillar3a;
-    case 'childDeduction':
-      return ui.grossNetStepChildDeduction;
-    case 'extraDeductible':
-      return ui.grossNetStepExtraDeductible;
-    case 'taxableBase':
-      return ui.grossNetStepTaxableBase;
-    case 'incomeTax':
-      return ui.grossNetStepIncomeTax;
-    case 'taxCredits':
-      return ui.grossNetStepTaxCredits;
-    case 'familienbonusPlus':
-      return ui.grossNetStepFamilienbonusPlus;
-    case 'unterhaltsabsetzbetrag':
-      return ui.grossNetStepUnterhaltsabsetzbetrag;
-    case 'workExpenses':
-      return ui.grossNetStepWorkExpenses;
-    case 'customMaintenanceAdjustment':
-      return ui.grossNetStepCustomMaintAdj;
-    default:
-      return labelKey;
+const POSITION_KIND_ORDER: readonly GrossNetPositionKind[] = [
+  'employed',
+  'self_employed',
+  'childcare_benefit',
+  'unemployment_benefit',
+  'other_taxable',
+  'other_net',
+];
+
+function kindLabel(kind: GrossNetPositionKind, ui: UiCatalog): string {
+  switch (kind) {
+    case 'employed':
+      return ui.gnKindEmployed;
+    case 'self_employed':
+      return ui.gnKindSelfEmployed;
+    case 'childcare_benefit':
+      return ui.gnKindChildcare;
+    case 'unemployment_benefit':
+      return ui.gnKindUnemployment;
+    case 'other_taxable':
+      return ui.gnKindOtherTaxable;
+    case 'other_net':
+      return ui.gnKindOtherNet;
   }
+}
+
+function formatMultiplier(m: number): string {
+  return Number.isInteger(m) ? `${m}×` : `${String(m).replace('.', ',')}×`;
+}
+
+function formatPct(pct: number, locale: Locale): string {
+  return `${pct.toLocaleString(locale === 'de' ? 'de-AT' : 'en-GB', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} %`;
 }
 
 export function GrossNetModal({
@@ -121,17 +124,44 @@ export function GrossNetModal({
   const at = input.at ?? defaultAtReliefs(context);
   const de = input.de ?? defaultDeReliefs(context);
   const ch = input.ch ?? defaultChReliefs(context);
+  const hasSelfEmployedGross = input.positions.some(
+    (p) => p.kind === 'self_employed' && p.basis === 'gross',
+  );
+  const canAddMore = input.positions.length < MAX_GROSS_NET_POSITIONS;
+  const hasNetDifference = Math.abs(result.actualNetAnnual - result.maintenanceNetAnnual) >= 0.01;
 
-  const showEmployed = input.mode === 'employed' || input.mode === 'combined';
-  const showSelfEmployed = input.mode === 'self_employed' || input.mode === 'combined';
-  const profitYears = input.selfEmployedProfitYears ?? [0, 0, 0];
-
-  const handleCountryChange = (nextCountry: GrossNetCountry) => {
+  const updatePosition = (id: string, patch: Partial<GrossNetPosition>) => {
     updateInput((prev) => ({
       ...prev,
-      country: nextCountry,
-      salaryPaymentsPerYear: defaultPaymentsForCountry(nextCountry),
+      positions: prev.positions.map((p) => (p.id === id ? { ...p, ...patch } : p)),
     }));
+  };
+
+  const handleAddPosition = (kind: GrossNetPositionKind) => {
+    if (!canAddMore) return;
+    updateInput((prev) => ({
+      ...prev,
+      positions: [
+        ...prev.positions,
+        createGrossNetPosition(
+          kind,
+          prev.country,
+          prev.positions.map((p) => p.id),
+        ),
+      ],
+    }));
+  };
+
+  const handleRemovePosition = (id: string) => {
+    if (input.positions.length <= 1) return;
+    updateInput((prev) => ({
+      ...prev,
+      positions: prev.positions.filter((p) => p.id !== id),
+    }));
+  };
+
+  const handleCountryChange = (nextCountry: GrossNetCountry) => {
+    updateInput((prev) => ({ ...prev, country: nextCountry }));
   };
 
   const handleExportPrivate = () => {
@@ -175,12 +205,6 @@ export function GrossNetModal({
     });
   };
 
-  const handleDelete = () => {
-    onDeletePrivate();
-    dirtyRef.current = false;
-    setStatus({ tone: 'ok', text: ui.grossNetStatusDeleted });
-  };
-
   return (
     <div
       className="modal-backdrop"
@@ -197,21 +221,24 @@ export function GrossNetModal({
             <h2 id="gross-net-modal-title">
               {ui.grossNetModalTitle} — {parentLabel}
             </h2>
-            <p className="modal-subtitle">{ui.grossNetModalSubtitle}</p>
+            <p className="modal-subtitle">{ui.gnPrivacyOneLine}</p>
           </div>
           <div className="gross-net-badges">
-            <span className="badge badge-model">
-              {input.country} · {result.tableYear} · {result.currency}
-            </span>
+            <select
+              className="gn-country-select"
+              aria-label={ui.grossNetCountryLabel}
+              value={input.country}
+              onChange={(e) => handleCountryChange(e.target.value as GrossNetCountry)}
+            >
+              <option value="AT">AT · EUR</option>
+              <option value="DE">DE · EUR</option>
+              <option value="CH">CH · CHF</option>
+            </select>
+            <span className="badge badge-model">{result.tableYear}</span>
             {context.localRegion && (
               <span className="badge badge-local">{context.localRegion}</span>
             )}
           </div>
-        </div>
-
-        <div className="gross-net-privacy-banner" role="note">
-          <strong>{ui.grossNetPrivacyBanner}</strong>
-          <span>{ui.grossNetDisclaimer}</span>
         </div>
 
         {status && (
@@ -228,191 +255,182 @@ export function GrossNetModal({
           </div>
         )}
 
-        <div className="gross-net-top-controls">
-          <div className="field">
-            <label htmlFor="gn-country">{ui.grossNetCountryLabel}</label>
-            <select
-              id="gn-country"
-              value={input.country}
-              onChange={(e) => handleCountryChange(e.target.value as GrossNetCountry)}
-            >
-              <option value="AT">AT (EUR)</option>
-              <option value="DE">DE (EUR)</option>
-              <option value="CH">CH (CHF)</option>
-            </select>
+        <section className="gn-positions-section" aria-label={ui.gnPositionsHeading}>
+          <div className="gn-section-title-row">
+            <h3>{ui.gnPositionsHeading}</h3>
+            <span className="hint-text">{ui.gnPositionsHint}</span>
           </div>
 
-          <div className="field">
-            <span className="field-static-label">{ui.grossNetYearLabel}</span>
-            <div className="static-value-box">{input.year}</div>
-          </div>
+          <div className="gn-positions-list">
+            {input.positions.map((pos) => {
+              const isFixedNet = pos.kind === 'other_net';
+              const rawYear = pos.amount * pos.multiplier;
+              return (
+                <div key={pos.id} className="gn-position-row">
+                  <select
+                    aria-label={ui.gnPositionTypeLabel}
+                    value={pos.kind}
+                    onChange={(e) => {
+                      const nextKind = e.target.value as GrossNetPositionKind;
+                      const def = defaultPositionConfig(nextKind, input.country);
+                      updatePosition(pos.id, {
+                        kind: nextKind,
+                        basis: nextKind === 'other_net' ? 'net' : def.basis,
+                        multiplier: def.multiplier,
+                      });
+                    }}
+                  >
+                    {POSITION_KIND_ORDER.map((k) => (
+                      <option key={k} value={k}>
+                        {kindLabel(k, ui)}
+                      </option>
+                    ))}
+                  </select>
 
-          <div className="field gross-net-mode-field">
-            <span className="field-static-label">&nbsp;</span>
-            <div className="segmented-toggle" role="group" aria-label="Employment mode">
-              {(['employed', 'self_employed', 'combined'] as GrossNetEmploymentMode[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={input.mode === m ? 'active' : ''}
-                  aria-pressed={input.mode === m}
-                  onClick={() => updateInput((prev) => ({ ...prev, mode: m }))}
-                >
-                  {m === 'employed'
-                    ? ui.grossNetModeEmployed
-                    : m === 'self_employed'
-                      ? ui.grossNetModeSelfEmployed
-                      : ui.grossNetModeCombined}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+                  <div className="segmented-toggle gn-basis-toggle" role="group" aria-label="Gross or net">
+                    {(['gross', 'net'] as GrossNetAmountBasis[]).map((basis) => (
+                      <button
+                        key={basis}
+                        type="button"
+                        disabled={isFixedNet && basis === 'gross'}
+                        className={pos.basis === basis ? 'active' : ''}
+                        aria-pressed={pos.basis === basis}
+                        onClick={() => updatePosition(pos.id, { basis })}
+                      >
+                        {basis === 'gross' ? ui.gnBasisGross : ui.gnBasisNet}
+                      </button>
+                    ))}
+                  </div>
 
-        {showEmployed && (
-          <div className="gross-net-section">
-            <div className="gross-net-row">
-              <div className="field">
-                <label htmlFor="gn-employed-gross">
-                  {ui.grossNetEmployedGrossLabel} ({result.currency})
-                </label>
-                <WheelNumberInput
-                  id="gn-employed-gross"
-                  min={0}
-                  step={500}
-                  shiftStep={2000}
-                  value={input.employedGrossAnnual}
-                  onValueChange={(next) =>
-                    updateInput((prev) => ({ ...prev, employedGrossAnnual: next }))
-                  }
-                />
-                <span className="hint-text">
-                  {ui.grossNetMonthlyHintPrefix}{' '}
-                  {fmt(input.employedGrossAnnual / input.salaryPaymentsPerYear)} ×{' '}
-                  {input.salaryPaymentsPerYear}
-                </span>
-              </div>
-              <div className="field" style={{ maxWidth: 160 }}>
-                <label htmlFor="gn-payments">{ui.grossNetPaymentsLabel}</label>
-                <select
-                  id="gn-payments"
-                  value={input.salaryPaymentsPerYear}
-                  onChange={(e) =>
-                    updateInput((prev) => ({
-                      ...prev,
-                      salaryPaymentsPerYear: Number(e.target.value) as 12 | 13 | 14,
-                    }))
-                  }
-                >
-                  <option value={12}>12</option>
-                  <option value={13}>13</option>
-                  <option value={14}>14</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {showSelfEmployed && (
-          <div className="gross-net-section">
-            <div className="field">
-              <label htmlFor="gn-profit-mode">{ui.grossNetProfitModeLabel}</label>
-              <select
-                id="gn-profit-mode"
-                value={input.selfEmployedProfitMode}
-                onChange={(e) =>
-                  updateInput((prev) => ({
-                    ...prev,
-                    selfEmployedProfitMode: e.target.value as SelfEmployedProfitMode,
-                  }))
-                }
-              >
-                <option value="direct">{ui.grossNetProfitDirect}</option>
-                <option value="revenue_minus_expenses">{ui.grossNetProfitRevExp}</option>
-                <option value="three_year_avg">{ui.grossNetProfitThreeYear}</option>
-              </select>
-            </div>
-
-            {input.selfEmployedProfitMode === 'direct' && (
-              <div className="field">
-                <label htmlFor="gn-profit-direct">
-                  {ui.grossNetProfitAnnualLabel} ({result.currency})
-                </label>
-                <WheelNumberInput
-                  id="gn-profit-direct"
-                  min={0}
-                  step={500}
-                  shiftStep={2000}
-                  value={input.selfEmployedProfitAnnual}
-                  onValueChange={(next) =>
-                    updateInput((prev) => ({ ...prev, selfEmployedProfitAnnual: next }))
-                  }
-                />
-              </div>
-            )}
-
-            {input.selfEmployedProfitMode === 'revenue_minus_expenses' && (
-              <div className="gross-net-row">
-                <div className="field">
-                  <label htmlFor="gn-revenue">{ui.grossNetRevenueLabel}</label>
-                  <WheelNumberInput
-                    id="gn-revenue"
-                    min={0}
-                    step={500}
-                    shiftStep={2000}
-                    value={input.selfEmployedRevenueAnnual ?? 0}
-                    onValueChange={(next) =>
-                      updateInput((prev) => ({ ...prev, selfEmployedRevenueAnnual: next }))
-                    }
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="gn-expenses">{ui.grossNetExpensesLabel}</label>
-                  <WheelNumberInput
-                    id="gn-expenses"
-                    min={0}
-                    step={500}
-                    shiftStep={2000}
-                    value={input.selfEmployedExpensesAnnual ?? 0}
-                    onValueChange={(next) =>
-                      updateInput((prev) => ({ ...prev, selfEmployedExpensesAnnual: next }))
-                    }
-                  />
-                </div>
-              </div>
-            )}
-
-            {input.selfEmployedProfitMode === 'three_year_avg' && (
-              <div className="gross-net-row-3">
-                {[0, 1, 2].map((idx) => (
-                  <div key={idx} className="field">
-                    <label htmlFor={`gn-profit-y${idx}`}>
-                      {ui.grossNetYearProfitLabel} {input.year - (2 - idx)}
-                    </label>
+                  <div className="gn-amount-cell">
                     <WheelNumberInput
-                      id={`gn-profit-y${idx}`}
+                      id={`gn-amt-${pos.id}`}
                       min={0}
-                      step={500}
-                      shiftStep={2000}
-                      value={profitYears[idx]}
+                      step={100}
+                      shiftStep={500}
+                      decimals={2}
+                      value={pos.amount}
+                      onValueChange={(next) => updatePosition(pos.id, { amount: next })}
+                    />
+                  </div>
+
+                  <span className="gn-times" aria-hidden="true">×</span>
+
+                  <div className="gn-mult-cell">
+                    <WheelNumberInput
+                      id={`gn-mult-${pos.id}`}
+                      min={0}
+                      max={36}
+                      step={1}
+                      decimals={2}
+                      value={pos.multiplier}
                       onValueChange={(next) =>
-                        updateInput((prev) => {
-                          const cur = [...(prev.selfEmployedProfitYears ?? [0, 0, 0])] as [
-                            number,
-                            number,
-                            number,
-                          ];
-                          cur[idx] = next;
-                          return { ...prev, selfEmployedProfitYears: cur };
-                        })
+                        updatePosition(pos.id, { multiplier: Math.min(36, Math.max(0, next)) })
                       }
                     />
                   </div>
-                ))}
-              </div>
-            )}
+
+                  <span className="gn-raw-year">{fmt(rawYear)}</span>
+
+                  <button
+                    type="button"
+                    className="btn btn-sm gn-remove-btn"
+                    disabled={input.positions.length <= 1}
+                    aria-label={ui.gnBtnRemovePosition}
+                    title={ui.gnBtnRemovePosition}
+                    onClick={() => handleRemovePosition(pos.id)}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
           </div>
-        )}
+
+          {canAddMore && (
+            <div className="gn-quick-add">
+              <span className="hint-text">{ui.gnAddPositionLabel}</span>
+              <button type="button" className="btn btn-sm" onClick={() => handleAddPosition('employed')}>
+                + {ui.gnKindEmployed}
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleAddPosition('self_employed')}>
+                + {ui.gnKindSelfEmployed}
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleAddPosition('childcare_benefit')}>
+                + {ui.gnQuickAddChildcare}
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleAddPosition('unemployment_benefit')}>
+                + {ui.gnQuickAddUnemployment}
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleAddPosition('other_net')}>
+                + {ui.gnKindOtherNet}
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="gn-overview-section" aria-label={ui.gnOverviewHeading}>
+          <h3>{ui.gnOverviewHeading}</h3>
+          <table className="gn-overview-table">
+            <thead>
+              <tr>
+                <th>{ui.gnColPosition}</th>
+                <th className="num">{ui.gnColShare}</th>
+                <th className="num">{ui.gnColNetYear}</th>
+                <th className="num">{ui.gnColNetMonth}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.positionResults.map((pr) => (
+                <tr key={pr.id}>
+                  <td>
+                    {kindLabel(pr.kind, ui)}{' '}
+                    <span className="hint-text">
+                      ({pr.basis === 'gross' ? ui.gnBasisGross : ui.gnBasisNet}, {formatMultiplier(pr.multiplier)})
+                    </span>
+                  </td>
+                  <td className="num">{formatPct(pr.sharePct, locale)}</td>
+                  <td className="num">{fmt(pr.netContributionAnnual)}</td>
+                  <td className="num">{fmt(pr.netContributionMonthly)}</td>
+                </tr>
+              ))}
+              {input.customMaintenanceAdjustmentAnnual !== 0 && (
+                <tr>
+                  <td>{ui.grossNetStepCustomMaintAdj}</td>
+                  <td className="num">–</td>
+                  <td className="num">{fmt(input.customMaintenanceAdjustmentAnnual)}</td>
+                  <td className="num">{fmt(input.customMaintenanceAdjustmentAnnual / 12)}</td>
+                </tr>
+              )}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>{ui.gnOverviewTotalLabel}</td>
+                <td className="num">{result.maintenanceNetAnnual > 0 ? formatPct(100, locale) : formatPct(0, locale)}</td>
+                <td className="num">{fmt(result.maintenanceNetAnnual)}</td>
+                <td className="num">{fmt(result.maintenanceNetMonthly)}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          {hasNetDifference && (
+            <p className="gn-actual-note">
+              {ui.gnActualNetInline}: <strong>{fmt(result.actualNetAnnual)}</strong> {ui.grossNetPerYearSuffix}{' '}
+              ({fmt(result.actualNetMonthly)} {ui.grossNetPerMonthSuffix})
+            </p>
+          )}
+
+          {result.warnings.length > 0 && (
+            <ul className="gross-net-warnings">
+              {result.warnings.map((w, idx) => (
+                <li key={`${w.code}-${idx}`}>
+                  {w.originalTerm ? <strong>{w.originalTerm}: </strong> : null}
+                  {w.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <details className="gross-net-details" open={false}>
           <summary>{ui.grossNetReliefsTitle}</summary>
@@ -427,10 +445,7 @@ export function GrossNetModal({
                     onChange={(e) =>
                       updateInput((prev) => ({
                         ...prev,
-                        at: {
-                          ...at,
-                          familienbonusMode: e.target.value as AtFamilienbonusMode,
-                        },
+                        at: { ...at, familienbonusMode: e.target.value as AtFamilienbonusMode },
                       }))
                     }
                   >
@@ -530,7 +545,7 @@ export function GrossNetModal({
                   />
                   <span>{ui.grossNetAtSingleParentLabel}</span>
                 </label>
-                {showSelfEmployed && (
+                {hasSelfEmployedGross && (
                   <label className="checkbox-label">
                     <input
                       type="checkbox"
@@ -694,7 +709,7 @@ export function GrossNetModal({
                     />
                   </div>
                 )}
-                {showSelfEmployed && (
+                {hasSelfEmployedGross && (
                   <div className="field">
                     <label htmlFor="gn-de-vorsorge">{ui.grossNetDeSelfVorsorgeLabel}</label>
                     <WheelNumberInput
@@ -857,75 +872,6 @@ export function GrossNetModal({
           </div>
         </details>
 
-        <div className="gross-net-dual-grid">
-          <div className="gross-net-result-card">
-            <span className="gross-net-result-label">{ui.grossNetActualNetTitle}</span>
-            <strong className="gross-net-result-primary">
-              {fmt(result.actualNetMonthly)} <small>{ui.grossNetPerMonthSuffix}</small>
-            </strong>
-            <span className="gross-net-result-sub">
-              {fmt(result.actualNetAnnual)} {ui.grossNetPerYearSuffix}
-            </span>
-          </div>
-          <div className="gross-net-result-card is-maintenance">
-            <span className="gross-net-result-label">{ui.grossNetMaintNetTitle}</span>
-            <strong className="gross-net-result-primary">
-              {fmt(result.maintenanceNetMonthly)} <small>{ui.grossNetPerMonthSuffix}</small>
-            </strong>
-            <span className="gross-net-result-sub">
-              {fmt(result.maintenanceNetAnnual)} {ui.grossNetPerYearSuffix}
-            </span>
-          </div>
-        </div>
-
-        {result.maintenanceAdjustmentDeltaAnnual !== 0 && (
-          <div className="gross-net-delta-note">
-            {ui.grossNetDeltaLabel}:{' '}
-            <strong>
-              {result.maintenanceAdjustmentDeltaAnnual > 0 ? '+' : ''}
-              {fmt(result.maintenanceAdjustmentDeltaAnnual)} {ui.grossNetPerYearSuffix}
-            </strong>
-          </div>
-        )}
-
-        <details className="gross-net-details">
-          <summary>{ui.grossNetWaterfallTitle}</summary>
-          <div className="gross-net-details-body">
-            <table className="gross-net-waterfall">
-              <tbody>
-                {result.steps.map((step) => (
-                  <tr key={step.id}>
-                    <td>
-                      {stepLabel(step.labelKey, ui)}
-                      {step.note ? <span className="hint-text"> ({step.note})</span> : null}
-                    </td>
-                    <td className="num">{fmt(step.amountAnnual)}</td>
-                  </tr>
-                ))}
-                <tr className="summary-row">
-                  <td>{ui.grossNetActualNetTitle}</td>
-                  <td className="num">{fmt(result.actualNetAnnual)}</td>
-                </tr>
-                <tr className="summary-row">
-                  <td>{ui.grossNetMaintNetTitle}</td>
-                  <td className="num">{fmt(result.maintenanceNetAnnual)}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            {result.warnings.length > 0 && (
-              <ul className="gross-net-warnings">
-                {result.warnings.map((w, idx) => (
-                  <li key={`${w.code}-${idx}`}>
-                    {w.originalTerm ? <strong>{w.originalTerm}: </strong> : null}
-                    {w.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </details>
-
         {showImport && (
           <div className="gross-net-import-box">
             <div className="field">
@@ -967,6 +913,8 @@ export function GrossNetModal({
           </div>
         )}
 
+        <p className="hint-text gn-disclaimer-line">{ui.grossNetDisclaimer}</p>
+
         <div className="gross-net-footer">
           <div className="gross-net-io-actions">
             <button type="button" className="btn btn-sm" onClick={handleExportPrivate}>
@@ -980,22 +928,32 @@ export function GrossNetModal({
               {ui.grossNetBtnImportPrivate}
             </button>
             {hasSavedRecord && (
-              <button type="button" className="btn btn-sm" onClick={handleDelete}>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  onDeletePrivate();
+                  dirtyRef.current = false;
+                  setStatus({ tone: 'ok', text: ui.grossNetStatusDeleted });
+                }}
+              >
                 {ui.grossNetBtnDeletePrivate}
               </button>
             )}
           </div>
           <div className="gross-net-apply-actions">
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                dirtyRef.current = false;
-                onApplyNet(Math.round(result.actualNetAnnual), input);
-              }}
-            >
-              {ui.grossNetBtnApplyActual}
-            </button>
+            {hasNetDifference && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  dirtyRef.current = false;
+                  onApplyNet(Math.round(result.actualNetAnnual), input);
+                }}
+              >
+                {ui.grossNetBtnApplyActual}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary"
@@ -1004,7 +962,7 @@ export function GrossNetModal({
                 onApplyNet(Math.round(result.maintenanceNetAnnual), input);
               }}
             >
-              {ui.grossNetBtnApplyMaintenance}
+              {ui.gnBtnApplyNet}
             </button>
             <button type="button" className="btn" onClick={handleClose}>
               {ui.qrClose}

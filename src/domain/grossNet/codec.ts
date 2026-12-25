@@ -1,6 +1,7 @@
 import { stripJsonCodeFences } from '../partialImport';
 import type { ValidationIssue } from '../validation';
 import {
+  MAX_GROSS_NET_POSITIONS,
   PRIVATE_GROSS_NET_KIND,
   type AtFamilienbonusMode,
   type AtGrossNetReliefs,
@@ -9,11 +10,12 @@ import {
   type DeGrossNetReliefs,
   type DeTaxClass,
   type DeWorkExpensesMode,
+  type GrossNetAmountBasis,
   type GrossNetCountry,
-  type GrossNetEmploymentMode,
   type GrossNetInput,
+  type GrossNetPosition,
+  type GrossNetPositionKind,
   type PrivateGrossNetEnvelope,
-  type SelfEmployedProfitMode,
 } from './types';
 
 export type PrivateGrossNetValidationResult =
@@ -24,14 +26,7 @@ const ENVELOPE_ALLOWED_KEYS = new Set(['kind', 'v', 'localOnly', 'input']);
 const INPUT_ALLOWED_KEYS = new Set([
   'country',
   'year',
-  'mode',
-  'salaryPaymentsPerYear',
-  'employedGrossAnnual',
-  'selfEmployedProfitMode',
-  'selfEmployedProfitAnnual',
-  'selfEmployedRevenueAnnual',
-  'selfEmployedExpensesAnnual',
-  'selfEmployedProfitYears',
+  'positions',
   'at',
   'de',
   'ch',
@@ -39,6 +34,7 @@ const INPUT_ALLOWED_KEYS = new Set([
   'extraTaxCreditAnnual',
   'customMaintenanceAdjustmentAnnual',
 ]);
+const POSITION_ALLOWED_KEYS = new Set(['id', 'kind', 'basis', 'amount', 'multiplier']);
 const AT_ALLOWED_KEYS = new Set([
   'familienbonusMode',
   'childrenUnder18',
@@ -69,18 +65,23 @@ const CH_ALLOWED_KEYS = new Set([
 ]);
 
 const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH']);
-const MODES = new Set<GrossNetEmploymentMode>(['employed', 'self_employed', 'combined']);
-const PROFIT_MODES = new Set<SelfEmployedProfitMode>([
-  'direct',
-  'revenue_minus_expenses',
-  'three_year_avg',
+const POSITION_KINDS = new Set<GrossNetPositionKind>([
+  'employed',
+  'self_employed',
+  'childcare_benefit',
+  'unemployment_benefit',
+  'other_net',
+  'other_taxable',
 ]);
+const AMOUNT_BASES = new Set<GrossNetAmountBasis>(['gross', 'net']);
 const FABO_MODES = new Set<AtFamilienbonusMode>(['none', 'half', 'full']);
 const DE_TAX_CLASSES = new Set<DeTaxClass>(['I', 'II', 'III', 'IV', 'V']);
 const DE_WORK_MODES = new Set<DeWorkExpensesMode>(['pauschale_5pct', 'custom', 'none']);
 const CH_AGE_BANDS = new Set<ChAgeBand>(['under_25', '25_34', '35_44', '45_54', '55_65']);
+const ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
 
 const MAX_AMOUNT = 1e9;
+const MAX_MULTIPLIER = 36;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -125,6 +126,59 @@ function checkNonNegNumber(
     return 0;
   }
   return Object.is(value, -0) ? 0 : value;
+}
+
+function validatePositions(raw: unknown, issues: ValidationIssue[]): GrossNetPosition[] {
+  if (!Array.isArray(raw)) {
+    issues.push({ path: 'input.positions', code: 'invalid_type', message: 'positions must be an array.' });
+    return [];
+  }
+  if (raw.length < 1 || raw.length > MAX_GROSS_NET_POSITIONS) {
+    issues.push({
+      path: 'input.positions',
+      code: 'invalid_length',
+      message: `positions must contain 1 to ${MAX_GROSS_NET_POSITIONS} entries.`,
+    });
+    return [];
+  }
+  const seen = new Set<string>();
+  const out: GrossNetPosition[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i];
+    const path = `input.positions[${i}]`;
+    if (!isPlainObject(item)) {
+      issues.push({ path, code: 'invalid_type', message: `${path} must be an object.` });
+      continue;
+    }
+    checkAllowedKeys(item, POSITION_ALLOWED_KEYS, path, issues);
+
+    if (typeof item.id !== 'string' || !ID_RE.test(item.id)) {
+      issues.push({ path: `${path}.id`, code: 'invalid_id', message: `${path}.id must be a pseudonymized identifier.` });
+    } else if (seen.has(item.id)) {
+      issues.push({ path: `${path}.id`, code: 'duplicate_id', message: `Duplicate position id "${item.id}".` });
+    } else {
+      seen.add(item.id);
+    }
+
+    if (!POSITION_KINDS.has(item.kind as GrossNetPositionKind)) {
+      issues.push({ path: `${path}.kind`, code: 'invalid_enum', message: `${path}.kind is invalid.` });
+    }
+    if (!AMOUNT_BASES.has(item.basis as GrossNetAmountBasis)) {
+      issues.push({ path: `${path}.basis`, code: 'invalid_enum', message: `${path}.basis must be "gross" or "net".` });
+    }
+
+    const amount = checkNonNegNumber(item.amount, `${path}.amount`, issues);
+    const multiplier = checkNonNegNumber(item.multiplier, `${path}.multiplier`, issues, MAX_MULTIPLIER);
+
+    out.push({
+      id: typeof item.id === 'string' ? item.id : `pos_${i + 1}`,
+      kind: item.kind as GrossNetPositionKind,
+      basis: item.basis as GrossNetAmountBasis,
+      amount,
+      multiplier,
+    });
+  }
+  return out;
 }
 
 function validateAt(raw: unknown, issues: ValidationIssue[]): AtGrossNetReliefs | undefined {
@@ -262,44 +316,8 @@ export function validatePrivateGrossNetInput(raw: unknown): PrivateGrossNetValid
   if (!isFiniteNumber(raw.year) || !Number.isInteger(raw.year) || raw.year < 1900 || raw.year > 2200) {
     issues.push({ path: 'input.year', code: 'invalid_year', message: 'year must be an integer between 1900 and 2200.' });
   }
-  if (!MODES.has(raw.mode as GrossNetEmploymentMode)) {
-    issues.push({ path: 'input.mode', code: 'invalid_enum', message: 'mode must be "employed", "self_employed", or "combined".' });
-  }
-  if (raw.salaryPaymentsPerYear !== 12 && raw.salaryPaymentsPerYear !== 13 && raw.salaryPaymentsPerYear !== 14) {
-    issues.push({ path: 'input.salaryPaymentsPerYear', code: 'invalid_enum', message: 'salaryPaymentsPerYear must be 12, 13, or 14.' });
-  }
-  if (!PROFIT_MODES.has(raw.selfEmployedProfitMode as SelfEmployedProfitMode)) {
-    issues.push({ path: 'input.selfEmployedProfitMode', code: 'invalid_enum', message: 'Invalid selfEmployedProfitMode.' });
-  }
 
-  const employedGrossAnnual = checkNonNegNumber(raw.employedGrossAnnual, 'input.employedGrossAnnual', issues);
-  const selfEmployedProfitAnnual = checkNonNegNumber(raw.selfEmployedProfitAnnual, 'input.selfEmployedProfitAnnual', issues);
-  const selfEmployedRevenueAnnual =
-    raw.selfEmployedRevenueAnnual !== undefined
-      ? checkNonNegNumber(raw.selfEmployedRevenueAnnual, 'input.selfEmployedRevenueAnnual', issues)
-      : undefined;
-  const selfEmployedExpensesAnnual =
-    raw.selfEmployedExpensesAnnual !== undefined
-      ? checkNonNegNumber(raw.selfEmployedExpensesAnnual, 'input.selfEmployedExpensesAnnual', issues)
-      : undefined;
-
-  let selfEmployedProfitYears: [number, number, number] | undefined;
-  if (raw.selfEmployedProfitYears !== undefined) {
-    if (!Array.isArray(raw.selfEmployedProfitYears) || raw.selfEmployedProfitYears.length !== 3) {
-      issues.push({
-        path: 'input.selfEmployedProfitYears',
-        code: 'invalid_type',
-        message: 'selfEmployedProfitYears must be an array of 3 numbers.',
-      });
-    } else {
-      selfEmployedProfitYears = [
-        checkNonNegNumber(raw.selfEmployedProfitYears[0], 'input.selfEmployedProfitYears[0]', issues),
-        checkNonNegNumber(raw.selfEmployedProfitYears[1], 'input.selfEmployedProfitYears[1]', issues),
-        checkNonNegNumber(raw.selfEmployedProfitYears[2], 'input.selfEmployedProfitYears[2]', issues),
-      ];
-    }
-  }
-
+  const positions = validatePositions(raw.positions, issues);
   const at = raw.at !== undefined ? validateAt(raw.at, issues) : undefined;
   const de = raw.de !== undefined ? validateDe(raw.de, issues) : undefined;
   const ch = raw.ch !== undefined ? validateCh(raw.ch, issues) : undefined;
@@ -336,14 +354,7 @@ export function validatePrivateGrossNetInput(raw: unknown): PrivateGrossNetValid
   const out: GrossNetInput = {
     country: raw.country as GrossNetCountry,
     year: raw.year as number,
-    mode: raw.mode as GrossNetEmploymentMode,
-    salaryPaymentsPerYear: raw.salaryPaymentsPerYear as 12 | 13 | 14,
-    employedGrossAnnual,
-    selfEmployedProfitMode: raw.selfEmployedProfitMode as SelfEmployedProfitMode,
-    selfEmployedProfitAnnual,
-    ...(selfEmployedRevenueAnnual !== undefined ? { selfEmployedRevenueAnnual } : {}),
-    ...(selfEmployedExpensesAnnual !== undefined ? { selfEmployedExpensesAnnual } : {}),
-    ...(selfEmployedProfitYears ? { selfEmployedProfitYears } : {}),
+    positions,
     ...(at ? { at } : {}),
     ...(de ? { de } : {}),
     ...(ch ? { ch } : {}),

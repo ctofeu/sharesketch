@@ -36,9 +36,7 @@ function makeKey(slotId: string, parentId: string): string {
 function cloneInput(input: GrossNetInput): GrossNetInput {
   return {
     ...input,
-    ...(input.selfEmployedProfitYears
-      ? { selfEmployedProfitYears: [...input.selfEmployedProfitYears] as [number, number, number] }
-      : {}),
+    positions: input.positions.map((p) => ({ ...p })),
     ...(input.at ? { at: { ...input.at } } : {}),
     ...(input.de ? { de: { ...input.de } } : {}),
     ...(input.ch ? { ch: { ...input.ch } } : {}),

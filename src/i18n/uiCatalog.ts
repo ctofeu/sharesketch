@@ -296,6 +296,30 @@ export interface UiCatalog {
   grossNetStatusImported: string;
   grossNetStatusDeleted: string;
   grossNetStatusApplied: string;
+  gnPrivacyOneLine: string;
+  gnPositionsHeading: string;
+  gnPositionsHint: string;
+  gnPositionTypeLabel: string;
+  gnKindEmployed: string;
+  gnKindSelfEmployed: string;
+  gnKindChildcare: string;
+  gnKindUnemployment: string;
+  gnKindOtherTaxable: string;
+  gnKindOtherNet: string;
+  gnBasisGross: string;
+  gnBasisNet: string;
+  gnBtnRemovePosition: string;
+  gnAddPositionLabel: string;
+  gnQuickAddChildcare: string;
+  gnQuickAddUnemployment: string;
+  gnOverviewHeading: string;
+  gnColPosition: string;
+  gnColShare: string;
+  gnColNetYear: string;
+  gnColNetMonth: string;
+  gnOverviewTotalLabel: string;
+  gnActualNetInline: string;
+  gnBtnApplyNet: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -597,6 +621,30 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     grossNetStatusImported: 'Privates Brutto-Netto-JSON erfolgreich geladen.',
     grossNetStatusDeleted: 'Gespeicherte Privatdaten für dieses Elternteil wurden gelöscht.',
     grossNetStatusApplied: 'Jahresnetto wurde in das Szenario übernommen.',
+    gnPrivacyOneLine: 'Nur lokal für dieses Elternteil — nicht im Share-Link, QR-Code oder Backup.',
+    gnPositionsHeading: 'Einkommenspositionen',
+    gnPositionsHint: 'Betrag × Anzahl (z. B. 14, 12, 6, 4,5 oder 1)',
+    gnPositionTypeLabel: 'Art der Position',
+    gnKindEmployed: 'Unselbstständig',
+    gnKindSelfEmployed: 'Selbstständig',
+    gnKindChildcare: 'Kinderbetreuungsgeld / Elterngeld',
+    gnKindUnemployment: 'Arbeitslosengeld / ALV',
+    gnKindOtherTaxable: 'Sonstiges (steuerpflichtig)',
+    gnKindOtherNet: 'Sonstiges (Netto)',
+    gnBasisGross: 'Brutto',
+    gnBasisNet: 'Netto',
+    gnBtnRemovePosition: 'Position entfernen',
+    gnAddPositionLabel: 'Hinzufügen:',
+    gnQuickAddChildcare: 'KBG / Elterngeld',
+    gnQuickAddUnemployment: 'Arbeitslosengeld',
+    gnOverviewHeading: 'Übersicht (Anteile & Nettobeitrag)',
+    gnColPosition: 'Position',
+    gnColShare: 'Anteil',
+    gnColNetYear: 'Netto / Jahr',
+    gnColNetMonth: 'Netto / Monat',
+    gnOverviewTotalLabel: 'Gesamt (unterhaltsrelevant)',
+    gnActualNetInline: 'Kontonetto (zum Vergleich)',
+    gnBtnApplyNet: 'Netto übernehmen',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -895,5 +943,29 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     grossNetStatusImported: 'Private Gross-to-Net JSON loaded successfully.',
     grossNetStatusDeleted: 'Saved private data for this parent was deleted.',
     grossNetStatusApplied: 'Annual net income applied to the scenario.',
+    gnPrivacyOneLine: 'Local only for this parent — excluded from share links, QR codes, and backups.',
+    gnPositionsHeading: 'Income positions',
+    gnPositionsHint: 'Amount × count (e.g. 14, 12, 6, 4.5, or 1)',
+    gnPositionTypeLabel: 'Position type',
+    gnKindEmployed: 'Employed',
+    gnKindSelfEmployed: 'Self-employed',
+    gnKindChildcare: 'Childcare / parental benefit',
+    gnKindUnemployment: 'Unemployment benefit',
+    gnKindOtherTaxable: 'Other (taxable)',
+    gnKindOtherNet: 'Other (net)',
+    gnBasisGross: 'Gross',
+    gnBasisNet: 'Net',
+    gnBtnRemovePosition: 'Remove position',
+    gnAddPositionLabel: 'Add:',
+    gnQuickAddChildcare: 'Childcare benefit',
+    gnQuickAddUnemployment: 'Unemployment',
+    gnOverviewHeading: 'Overview (shares & net contribution)',
+    gnColPosition: 'Position',
+    gnColShare: 'Share',
+    gnColNetYear: 'Net / year',
+    gnColNetMonth: 'Net / month',
+    gnOverviewTotalLabel: 'Total (maintenance-relevant)',
+    gnActualNetInline: 'Take-home net (for reference)',
+    gnBtnApplyNet: 'Apply net',
   },
 };

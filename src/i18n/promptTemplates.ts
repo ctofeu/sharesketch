@@ -221,16 +221,16 @@ export function renderPromptTemplate(
           '  "input": {',
           '    "country": "AT",',
           '    "year": 2026,',
-          '    "mode": "employed",',
-          '    "salaryPaymentsPerYear": 14,',
-          '    "employedGrossAnnual": 0,',
-          '    "selfEmployedProfitMode": "direct",',
-          '    "selfEmployedProfitAnnual": 0,',
+          '    "positions": [',
+          '      { "id": "pos_1", "kind": "employed", "basis": "gross", "amount": 0, "multiplier": 14 }',
+          '    ],',
           '    "extraTaxDeductibleAnnual": 0,',
           '    "extraTaxCreditAnnual": 0,',
           '    "customMaintenanceAdjustmentAnnual": 0',
           '  }',
           '}',
+          '',
+          'Mögliche "kind": "employed" | "self_employed" | "childcare_benefit" | "unemployment_benefit" | "other_taxable" | "other_net" ("basis": "gross" | "net").',
         ].join('\n');
     }
   }
@@ -369,16 +369,16 @@ export function renderPromptTemplate(
         '  "input": {',
         '    "country": "AT",',
         '    "year": 2026,',
-        '    "mode": "employed",',
-        '    "salaryPaymentsPerYear": 14,',
-        '    "employedGrossAnnual": 0,',
-        '    "selfEmployedProfitMode": "direct",',
-        '    "selfEmployedProfitAnnual": 0,',
+        '    "positions": [',
+        '      { "id": "pos_1", "kind": "employed", "basis": "gross", "amount": 0, "multiplier": 14 }',
+        '    ],',
         '    "extraTaxDeductibleAnnual": 0,',
         '    "extraTaxCreditAnnual": 0,',
         '    "customMaintenanceAdjustmentAnnual": 0',
         '  }',
         '}',
+        '',
+        'Allowed "kind": "employed" | "self_employed" | "childcare_benefit" | "unemployment_benefit" | "other_taxable" | "other_net" ("basis": "gross" | "net").',
       ].join('\n');
   }
 }

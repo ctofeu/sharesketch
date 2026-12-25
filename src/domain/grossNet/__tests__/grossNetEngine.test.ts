@@ -2,15 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { calculateGrossNet } from '../engine';
 import type { GrossNetInput } from '../types';
 
-function makeBaseInput(overrides: Partial<GrossNetInput>): GrossNetInput {
+function makeInput(overrides: Partial<GrossNetInput>): GrossNetInput {
   return {
     country: 'AT',
     year: 2026,
-    mode: 'employed',
-    salaryPaymentsPerYear: 14,
-    employedGrossAnnual: 0,
-    selfEmployedProfitMode: 'direct',
-    selfEmployedProfitAnnual: 0,
+    positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 0, multiplier: 14 }],
     extraTaxDeductibleAnnual: 0,
     extraTaxCreditAnnual: 0,
     customMaintenanceAdjustmentAnnual: 0,
@@ -18,15 +14,13 @@ function makeBaseInput(overrides: Partial<GrossNetInput>): GrossNetInput {
   };
 }
 
-describe('calculateGrossNet (AT/DE/CH)', () => {
-  it('AT employed (14x) with Familienbonus Plus 50 % + Unterhaltsabsetzbetrag separates Kontonetto from maintenance net', () => {
+describe('calculateGrossNet (position-based AT/DE/CH)', () => {
+  it('AT employed (4,000 × 14) with Familienbonus Plus 50 % + Unterhaltsabsetzbetrag separates Kontonetto from maintenance net', () => {
     const res = calculateGrossNet(
-      makeBaseInput({
+      makeInput({
         country: 'AT',
         year: 2026,
-        mode: 'employed',
-        salaryPaymentsPerYear: 14,
-        employedGrossAnnual: 56000,
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 4000, multiplier: 14 }],
         at: {
           familienbonusMode: 'half',
           childrenUnder18: 1,
@@ -48,16 +42,56 @@ describe('calculateGrossNet (AT/DE/CH)', () => {
     // Expected maintenance-neutral delta: 1,000.08 (FaBo 50 %) + 456.00 (UAB 38*12) = 1,456.08
     expect(res.actualNetAnnual).toBeGreaterThan(res.maintenanceNetAnnual);
     expect(res.actualNetAnnual - res.maintenanceNetAnnual).toBeCloseTo(1456.08, 2);
+    expect(res.positionResults).toHaveLength(1);
+    expect(res.positionResults[0].sharePct).toBe(100);
     expect(res.warnings.some((w) => w.code === 'at_fabo_maintenance_neutral')).toBe(true);
   });
 
-  it('AT self-employed applies SVS 26.83 % + UV fixed and 15 % Grundfreibetrag capped at 4,950 EUR', () => {
+  it('supports mixed part-year AT positions (employed + childcare benefit + self-employed) with shares summing to ~100 %', () => {
     const res = calculateGrossNet(
-      makeBaseInput({
+      makeInput({
         country: 'AT',
         year: 2026,
-        mode: 'self_employed',
-        selfEmployedProfitAnnual: 60000,
+        positions: [
+          { id: 'pos_1', kind: 'employed', basis: 'gross', amount: 3000, multiplier: 7 },
+          { id: 'pos_2', kind: 'childcare_benefit', basis: 'net', amount: 1400, multiplier: 6 },
+          { id: 'pos_3', kind: 'self_employed', basis: 'gross', amount: 6000, multiplier: 1 },
+        ],
+        at: {
+          familienbonusMode: 'none',
+          childrenUnder18: 1,
+          children18Plus: 0,
+          unterhaltsabsetzbetragChildren: 0,
+          singleParentCredit: false,
+          pendlerpauschaleAnnual: 0,
+          pendlereuroAnnual: 0,
+          grundfreibetragEnabled: true,
+        },
+      }),
+    );
+
+    expect(res.positionResults).toHaveLength(3);
+    const kbg = res.positionResults.find((p) => p.id === 'pos_2');
+    expect(kbg?.netContributionAnnual).toBe(8400);
+    expect(kbg?.socialSecurityAnnual).toBe(0);
+    expect(kbg?.taxAnnual).toBe(0);
+
+    const sumNet = res.positionResults.reduce((acc, p) => acc + p.netContributionAnnual, 0);
+    expect(sumNet).toBeCloseTo(res.maintenanceNetAnnual, 2);
+
+    const sumShares = res.positionResults.reduce((acc, p) => acc + p.sharePct, 0);
+    expect(Math.abs(sumShares - 100)).toBeLessThanOrEqual(0.2);
+
+    expect(res.warnings.some((w) => w.code === 'benefit_progression_hint')).toBe(true);
+    expect(res.warnings.some((w) => w.code === 'at_combined_sv_differenz')).toBe(true);
+  });
+
+  it('AT self-employed (60,000 × 1) applies SVS 26.83 % + UV fixed and 15 % Grundfreibetrag capped at 4,950 EUR', () => {
+    const res = calculateGrossNet(
+      makeInput({
+        country: 'AT',
+        year: 2026,
+        positions: [{ id: 'pos_1', kind: 'self_employed', basis: 'gross', amount: 60000, multiplier: 1 }],
         at: {
           familienbonusMode: 'none',
           childrenUnder18: 0,
@@ -71,21 +105,19 @@ describe('calculateGrossNet (AT/DE/CH)', () => {
       }),
     );
 
-    // Grundfreibetrag = min(60,000, 33,000) * 0.15 = 4,950
     const expectedSvs = (60000 - 4950) * 0.2683 + 155.4;
     expect(res.grossTotalAnnual).toBe(60000);
     expect(res.socialSecurityAnnual).toBeCloseTo(expectedSvs, 2);
     expect(res.taxableBaseAnnual).toBeCloseTo(60000 - res.socialSecurityAnnual - 4950, 2);
     expect(res.actualNetAnnual).toBe(res.maintenanceNetAnnual);
+    expect(res.positionResults[0].sharePct).toBe(100);
   });
 
-  it('DE employed StKl II applies § 24b Entlastungsbetrag, 5 % work expenses, and DE-SN Saxony PV split', () => {
-    const baseDe = makeBaseInput({
+  it('DE employed (4,500 × 12) StKl II applies § 24b Entlastungsbetrag, 5 % work expenses, and DE-SN Saxony PV split', () => {
+    const baseDe = makeInput({
       country: 'DE',
       year: 2026,
-      mode: 'employed',
-      salaryPaymentsPerYear: 12,
-      employedGrossAnnual: 54000,
+      positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 4500, multiplier: 12 }],
       de: {
         taxClass: 'II',
         singleParentChildren: 1,
@@ -101,72 +133,43 @@ describe('calculateGrossNet (AT/DE/CH)', () => {
     const saxony = calculateGrossNet(baseDe, 'DE-SN');
 
     expect(regular.currency).toBe('EUR');
-    expect(regular.steps.some((s) => s.id === 'de_entlastungsbetrag' && s.amountAnnual === -4260)).toBe(true);
     expect(regular.maintenanceNetAnnual).toBeLessThan(regular.actualNetAnnual);
-    // 5 % of ~34k net is ~1,700 €, within [600, 1,800]
     const delta = regular.actualNetAnnual - regular.maintenanceNetAnnual;
     expect(delta).toBeGreaterThanOrEqual(600);
     expect(delta).toBeLessThanOrEqual(1800);
-    // Saxony employee PV base is +0.5 % higher -> higher social security
     expect(saxony.socialSecurityAnnual).toBeCloseTo(regular.socialSecurityAnnual + 54000 * 0.005, 1);
   });
 
-  it('DE self-employed 3-year profit average resolves mean profit and emits warning', () => {
-    const res = calculateGrossNet(
-      makeBaseInput({
-        country: 'DE',
-        year: 2026,
-        mode: 'self_employed',
-        selfEmployedProfitMode: 'three_year_avg',
-        selfEmployedProfitYears: [48000, 60000, 72000],
-        de: {
-          taxClass: 'I',
-          singleParentChildren: 1,
-          churchTaxRate: 0,
-          kvZusatzbeitragPct: 2.7,
-          pvChildrenCount: 0,
-          workExpensesMode: 'none',
-          selfEmployedVorsorgeAnnual: 9000,
-        },
-      }),
-    );
-
-    expect(res.grossTotalAnnual).toBe(60000);
-    expect(res.socialSecurityAnnual).toBe(9000);
-    expect(res.taxableBaseAnnual).toBe(51000);
-    expect(res.warnings.some((w) => w.code === 'self_employed_three_year_avg')).toBe(true);
-  });
-
-  it('CH employed computes AHV/ALV/BVG, caps Säule 3a, uses CH-ZH estimate, and respects manual override', () => {
+  it('CH employed (7,384.62 × 13 ≈ 96,000) computes AHV/ALV/BVG, caps Säule 3a, uses CH-ZH estimate, and respects manual override', () => {
     const estimated = calculateGrossNet(
-      makeBaseInput({
+      makeInput({
         country: 'CH',
         year: 2026,
-        mode: 'employed',
-        salaryPaymentsPerYear: 13,
-        employedGrossAnnual: 96000,
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 7384.62, multiplier: 13 }],
         ch: {
           ageBand: '35_44',
-          pillar3aAnnual: 9000, // should cap at 7,258 with BVG
+          pillar3aAnnual: 9000, // caps at 7,258 with BVG
           childTaxDeductionChildren: 1,
         },
       }),
       'CH-ZH',
     );
 
-    // AHV 5.3 % (5,088) + ALV 1.1 % (1,056) + BVG (64,260 * 0.06 = 3,855.60) = 9,999.60
     expect(estimated.currency).toBe('CHF');
-    expect(estimated.socialSecurityAnnual).toBeCloseTo(9999.6, 2);
-    expect(estimated.steps.find((s) => s.id === 'ch_pillar_3a')?.amountAnnual).toBe(-7258);
+    expect(estimated.grossTotalAnnual).toBeCloseTo(96000.06, 2);
+    // AHV 5.3 % + ALV 1.1 % + BVG (64,260 * 0.06 = 3,855.60) ≈ 9,999.60
+    expect(estimated.socialSecurityAnnual).toBeCloseTo(9999.6, 1);
+    expect(estimated.taxableBaseAnnual).toBeCloseTo(
+      estimated.grossTotalAnnual - estimated.socialSecurityAnnual - 7258 - 6700,
+      2,
+    );
     expect(estimated.warnings.some((w) => w.code === 'ch_tax_estimate_hint')).toBe(true);
 
     const overridden = calculateGrossNet(
-      makeBaseInput({
+      makeInput({
         country: 'CH',
         year: 2026,
-        mode: 'employed',
-        salaryPaymentsPerYear: 13,
-        employedGrossAnnual: 96000,
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 7384.62, multiplier: 13 }],
         ch: {
           ageBand: '35_44',
           pillar3aAnnual: 7258,
@@ -180,22 +183,23 @@ describe('calculateGrossNet (AT/DE/CH)', () => {
     expect(overridden.incomeTaxAnnual).toBeCloseTo(overridden.taxableBaseAnnual * 0.12, 2);
   });
 
-  it('supports combined mode and emits table_year_fallback for unsupported years', () => {
+  it('passes direct-net positions through 1:1 without SV/tax deduction and emits table_year_fallback', () => {
     const res = calculateGrossNet(
-      makeBaseInput({
+      makeInput({
         country: 'AT',
         year: 2029,
-        mode: 'combined',
-        salaryPaymentsPerYear: 14,
-        employedGrossAnnual: 42000,
-        selfEmployedProfitAnnual: 15000,
+        positions: [
+          { id: 'pos_1', kind: 'unemployment_benefit', basis: 'net', amount: 1500, multiplier: 4.5 },
+        ],
       }),
     );
 
     expect(res.tableYear).toBe(2026);
-    expect(res.grossTotalAnnual).toBe(57000);
     expect(res.warnings.some((w) => w.code === 'table_year_fallback')).toBe(true);
-    expect(res.warnings.some((w) => w.code === 'at_combined_sv_differenz')).toBe(true);
-    expect(res.actualNetAnnual).toBeGreaterThan(0);
+    expect(res.socialSecurityAnnual).toBe(0);
+    expect(res.incomeTaxAnnual).toBe(0);
+    expect(res.maintenanceNetAnnual).toBe(6750);
+    expect(res.positionResults[0].netContributionAnnual).toBe(6750);
+    expect(res.positionResults[0].sharePct).toBe(100);
   });
 });

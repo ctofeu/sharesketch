@@ -77,11 +77,28 @@ export interface GrossNetScenarioContext {
 
 All calculation logic is pure, deterministic, side-effect-free, and does not access storage, DOM, or network APIs.
 
-### 3.1 Input Types
+### 3.1 Input Types (Position-Based Model)
 
 ```ts
-export type GrossNetEmploymentMode = 'employed' | 'self_employed' | 'combined';
-export type SelfEmployedProfitMode = 'direct' | 'revenue_minus_expenses' | 'three_year_avg';
+export type GrossNetPositionKind =
+  | 'employed'
+  | 'self_employed'
+  | 'childcare_benefit'
+  | 'unemployment_benefit'
+  | 'other_taxable'
+  | 'other_net';
+
+export type GrossNetAmountBasis = 'gross' | 'net';
+
+export const MAX_GROSS_NET_POSITIONS = 12;
+
+export interface GrossNetPosition {
+  id: string;         // pseudonymized: pos_1 .. pos_12 (no free-text PII)
+  kind: GrossNetPositionKind;
+  basis: GrossNetAmountBasis;
+  amount: number;     // per-payment / per-unit amount >= 0
+  multiplier: number; // flexible: e.g. 14, 12, 13, 6, 4.5, 1 (0..36)
+}
 
 export interface AtGrossNetReliefs {
   familienbonusMode: 'none' | 'half' | 'full';
@@ -117,14 +134,7 @@ export interface ChGrossNetReliefs {
 export interface GrossNetInput {
   country: GrossNetCountry;
   year: number;
-  mode: GrossNetEmploymentMode;
-  salaryPaymentsPerYear: 12 | 13 | 14; // defaults: AT 14, DE 12, CH 13
-  employedGrossAnnual: number;
-  selfEmployedProfitMode: SelfEmployedProfitMode;
-  selfEmployedProfitAnnual: number;
-  selfEmployedRevenueAnnual?: number;
-  selfEmployedExpensesAnnual?: number;
-  selfEmployedProfitYears?: [number, number, number];
+  positions: GrossNetPosition[]; // 1..12 flexible income positions
   at?: AtGrossNetReliefs;
   de?: DeGrossNetReliefs;
   ch?: ChGrossNetReliefs;
@@ -134,14 +144,21 @@ export interface GrossNetInput {
 }
 ```
 
-### 3.2 Dual Output (`GrossNetResult`)
+### 3.2 Dual Output & Per-Position Attribution (`GrossNetResult`)
 
 ```ts
-export interface GrossNetStep {
+export interface GrossNetPositionResult {
   id: string;
-  labelKey: string;
-  amountAnnual: number;
-  note?: string;
+  kind: GrossNetPositionKind;
+  basis: GrossNetAmountBasis;
+  amount: number;
+  multiplier: number;
+  rawAnnual: number;
+  socialSecurityAnnual: number;
+  taxAnnual: number;
+  netContributionAnnual: number;
+  netContributionMonthly: number;
+  sharePct: number; // 0..100 share of total net from positions
 }
 
 export interface GrossNetResult {
@@ -158,7 +175,7 @@ export interface GrossNetResult {
   maintenanceAdjustmentDeltaAnnual: number;
   maintenanceNetAnnual: number;   // Unterhaltsrelevantes Jahresnetto
   maintenanceNetMonthly: number;  // maintenanceNetAnnual / 12
-  steps: readonly GrossNetStep[];
+  positionResults: readonly GrossNetPositionResult[];
   warnings: readonly RulesetWarning[];
 }
 ```
@@ -286,18 +303,15 @@ Values are stable across **2025** and **2026** (CHF):
 
 - **Opt-in trigger in `ScenarioForm.tsx`:** Subtle `Brutto→Netto` button directly next to each parent's `Jahresnetto` label. Shows a small status dot when a private calculation is saved for that `(slotId, parentId)`.
 - **Dedicated private modal `src/components/GrossNetModal.tsx`:**
-  1. **Privacy Banner:** Clear note that this view is strictly local/private to the selected parent and excluded from `#s=`, QR, and share JSON.
-  2. **Context Badges:** Country, year, currency, optional local region (e.g. `AT-9`, `DE-SN`, `CH-ZH`).
-  3. **Segmented Mode Switcher:** `Unselbstständig` | `Selbstständig` | `Kombiniert`.
-  4. **Low-Threshold Inputs (`WheelNumberInput`):** Annual gross, payment count (`12 / 13 / 14`), profit input mode (`Direkt` / `Einnahmen − Ausgaben` / `3-Jahres-Schnitt`), universal custom deductions/credits/adjustments.
-  5. **Collapsible Tax Reliefs Section:** Country-specific reliefs pre-hinted from the active scenario.
-  6. **Dual Result Summary:** Side-by-side cards showing **Kontonetto** (monthly & annual) and **Unterhaltsrelevantes Jahresnetto** (monthly & annual), highlighting the exact delta (e.g. AT Familienbonus Plus or DE 5 % berufsbedingte Aufwendungen).
-  7. **Expandable Step-by-Step Waterfall:** Ordered `GrossNetStep[]` trace plus localized warnings.
-  8. **Dedicated Private Export/Import Controls:**
+  1. **Compact Header:** Parent title, selectable country (`AT` / `DE` / `CH`), year badge, optional local region badge (e.g. `AT-9`, `DE-SN`, `CH-ZH`), and a 1-line privacy note.
+  2. **Flexible Income Positions (`positions[]`):** Add/remove up to 12 positions (`employed`, `self_employed`, `childcare_benefit`, `unemployment_benefit`, `other_taxable`, `other_net`) with `Brutto`/`Netto` toggle, `WheelNumberInput` amount, and flexible multiplier (`14`, `12`, `13`, `6`, `4.5`, `1`, etc.; `0..36`), plus quick-add chips.
+  3. **Clean Overview Table:** Single uncluttered summary showing ONLY **Position** | **Anteil (%)** | **Netto / Jahr** | **Netto / Monat**, optional maintenance adjustment row, bold total row, and a single inline Kontonetto comparison note when `actualNetAnnual !== maintenanceNetAnnual`.
+  4. **Collapsible Tax Reliefs Section (`open={false}`):** Country-specific AT/DE/CH reliefs and universal deductions/credits/custom maintenance adjustment stay tucked away until needed.
+  5. **Dedicated Private Export/Import Controls:**
      - `Privat exportieren (JSON)` → downloads `sharesketch_gross_net_private` JSON file.
-     - `Privat importieren (JSON)` → validates envelope strictly, never touches scenario share state.
-     - `Private Daten löschen` → removes stored record for this `(slotId, parentId)`.
-  9. **Primary CTA:** **„Unterhaltsrelevantes Netto übernehmen“** writes `Math.round(result.maintenanceNetAnnual)` into the parent's `netAnnual` in the active scenario.
+     - `Privat importieren` → validates envelope strictly, never touches scenario share state.
+     - `Privatdaten löschen` → removes stored record for this `(slotId, parentId)`.
+  6. **Primary CTA:** **„Netto übernehmen“** writes `Math.round(result.maintenanceNetAnnual)` into the parent's `netAnnual` in the active scenario (plus optional **„Kontonetto übernehmen“** when the two differ).
 - **Optional private LLM prompt template (Step 2):** Add a clearly labeled local-only prompt template in `src/i18n/promptTemplates.ts` so users can extract anonymized `sharesketch_gross_net_private` JSON from tax assessments or payslips (explicitly instructing the LLM to strip names, tax IDs, addresses, IBANs, and employer names).
 
 ## 6. Planned File Layout & Reference Test Cases (Step 2)
