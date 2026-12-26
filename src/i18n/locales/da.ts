@@ -116,4 +116,7 @@ export const UI_DA: UiCatalog = {
   btnNativeShare: "Del…",
   nativeShareText: "ShareSketch — anonymiseret skitse (uforpligtende)",
   statusPresetSlotsFull: "Alle 10 lokale kladder er i brug — slet én først for at åbne en ny tom formular.",
+  tableSourceLinkLabel: "Se beregningstabellen på GitHub",
+  statusUpdatedInOtherTab: "Kladder blev opdateret i en anden fane.",
+  btnReloadStore: "Genindlæs",
 };

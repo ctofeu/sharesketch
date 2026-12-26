@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface UkYearTable {
   year: number;
   basicWeeklyCap: number;
@@ -85,3 +86,10 @@ export function resolveUkChildBenefitAnnual(
     childOrderIndex === 0 ? table.childBenefitWeekly.first : table.childBenefitWeekly.additional;
   return Math.round(weekly * 52 * 100) / 100;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Child Support Act 1991 / CMS Basic Formula",
+  sourceUrl: "https://www.gov.uk/calculate-child-maintenance",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

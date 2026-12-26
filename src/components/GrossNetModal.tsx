@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { GROSS_NET_TABLES_GITHUB_URL } from '../domain/rulesets/tableMeta';
 import {
   exportPrivateGrossNetJson,
   importPrivateGrossNetJson,
@@ -1198,7 +1199,17 @@ export function GrossNetModal({
           </div>
         )}
 
-        <p className="hint-text gn-disclaimer-line">{ui.grossNetDisclaimer}</p>
+        <p className="hint-text gn-disclaimer-line">
+          {ui.grossNetDisclaimer}{' '}
+          <a
+            href={GROSS_NET_TABLES_GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="legal-ext-link"
+          >
+            {ui.tableSourceLinkLabel} ↗
+          </a>
+        </p>
 
         <div className="gross-net-footer">
           <div className="gross-net-io-actions">

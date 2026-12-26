@@ -116,4 +116,7 @@ export const UI_SV: UiCatalog = {
   btnNativeShare: "Dela…",
   nativeShareText: "ShareSketch — anonymiserad skiss (ej bindande)",
   statusPresetSlotsFull: "Alla 10 lokala utkast är fulla — ta bort ett först för att öppna ett nytt tomt formulär.",
+  tableSourceLinkLabel: "Granska beräkningstabellen på GitHub",
+  statusUpdatedInOtherTab: "Utkast uppdaterades i en annan flik.",
+  btnReloadStore: "Ladda om",
 };

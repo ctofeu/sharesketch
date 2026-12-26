@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface ChYearTable {
   year: number;
   grundbetragSingleMonthly: number;
@@ -96,3 +97,10 @@ export function resolveChFamilienzulageMonthly(
       };
   }
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "ZGB Art. 276 ff. (BGE 147 III 265), FamZG",
+  sourceUrl: "https://www.fedlex.admin.ch/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface FiYearTable {
   year: number;
   elatusTarveMonthly: { age0To6: number; age7To12: number; age13Plus: number };
@@ -38,3 +39,10 @@ export function resolveFiLapsilisaMonthly(table: FiYearTable, childOrderIndex: n
   const idx = Math.max(0, Math.min(4, childOrderIndex));
   return table.lapsilisaByOrderMonthly[idx];
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Laki lapsen elatuksesta (704/1975)",
+  sourceUrl: "https://oikeusministerio.fi/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

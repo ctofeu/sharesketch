@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 import type { AgeBracket } from '../../types';
 
 export type ItAgeTier = '0-5' | '6-11' | '12-17' | '18+';
@@ -78,3 +79,10 @@ export function resolveItAssegnoUnicoMonthly(table: ItYearTable, age: number): n
   if (age <= 20) return table.assegnoUnicoIndicativeMonthly.adult18To20;
   return 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Codice Civile Art. 337-ter, D.Lgs. 230/2021 (Assegno Unico)",
+  sourceUrl: "https://www.normattiva.it/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

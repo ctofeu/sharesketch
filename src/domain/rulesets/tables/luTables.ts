@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 import type { AgeBracket } from '../../types';
 
 export type LuAgeTier = '0-5' | '6-11' | '12-17' | '18+';
@@ -82,3 +83,10 @@ export function resolveLuAllocationFamilialeMonthly(
         : table.caeBaseMonthly;
   return Math.round(raw * 100) / 100;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Code civil LU, Loi CAE",
+  sourceUrl: "https://legilux.public.lu/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

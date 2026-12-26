@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 import type { AgeBracket } from '../../types';
 
 export type UsAgeTier = '0-5' | '6-11' | '12-17' | '18+';
@@ -146,3 +147,10 @@ export function resolveUsStateOverride(
 export function resolveUsCtcAnnual(table: UsYearTable, age: number): number {
   return age < 17 ? table.childTaxCreditAnnual : 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Income Shares Model & IRS Child Tax Credit",
+  sourceUrl: "https://www.acf.hhs.gov/css",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

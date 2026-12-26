@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface SiYearTable {
   year: number;
   /** Družinski zakonik orientation child need tiers (EUR/mo). */
@@ -33,3 +34,10 @@ export function resolveSiNeedMonthly(table: SiYearTable, age: number): number {
   if (age <= 14) return table.needMonthly.age6To14;
   return table.needMonthly.age15Plus;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Družinski zakonik (DZ)",
+  sourceUrl: "https://www.gov.si/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

@@ -2,6 +2,7 @@ import type { NextAgeTransition } from '../domain/ageTransitions';
 import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
 import type { ExampleScenarioId } from '../domain/exampleScenarios';
 import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
+import { getRulesetTableGitHubUrl } from '../domain/rulesets/tableMeta';
 import type { SpecialNeedsSummary } from '../domain/specialNeeds';
 import type { SpousalSketchCode } from '../domain/v2Types';
 import {
@@ -928,6 +929,15 @@ export function ResultPanel({
         <div className="jurisdiction-meta">
           {ui.jurisdictionLabel}: {jurisdiction.label} (<code>{modelId}</code>) · {ui.originalTermLabel}:{' '}
           <em>{jurisdiction.originalTerm}</em>
+          {' · '}
+          <a
+            href={getRulesetTableGitHubUrl(modelId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="legal-ext-link"
+          >
+            {ui.tableSourceLinkLabel} ↗
+          </a>
           {localRegion ? ` · ${ui.localRegionBadgePrefix}: ${localRegion}` : ''}
         </div>
         {jurisdiction.officialLinks.length > 0 && (

@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface IsYearTable {
   year: number;
   baseMedlagMonthly: number;
@@ -30,3 +31,10 @@ export function resolveIsTable(year: number): { table: IsYearTable; fallbackUsed
 export function resolveIsBarnabaturAnnual(table: IsYearTable, age: number): number {
   return age < 18 ? table.barnabaturAnnualOrientation : 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Barnalög nr. 76/2003 (Tryggingastofnun)",
+  sourceUrl: "https://island.is/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

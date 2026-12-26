@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface AuYearTable {
   year: number;
   /** Services Australia annual self-support amount (AUD/yr). */
@@ -7,6 +8,8 @@ export interface AuYearTable {
   childCostRate13Plus: readonly [number, number, number];
   /** Family Tax Benefit (FTB) Part A base annual rate orientation (AUD/yr, under 18). */
   ftbPartABaseAnnual: number;
+  /** Indicative deduction per additional dependent child (AUD/yr). */
+  otherDependentAllowanceAnnual: number;
 }
 
 export const AU_TABLES: Readonly<Record<number, AuYearTable>> = {
@@ -16,6 +19,7 @@ export const AU_TABLES: Readonly<Record<number, AuYearTable>> = {
     childCostRateUnder13: [0.16, 0.24, 0.27],
     childCostRate13Plus: [0.22, 0.29, 0.32],
     ftbPartABaseAnnual: 1901.66,
+    otherDependentAllowanceAnnual: 4500,
   },
   2026: {
     year: 2026,
@@ -23,6 +27,7 @@ export const AU_TABLES: Readonly<Record<number, AuYearTable>> = {
     childCostRateUnder13: [0.16, 0.24, 0.27],
     childCostRate13Plus: [0.22, 0.29, 0.32],
     ftbPartABaseAnnual: 1952.75,
+    otherDependentAllowanceAnnual: 4500,
   },
 };
 
@@ -81,3 +86,10 @@ export function resolveAuFtbPartABaseAnnual(table: AuYearTable, age: number): nu
   if (age >= 18) return 0;
   return table.ftbPartABaseAnnual;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Child Support (Assessment) Act 1989 (Services Australia)",
+  sourceUrl: "https://www.servicesaustralia.gov.au/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

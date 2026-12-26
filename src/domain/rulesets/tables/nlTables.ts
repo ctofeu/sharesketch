@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 import type { AgeBracket } from '../../types';
 
 export type NlAgeTier = '0-5' | '6-11' | '12-17' | '18+';
@@ -117,3 +118,10 @@ export function resolveNlZorgkortingPct(careShare: number): number {
   if (careShare >= 0.12) return 0.15;
   return 0.05;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "BW Boek 1, Tremanormen (Expertgroep Alimentatie)",
+  sourceUrl: "https://www.rechtspraak.nl/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export type AtAgeTier = '0-5' | '6-9' | '10-14' | '15+';
 export type AtRegelbedarfTier = '0-5' | '6-9' | '10-14' | '15-19' | '20+';
 
@@ -19,6 +20,11 @@ export interface AtYearTable {
   geschwisterStaffelMonthly: readonly [number, number, number, number, number, number, number];
   kinderabsetzbetragMonthly: number;
   schulstartgeldAnnual: number;
+  extendedContactThresholdCare: number;
+  extendedContactStepPerDay: number;
+  extendedContactMaxReduction: number;
+  spousalSingleEarnerRate: number;
+  spousalDualEarnerCombinedRate: number;
 }
 
 export const AT_BASE_PCT: Readonly<Record<AtAgeTier, number>> = {
@@ -60,6 +66,11 @@ export const AT_TABLES: Readonly<Record<number, AtYearTable>> = {
     geschwisterStaffelMonthly: [0, 8.6, 21.1, 32.1, 38.9, 43.4, 63.1],
     kinderabsetzbetragMonthly: 70.9,
     schulstartgeldAnnual: 121.4,
+    extendedContactThresholdCare: 0.15,
+    extendedContactStepPerDay: 0.1,
+    extendedContactMaxReduction: 0.35,
+    spousalSingleEarnerRate: 0.33,
+    spousalDualEarnerCombinedRate: 0.4,
   },
   2026: {
     year: 2026,
@@ -85,6 +96,11 @@ export const AT_TABLES: Readonly<Record<number, AtYearTable>> = {
     geschwisterStaffelMonthly: [0, 8.6, 21.1, 32.1, 38.9, 43.4, 63.1],
     kinderabsetzbetragMonthly: 70.9,
     schulstartgeldAnnual: 121.4,
+    extendedContactThresholdCare: 0.15,
+    extendedContactStepPerDay: 0.1,
+    extendedContactMaxReduction: 0.35,
+    spousalSingleEarnerRate: 0.33,
+    spousalDualEarnerCombinedRate: 0.4,
   },
 };
 
@@ -113,3 +129,10 @@ export function classifyAtRegelbedarfTier(age: number): AtRegelbedarfTier {
   if (age <= 19) return '15-19';
   return '20+';
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "ABGB § 231 / OGH Prozentmethode, FLAG, EStG",
+  sourceUrl: "https://www.ris.bka.gv.at/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

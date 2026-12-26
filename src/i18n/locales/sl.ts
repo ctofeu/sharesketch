@@ -116,4 +116,7 @@ export const UI_SL: UiCatalog = {
   btnNativeShare: "Deli…",
   nativeShareText: "ShareSketch — anonimiziran osnutek (nezavezujoč)",
   statusPresetSlotsFull: "Vseh 10 lokalnih osnutkov je zasedenih — najprej izbrišite enega za nov prazen obrazec.",
+  tableSourceLinkLabel: "Preveri izračunsko tabelo na GitHubu",
+  statusUpdatedInOtherTab: "Osnutki so bili posodobljeni v drugem zavihku.",
+  btnReloadStore: "Ponovno naloži",
 };

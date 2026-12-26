@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 import type { AgeBracket } from '../../types';
 
 export type IeAgeTier = '0-5' | '6-11' | '12-17' | '18+';
@@ -74,3 +75,10 @@ export function resolveIeTable(year: number): { table: IeYearTable; fallbackUsed
 export function resolveIeChildBenefitMonthly(table: IeYearTable, age: number): number {
   return age < 19 ? table.childBenefitMonthly : 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Family Law (Maintenance of Spouses and Children) Act",
+  sourceUrl: "https://www.irishstatutebook.ie/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

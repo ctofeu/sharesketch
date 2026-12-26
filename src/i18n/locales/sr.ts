@@ -116,4 +116,7 @@ export const UI_SR: UiCatalog = {
   btnNativeShare: "Podeli…",
   nativeShareText: "ShareSketch — anonimizirani nacrt (neobavezujući)",
   statusPresetSlotsFull: "Svih 10 lokalnih nacrta je zauzeto — prvo obrišite jedan za novi prazni obrazac.",
+  tableSourceLinkLabel: "Pregledaj tabelu obračuna na GitHubu",
+  statusUpdatedInOtherTab: "Nacrti su ažurirani u drugoj kartici.",
+  btnReloadStore: "Učitaj ponovo",
 };

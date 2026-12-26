@@ -524,4 +524,7 @@ export const UI_NL: UiCatalog = {
   btnNativeShare: "Delen…",
   nativeShareText: "ShareSketch — geanonimiseerde schets (vrijblijvend)",
   statusPresetSlotsFull: "Alle 10 lokale concepten zijn bezet — verwijder er eerst een voor een nieuw leeg formulier.",
+  tableSourceLinkLabel: "Rekentabel op GitHub bekijken",
+  statusUpdatedInOtherTab: "Concepten zijn in een ander tabblad bijgewerkt.",
+  btnReloadStore: "Herladen",
 };

@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface NzYearTable {
   year: number;
   livingAllowanceAnnual: number;
@@ -59,3 +60,10 @@ export function resolveNzChildCostAnnual(
 export function resolveNzFamilyTaxCreditAnnual(table: NzYearTable, age: number): number {
   return age < 18 ? table.familyTaxCreditAnnual : 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Child Support Act 1991 (Inland Revenue NZ)",
+  sourceUrl: "https://www.ird.govt.nz/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

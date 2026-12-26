@@ -523,6 +523,9 @@ export interface UiCatalog {
   btnNativeShare: string;
   nativeShareText: string;
   statusPresetSlotsFull: string;
+  tableSourceLinkLabel: string;
+  statusUpdatedInOtherTab: string;
+  btnReloadStore: string;
 }
 
 export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
@@ -1052,6 +1055,9 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     btnNativeShare: 'Teilen…',
     nativeShareText: 'ShareSketch — anonymisierte Unterhalts- & Ausgleichsskizze (unverbindlich)',
     statusPresetSlotsFull: 'Alle 10 lokalen Entwürfe sind belegt — bitte zuerst einen Entwurf löschen, um ein neues leeres Formular zu öffnen.',
+    tableSourceLinkLabel: 'Rechengrundlage im Quellcode prüfen (GitHub)',
+    statusUpdatedInOtherTab: 'Entwürfe wurden in einem anderen Tab aktualisiert.',
+    btnReloadStore: 'Neu laden',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1578,5 +1584,8 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     btnNativeShare: 'Share…',
     nativeShareText: 'ShareSketch — anonymized maintenance & compensation sketch (non-binding)',
     statusPresetSlotsFull: 'All 10 local draft slots are full — delete one draft first to open a new blank form.',
+    tableSourceLinkLabel: 'Inspect calculation table on GitHub',
+    statusUpdatedInOtherTab: 'Drafts were updated in another tab.',
+    btnReloadStore: 'Reload',
   },
 };

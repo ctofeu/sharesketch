@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface CaYearTable {
   year: number;
   /** Federal Child Support Guidelines low-income threshold (orientation, CAD/yr). */
@@ -70,3 +71,10 @@ export function resolveCaCcbAnnual(table: CaYearTable, age: number): number {
   if (age <= 17) return table.ccbAnnual.age6To17;
   return 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Federal Child Support Guidelines (SOR/97-175)",
+  sourceUrl: "https://laws-lois.justice.gc.ca/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

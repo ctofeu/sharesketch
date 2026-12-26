@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 import type { AgeBracket } from '../../types';
 
 export type MtAgeTier = '0-5' | '6-11' | '12-17' | '18+';
@@ -74,3 +75,10 @@ export function resolveMtTable(year: number): { table: MtYearTable; fallbackUsed
 export function resolveMtAllowanceMonthly(table: MtYearTable, age: number): number {
   return age < 18 ? table.childrensAllowanceMonthly : 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Civil Code (Cap. 16), Social Security Act",
+  sourceUrl: "https://legislation.mt/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

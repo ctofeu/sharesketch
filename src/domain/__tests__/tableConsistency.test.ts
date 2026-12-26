@@ -9,7 +9,13 @@ import {
   type GrossNetInput,
 } from '../grossNet/types';
 import { loadV2RulesetAdapter } from '../rulesetRegistry';
+import type { TableSourceMeta } from '../rulesets/tableMeta';
 import type { RulesetModelId, V2ScenarioPayload } from '../v2Types';
+
+const ALL_TABLE_KEYS = [
+  'at', 'de', 'ch', 'li', 'lu', 'be', 'it', 'fr', 'nl', 'ie', 'mt', 'uk', 'us', 'ca', 'au',
+  'es', 'nz', 'dk', 'se', 'no', 'fi', 'is', 'hr', 'ba', 'rs', 'me', 'si',
+] as const;
 
 const ALL_NATIONAL_MODEL_IDS: readonly Exclude<RulesetModelId, 'generic_v1' | 'at_stub'>[] = [
   'at_v1',
@@ -154,6 +160,23 @@ describe('27-country table consistency suite (2025/2026 & 2027 fallback)', () =>
         exportPrivateGrossNetJson(makeGnInput(country, 2026, low), false),
       );
       expect(roundtrip.ok, `${country} private codec roundtrip`).toBe(true);
+    }
+  });
+
+  it('verifies all 27 national ruleset table modules export valid TABLE_META', async () => {
+    expect(ALL_TABLE_KEYS.length).toBe(27);
+    for (const key of ALL_TABLE_KEYS) {
+      const mod = (await import(`../rulesets/tables/${key}Tables.ts`)) as {
+        TABLE_META?: TableSourceMeta;
+      };
+      expect(mod.TABLE_META, `${key}Tables.ts must export TABLE_META`).toBeDefined();
+      expect(mod.TABLE_META!.legalBasis.length, `${key} legalBasis`).toBeGreaterThan(5);
+      expect(
+        mod.TABLE_META!.sourceUrl.startsWith('https://'),
+        `${key} sourceUrl must be https://`,
+      ).toBe(true);
+      expect(['official_table', 'orientation_estimate']).toContain(mod.TABLE_META!.status);
+      expect(mod.TABLE_META!.asOf.length, `${key} asOf`).toBeGreaterThan(3);
     }
   });
 });

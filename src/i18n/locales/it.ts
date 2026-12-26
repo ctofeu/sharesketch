@@ -524,4 +524,7 @@ export const UI_IT: UiCatalog = {
   btnNativeShare: "Condividi…",
   nativeShareText: "ShareSketch — bozza anonimizzata (non vincolante)",
   statusPresetSlotsFull: "Tutti i 10 spazi locali sono occupati — eliminane uno per aprire un nuovo modulo vuoto.",
+  tableSourceLinkLabel: "Verifica la tabella di calcolo su GitHub",
+  statusUpdatedInOtherTab: "Le bozze sono state aggiornate in un’altra scheda.",
+  btnReloadStore: "Ricarica",
 };

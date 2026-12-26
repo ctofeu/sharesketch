@@ -116,4 +116,7 @@ export const UI_NB: UiCatalog = {
   btnNativeShare: "Del…",
   nativeShareText: "ShareSketch — anonymisert skisse (uforpliktende)",
   statusPresetSlotsFull: "Alle 10 lokale utkast er fulle — slett ett først for å åpne et nytt tomt skjema.",
+  tableSourceLinkLabel: "Se beregningstabellen på GitHub",
+  statusUpdatedInOtherTab: "Utkast ble oppdatert i en annen fane.",
+  btnReloadStore: "Last inn på nytt",
 };

@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface SeYearTable {
   year: number;
   /** Försäkringskassan schablonbelopp (SEK/mo). */
@@ -37,3 +38,10 @@ export function resolveSeSchablonMonthly(table: SeYearTable, age: number): numbe
 export function resolveSeBarnbidragMonthly(table: SeYearTable, age: number): number {
   return age < 16 ? table.barnbidragMonthly : 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Föräldrabalken kap. 7 (Försäkringskassan)",
+  sourceUrl: "https://www.forsakringskassan.se/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

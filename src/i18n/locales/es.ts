@@ -116,4 +116,7 @@ export const UI_ES: UiCatalog = {
   btnNativeShare: "Compartir…",
   nativeShareText: "ShareSketch — esbozo anonimizado (no vinculante)",
   statusPresetSlotsFull: "Los 10 borradores locales están llenos — elimina uno primero para abrir un formulario vacío.",
+  tableSourceLinkLabel: "Revisar la tabla de cálculo en GitHub",
+  statusUpdatedInOtherTab: "Los borradores se actualizaron en otra pestaña.",
+  btnReloadStore: "Recargar",
 };

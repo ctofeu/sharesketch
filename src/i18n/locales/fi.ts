@@ -116,4 +116,7 @@ export const UI_FI: UiCatalog = {
   btnNativeShare: "Jaa…",
   nativeShareText: "ShareSketch — anonymisoitu luonnos (ei-sitova)",
   statusPresetSlotsFull: "Kaikki 10 paikallista luonnosta ovat täynnä — poista ensin yksi avataksesi uuden tyhjän lomakkeen.",
+  tableSourceLinkLabel: "Tarkastele laskentataulukkoa GitHubissa",
+  statusUpdatedInOtherTab: "Luonnokset päivitettiin toisessa välilehdessä.",
+  btnReloadStore: "Lataa uudelleen",
 };

@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export type DeAgeTier = '0-5' | '6-11' | '12-17' | '18+';
 
 export interface DeIncomeGroupRow {
@@ -99,3 +100,10 @@ export function lookupDeGroupIndex(table: DeYearTable, netMonthly: number): {
   }
   return { groupIndex: table.groups.length - 1, aboveCap: true };
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "BGB §§ 1601, 1612a, 1612b / Düsseldorfer Tabelle",
+  sourceUrl: "https://www.olg-duesseldorf.nrw.de/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

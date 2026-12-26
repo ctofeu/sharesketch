@@ -524,4 +524,7 @@ export const UI_FR: UiCatalog = {
   btnNativeShare: "Partager…",
   nativeShareText: "ShareSketch — esquisse anonymisée (non contraignante)",
   statusPresetSlotsFull: "Les 10 brouillons locaux sont pleins — supprimez-en un pour ouvrir un nouveau formulaire vide.",
+  tableSourceLinkLabel: "Inspecter la table de calcul sur GitHub",
+  statusUpdatedInOtherTab: "Les brouillons ont été mis à jour dans un autre onglet.",
+  btnReloadStore: "Recharger",
 };

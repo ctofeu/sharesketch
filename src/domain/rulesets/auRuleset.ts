@@ -126,11 +126,11 @@ export function calculateAuV1(
     // Approximate relevant dependent child deduction per extra child (~AUD 4,500 orientation)
     const csiFirst = Math.max(
       0,
-      netFirst - table.selfSupportAmountAnnual - otherFirst * 4500,
+      netFirst - table.selfSupportAmountAnnual - otherFirst * table.otherDependentAllowanceAnnual,
     );
     const csiSecond = Math.max(
       0,
-      netSecond - table.selfSupportAmountAnnual - otherSecond * 4500,
+      netSecond - table.selfSupportAmountAnnual - otherSecond * table.otherDependentAllowanceAnnual,
     );
     const combinedCsi = csiFirst + csiSecond;
 

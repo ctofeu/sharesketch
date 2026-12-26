@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface HrYearTable {
   year: number;
   avgNetWageMonthly: number;
@@ -36,3 +37,10 @@ export function resolveHrMinPct(table: HrYearTable, age: number): number {
   if (age <= 12) return table.minPctByAge[1];
   return table.minPctByAge[2];
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Obiteljski zakon (NN 103/15, min. iznosi)",
+  sourceUrl: "https://mrosp.gov.hr/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

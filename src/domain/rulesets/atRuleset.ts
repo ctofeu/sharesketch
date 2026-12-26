@@ -276,10 +276,13 @@ export function calculateAtV1(
       const otherCare = payerIsFirst ? shareFirst : shareSecond;
       let cashAmount = payerIsFirst ? cFirst : cSecond;
 
-      if (otherCare > 0.15) {
+      if (otherCare > table.extendedContactThresholdCare) {
         // OGH extended-contact reduction sketch (~10% per extra day/week above ~14.3% standard contact)
         const extraDaysPerWeek = (otherCare - 1 / 7) * 7;
-        const reductionFactor = Math.min(0.35, Math.max(0, extraDaysPerWeek * 0.1));
+        const reductionFactor = Math.min(
+          table.extendedContactMaxReduction,
+          Math.max(0, extraDaysPerWeek * table.extendedContactStepPerDay),
+        );
         cashAmount = normZero(cashAmount * (1 - reductionFactor));
         warnings.push({
           code: 'at_extended_contact_sketch',
@@ -460,7 +463,9 @@ export function calculateAtV1(
       const high = highIsFirst ? baseFirst : baseSecond;
       const low = highIsFirst ? baseSecond : baseFirst;
       const isSingleEarner = low <= RULESET_EPSILON;
-      const annual = isSingleEarner ? high * 0.33 : Math.max(0, (high + low) * 0.4 - low);
+      const annual = isSingleEarner
+        ? high * table.spousalSingleEarnerRate
+        : Math.max(0, (high + low) * table.spousalDualEarnerCombinedRate - low);
       const sketchCode = isSingleEarner ? 'at_33' : 'at_40';
       if (!warnings.some((w) => w.code === 'at_spousal_sketch_info')) {
         warnings.push({

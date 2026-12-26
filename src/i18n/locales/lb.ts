@@ -524,4 +524,7 @@ export const UI_LB: UiCatalog = {
   btnNativeShare: "Deelen…",
   nativeShareText: "ShareSketch — anonymiséiert Skizz (onverbindlech)",
   statusPresetSlotsFull: "All 10 lokal Entwërf si besat — läsch als éischt een fir en neit eidelt Formular.",
+  tableSourceLinkLabel: "Rechegronntabell op GitHub kucken",
+  statusUpdatedInOtherTab: "Entwërf goufen an engem aneren Tab aktualiséiert.",
+  btnReloadStore: "Nei lueden",
 };

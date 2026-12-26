@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 import type { AgeBracket } from '../../types';
 
 export type BeAgeTier = '0-5' | '6-11' | '12-17' | '18+';
@@ -13,6 +14,8 @@ export interface BeYearTable {
     base: number;
     thirdPlus: number;
   };
+  spousalDiffRate: number;
+  spousalMaxShareOfPayerNet: number;
 }
 
 const BE_BASE_2025_2026 = {
@@ -40,6 +43,8 @@ const BE_BASE_2025_2026 = {
     base: 190,
     thirdPlus: 260,
   },
+  spousalDiffRate: 0.33,
+  spousalMaxShareOfPayerNet: 1 / 3,
 } as const;
 
 export const BE_TABLES: Readonly<Record<number, BeYearTable>> = {
@@ -108,3 +113,10 @@ export function resolveBeKindergeldMonthly(
     regionalApplied: false,
   };
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Code civil Art. 203 & Art. 301 / Méthode Renard",
+  sourceUrl: "https://www.ejustice.just.fgov.be/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

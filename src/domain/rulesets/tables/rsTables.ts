@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface RsYearTable {
   year: number;
   /** Porodični zakon Art. 162 orientation (15%..50%). */
@@ -30,3 +31,10 @@ export function resolveRsTable(year: number): { table: RsYearTable; fallbackUsed
   const nearest = years.reduce((best, cur) => (Math.abs(cur - year) < Math.abs(best - year) ? cur : best));
   return { table: RS_TABLES[nearest], fallbackUsed: true };
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Porodični zakon čl. 160–162",
+  sourceUrl: "https://www.minrzs.gov.rs/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

@@ -305,7 +305,9 @@ export function calculateBeV1(
       const highBase = highIsFirst ? baseFirst : baseSecond;
       const diff = Math.abs(baseFirst - baseSecond);
       // Art. 301 CC: capped at 1/3 of payer's net income after child support
-      const annual = normZero(Math.min(diff * 0.33, highBase / 3));
+      const annual = normZero(
+        Math.min(diff * table.spousalDiffRate, highBase * table.spousalMaxShareOfPayerNet),
+      );
       if (!warnings.some((w) => w.code === 'be_spousal_sketch_info')) {
         warnings.push({
           code: 'be_spousal_sketch_info',

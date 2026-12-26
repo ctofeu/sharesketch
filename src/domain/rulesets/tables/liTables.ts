@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 import type { AgeBracket } from '../../types';
 
 export type LiAgeTier = '0-5' | '6-9' | '10-14' | '15+';
@@ -95,3 +96,10 @@ export function resolveLiFamilienzulageMonthly(
     ? table.familienzulageMonthly.age10OrThreePlus
     : table.familienzulageMonthly.base;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "ABGB FL § 140, EheG FL, FamZG FL",
+  sourceUrl: "https://www.gesetze.li/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

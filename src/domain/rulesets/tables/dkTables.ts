@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface DkYearTable {
   year: number;
   normalbidragMonthly: number;
@@ -48,3 +49,10 @@ export function resolveDkMultiplier(grossAnnualEstimate: number): number {
   if (grossAnnualEstimate >= 600000) return 2;
   return 1;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Lov om børns forsørgelse (Normalbidrag)",
+  sourceUrl: "https://familieretshuset.dk/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

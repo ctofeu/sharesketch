@@ -524,4 +524,7 @@ export const UI_RM: UiCatalog = {
   btnNativeShare: "Cundivider…",
   nativeShareText: "ShareSketch — skizza anonimisada (betg lianta)",
   statusPresetSlotsFull: "Tuts 10 sbozs locals èn occupads — stizza emprim in per avrir in nov formular vid.",
+  tableSourceLinkLabel: "Controllar la tabella sin GitHub",
+  statusUpdatedInOtherTab: "Sbozs èn vegnids actualisads en in auter tab.",
+  btnReloadStore: "Chargiar danovamain",
 };

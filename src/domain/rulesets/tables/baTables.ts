@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface BaYearTable {
   year: number;
   pctByChildren: readonly [number, number, number];
@@ -29,3 +30,10 @@ export function resolveBaTable(year: number): { table: BaYearTable; fallbackUsed
   const nearest = years.reduce((best, cur) => (Math.abs(cur - year) < Math.abs(best - year) ? cur : best));
   return { table: BA_TABLES[nearest], fallbackUsed: true };
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Porodični zakon (FBiH/RS/BD)",
+  sourceUrl: "https://fmrsp.gov.ba/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

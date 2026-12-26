@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface NoYearTable {
   year: number;
   /** NAV Kostnadsmodellen monthly base cost (NOK/mo). */
@@ -38,3 +39,10 @@ export function resolveNoKostnadMonthly(table: NoYearTable, age: number): number
 export function resolveNoBarnetrygdMonthly(table: NoYearTable, age: number): number {
   return age < 18 ? table.barnetrygdMonthly : 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Barnelova (NAV Kostnadsmodellen)",
+  sourceUrl: "https://www.nav.no/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

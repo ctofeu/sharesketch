@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface MeYearTable {
   year: number;
   /** Porodični zakon CG Art. 265 orientation (15%..50%). */
@@ -30,3 +31,10 @@ export function resolveMeTable(year: number): { table: MeYearTable; fallbackUsed
   const nearest = years.reduce((best, cur) => (Math.abs(cur - year) < Math.abs(best - year) ? cur : best));
   return { table: ME_TABLES[nearest], fallbackUsed: true };
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Porodični zakon CG čl. 265",
+  sourceUrl: "https://www.gov.me/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

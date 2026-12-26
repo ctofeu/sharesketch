@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export interface EsYearTable {
   year: number;
   /** Indicative CGPJ Tablas orientadoras share per child (0..1 of net income). */
@@ -40,3 +41,10 @@ export function resolveEsComplementoMonthly(table: EsYearTable, age: number): nu
   if (age <= 17) return table.complementoInfanciaMonthly.age6To17;
   return 0;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Código Civil Art. 142 ff., Tablas orientadoras CGPJ",
+  sourceUrl: "https://www.poderjudicial.es/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

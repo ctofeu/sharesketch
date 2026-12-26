@@ -1,3 +1,4 @@
+import type { TableSourceMeta } from '../tableMeta';
 export type FrCareAmplitude = 'reduit' | 'classique' | 'alterne';
 
 export interface FrYearTable {
@@ -80,3 +81,10 @@ export function resolveFrCafMonthlyPerChild(
     (count - 2) * table.cafAllocationsFamilialesMonthly.perExtraChild;
   return Math.round((total / count) * 100) / 100;
 }
+
+export const TABLE_META: TableSourceMeta = {
+  legalBasis: "Code civil Art. 371-2, Table de référence Justice",
+  sourceUrl: "https://www.service-public.fr/",
+  status: 'orientation_estimate',
+  asOf: '2026-01',
+};

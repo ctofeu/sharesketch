@@ -116,4 +116,7 @@ export const UI_IS: UiCatalog = {
   btnNativeShare: "Deila…",
   nativeShareText: "ShareSketch — nafnlaus skissa (óbindandi)",
   statusPresetSlotsFull: "Öll 10 staðbundnu drögin eru full — eyddu einu fyrst til að opna nýtt tómt eyðublað.",
+  tableSourceLinkLabel: "Skoða útreikningstöflu á GitHub",
+  statusUpdatedInOtherTab: "Drög voru uppfærð í öðrum flipa.",
+  btnReloadStore: "Endurhlaða",
 };
