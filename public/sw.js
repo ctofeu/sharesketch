@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sharesketch-static-v1';
+const CACHE_NAME = 'sharesketch-static-v2';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
