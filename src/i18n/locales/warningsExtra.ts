@@ -371,6 +371,20 @@ export function formatExtraLocaleWarning(
         return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
       case 'nz_gn_paye_acc_hint':
         return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
+      case 'mt_gn_orientation_hint':
+        return 'MT: Income Tax (0–35 %) + SSC Class 1/2.';
+      case 'is_gn_orientation_hint':
+        return 'IS: Pension (4/12 %) + Tekjuskattur/Útsvar.';
+      case 'hr_gn_orientation_hint':
+        return 'HR: MIO (20 %) + Porez (20/30 %).';
+      case 'ba_gn_orientation_hint':
+        return 'BA: FBiH (31 %) + Porez (10 %).';
+      case 'rs_gn_orientation_hint':
+        return 'RS: Doprinosi (19,9 %) + Porez (10 %).';
+      case 'me_gn_orientation_hint':
+        return 'ME: Evropa sad 2.0 — PIO (10 %) + 0/9/15 %.';
+      case 'si_gn_orientation_hint':
+        return 'SI: Prispevki (22,1 %) + Dohodnina (16–50 %).';
       default:
         return warning.message;
     }
@@ -732,6 +746,20 @@ export function formatExtraLocaleWarning(
         return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
       case 'nz_gn_paye_acc_hint':
         return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
+      case 'mt_gn_orientation_hint':
+        return 'MT: Income Tax (0–35 %) + SSC Class 1/2.';
+      case 'is_gn_orientation_hint':
+        return 'IS: Pension (4/12 %) + Tekjuskattur/Útsvar.';
+      case 'hr_gn_orientation_hint':
+        return 'HR: MIO (20 %) + Porez (20/30 %).';
+      case 'ba_gn_orientation_hint':
+        return 'BA: FBiH (31 %) + Porez (10 %).';
+      case 'rs_gn_orientation_hint':
+        return 'RS: Doprinosi (19,9 %) + Porez (10 %).';
+      case 'me_gn_orientation_hint':
+        return 'ME: Evropa sad 2.0 — PIO (10 %) + 0/9/15 %.';
+      case 'si_gn_orientation_hint':
+        return 'SI: Prispevki (22,1 %) + Dohodnina (16–50 %).';
       default:
         return warning.message;
     }
@@ -1093,6 +1121,20 @@ export function formatExtraLocaleWarning(
         return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
       case 'nz_gn_paye_acc_hint':
         return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
+      case 'mt_gn_orientation_hint':
+        return 'MT: Income Tax (0–35 %) + SSC Class 1/2.';
+      case 'is_gn_orientation_hint':
+        return 'IS: Pension (4/12 %) + Tekjuskattur/Útsvar.';
+      case 'hr_gn_orientation_hint':
+        return 'HR: MIO (20 %) + Porez (20/30 %).';
+      case 'ba_gn_orientation_hint':
+        return 'BA: FBiH (31 %) + Porez (10 %).';
+      case 'rs_gn_orientation_hint':
+        return 'RS: Doprinosi (19,9 %) + Porez (10 %).';
+      case 'me_gn_orientation_hint':
+        return 'ME: Evropa sad 2.0 — PIO (10 %) + 0/9/15 %.';
+      case 'si_gn_orientation_hint':
+        return 'SI: Prispevki (22,1 %) + Dohodnina (16–50 %).';
       default:
         return warning.message;
     }
@@ -1452,6 +1494,20 @@ export function formatExtraLocaleWarning(
         return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
       case 'nz_gn_paye_acc_hint':
         return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
+      case 'mt_gn_orientation_hint':
+        return 'MT: Income Tax (0–35 %) + SSC Class 1/2.';
+      case 'is_gn_orientation_hint':
+        return 'IS: Pension (4/12 %) + Tekjuskattur/Útsvar.';
+      case 'hr_gn_orientation_hint':
+        return 'HR: MIO (20 %) + Porez (20/30 %).';
+      case 'ba_gn_orientation_hint':
+        return 'BA: FBiH (31 %) + Porez (10 %).';
+      case 'rs_gn_orientation_hint':
+        return 'RS: Doprinosi (19,9 %) + Porez (10 %).';
+      case 'me_gn_orientation_hint':
+        return 'ME: Evropa sad 2.0 — PIO (10 %) + 0/9/15 %.';
+      case 'si_gn_orientation_hint':
+        return 'SI: Prispevki (22,1 %) + Dohodnina (16–50 %).';
       default:
         return warning.message;
     }
@@ -1811,6 +1867,20 @@ export function formatExtraLocaleWarning(
       return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
     case 'nz_gn_paye_acc_hint':
       return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
+    case 'mt_gn_orientation_hint':
+      return 'MT: Income Tax (0–35 %) + SSC Class 1/2.';
+    case 'is_gn_orientation_hint':
+      return 'IS: Pension (4/12 %) + Tekjuskattur/Útsvar.';
+    case 'hr_gn_orientation_hint':
+      return 'HR: MIO (20 %) + Porez (20/30 %).';
+    case 'ba_gn_orientation_hint':
+      return 'BA: FBiH (31 %) + Porez (10 %).';
+    case 'rs_gn_orientation_hint':
+      return 'RS: Doprinosi (19,9 %) + Porez (10 %).';
+    case 'me_gn_orientation_hint':
+      return 'ME: Evropa sad 2.0 — PIO (10 %) + 0/9/15 %.';
+    case 'si_gn_orientation_hint':
+      return 'SI: Prispevki (22,1 %) + Dohodnina (16–50 %).';
     default:
       return warning.message;
   }

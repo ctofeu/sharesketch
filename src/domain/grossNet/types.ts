@@ -14,7 +14,10 @@ export type GrossNetCurrency =
   | 'NZD'
   | 'DKK'
   | 'SEK'
-  | 'NOK';
+  | 'NOK'
+  | 'ISK'
+  | 'BAM'
+  | 'RSD';
 export type GrossNetPositionCurrency =
   | 'EUR'
   | 'CHF'
@@ -79,7 +82,44 @@ export type GrossNetCountry =
   | 'LU'
   | 'LI'
   | 'IE'
-  | 'NZ';
+  | 'NZ'
+  | 'MT'
+  | 'IS'
+  | 'HR'
+  | 'BA'
+  | 'RS'
+  | 'ME'
+  | 'SI';
+
+export const ALL_GROSS_NET_COUNTRIES: readonly GrossNetCountry[] = [
+  'AT',
+  'DE',
+  'CH',
+  'UK',
+  'US',
+  'FR',
+  'NL',
+  'CA',
+  'AU',
+  'ES',
+  'DK',
+  'SE',
+  'NO',
+  'FI',
+  'BE',
+  'IT',
+  'LU',
+  'LI',
+  'IE',
+  'NZ',
+  'MT',
+  'IS',
+  'HR',
+  'BA',
+  'RS',
+  'ME',
+  'SI',
+];
 export type GrossNetPositionKind =
   | 'employed'
   | 'self_employed'
@@ -229,6 +269,9 @@ export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
   if (country === 'DK') return 'DKK';
   if (country === 'SE') return 'SEK';
   if (country === 'NO') return 'NOK';
+  if (country === 'IS') return 'ISK';
+  if (country === 'BA') return 'BAM';
+  if (country === 'RS') return 'RSD';
   return 'EUR';
 }
 

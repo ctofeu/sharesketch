@@ -192,6 +192,13 @@ export function formatExtraLocaleWarning2(
     li_gn_orientation_hint: 'LI · AHV/IV/FAK/ALV + BVG',
     ie_gn_paye_usc_hint: 'IE · PAYE (20/40 %) + PRSI + USC',
     nz_gn_paye_acc_hint: 'NZ · PAYE (10,5–39 %) + ACC',
+    mt_gn_orientation_hint: 'MT · Income Tax (0–35 %) + SSC',
+    is_gn_orientation_hint: 'IS · Pension + Tekjuskattur/Útsvar',
+    hr_gn_orientation_hint: 'HR · MIO (20 %) + Porez (20/30 %)',
+    ba_gn_orientation_hint: 'BA · Doprinosi (31 %) + Porez (10 %)',
+    rs_gn_orientation_hint: 'RS · Doprinosi (19,9 %) + Porez (10 %)',
+    me_gn_orientation_hint: 'ME · Evropa sad 2.0 (PIO 10 % + 0/9/15 %)',
+    si_gn_orientation_hint: 'SI · Prispevki (22,1 %) + Dohodnina (16–50 %)',
   };
   if (warning.code in GN_DETAILS) {
     return `${GN_DETAILS[warning.code]} — ${GN_LOCAL_PREFIX[locale]}.`;

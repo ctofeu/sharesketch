@@ -1155,3 +1155,263 @@ export const NZ_GROSS_NET_TABLES: Readonly<Record<number, NzGrossNetTable>> = {
 export function resolveNzGrossNetTable(year: number) {
   return resolveNearestTable(NZ_GROSS_NET_TABLES, year);
 }
+
+// ---- MT (EUR) ----
+export interface MtGrossNetTable {
+  readonly year: number;
+  readonly ssEmployedRate: number;
+  readonly ssSeRate: number;
+  readonly ssCapAnnual: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+}
+
+export const MT_GROSS_NET_TABLES: Readonly<Record<number, MtGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    ssEmployedRate: 0.1,
+    ssSeRate: 0.15,
+    ssCapAnnual: 28800,
+    brackets: [
+      { upperBound: 12000, rate: 0 },
+      { upperBound: 16000, rate: 0.15 },
+      { upperBound: 60000, rate: 0.25 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.35 },
+    ],
+  },
+  2026: {
+    year: 2026,
+    ssEmployedRate: 0.1,
+    ssSeRate: 0.15,
+    ssCapAnnual: 29800,
+    brackets: [
+      { upperBound: 12000, rate: 0 },
+      { upperBound: 16000, rate: 0.15 },
+      { upperBound: 60000, rate: 0.25 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.35 },
+    ],
+  },
+};
+
+export function resolveMtGrossNetTable(year: number) {
+  return resolveNearestTable(MT_GROSS_NET_TABLES, year);
+}
+
+// ---- IS (ISK) ----
+export interface IsGrossNetTable {
+  readonly year: number;
+  readonly pensionEmployedRate: number;
+  readonly pensionSeRate: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly personalCredit: number;
+}
+
+export const IS_GROSS_NET_TABLES: Readonly<Record<number, IsGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    pensionEmployedRate: 0.04,
+    pensionSeRate: 0.12,
+    brackets: [
+      { upperBound: 5665000, rate: 0.3149 },
+      { upperBound: 15900000, rate: 0.3799 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.4629 },
+    ],
+    personalCredit: 824000,
+  },
+  2026: {
+    year: 2026,
+    pensionEmployedRate: 0.04,
+    pensionSeRate: 0.12,
+    brackets: [
+      { upperBound: 5850000, rate: 0.3149 },
+      { upperBound: 16400000, rate: 0.3799 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.4629 },
+    ],
+    personalCredit: 850000,
+  },
+};
+
+export function resolveIsGrossNetTable(year: number) {
+  return resolveNearestTable(IS_GROSS_NET_TABLES, year);
+}
+
+// ---- HR (EUR) ----
+export interface HrGrossNetTable {
+  readonly year: number;
+  readonly mioRate: number;
+  readonly mioCapAnnual: number;
+  readonly personalAllowance: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+}
+
+export const HR_GROSS_NET_TABLES: Readonly<Record<number, HrGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    mioRate: 0.2,
+    mioCapAnnual: 110000,
+    personalAllowance: 7200,
+    brackets: [
+      { upperBound: 60000, rate: 0.2 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.3 },
+    ],
+  },
+  2026: {
+    year: 2026,
+    mioRate: 0.2,
+    mioCapAnnual: 115000,
+    personalAllowance: 7200,
+    brackets: [
+      { upperBound: 60000, rate: 0.2 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.3 },
+    ],
+  },
+};
+
+export function resolveHrGrossNetTable(year: number) {
+  return resolveNearestTable(HR_GROSS_NET_TABLES, year);
+}
+
+// ---- BA (BAM) ----
+export interface BaGrossNetTable {
+  readonly year: number;
+  readonly ssEmployedRate: number;
+  readonly ssSeRate: number;
+  readonly personalAllowance: number;
+  readonly flatTaxRate: number;
+}
+
+export const BA_GROSS_NET_TABLES: Readonly<Record<number, BaGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    ssEmployedRate: 0.31,
+    ssSeRate: 0.22,
+    personalAllowance: 3600,
+    flatTaxRate: 0.1,
+  },
+  2026: {
+    year: 2026,
+    ssEmployedRate: 0.31,
+    ssSeRate: 0.22,
+    personalAllowance: 3600,
+    flatTaxRate: 0.1,
+  },
+};
+
+export function resolveBaGrossNetTable(year: number) {
+  return resolveNearestTable(BA_GROSS_NET_TABLES, year);
+}
+
+// ---- RS (RSD) ----
+export interface RsGrossNetTable {
+  readonly year: number;
+  readonly ssEmployedRate: number;
+  readonly ssCapAnnual: number;
+  readonly ssSeRate: number;
+  readonly nonTaxableAnnual: number;
+  readonly payrollTaxRate: number;
+  readonly annualSurtaxLowThreshold: number;
+  readonly annualSurtaxHighThreshold: number;
+}
+
+export const RS_GROSS_NET_TABLES: Readonly<Record<number, RsGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    ssEmployedRate: 0.199,
+    ssCapAnnual: 7500000,
+    ssSeRate: 0.24,
+    nonTaxableAnnual: 341000,
+    payrollTaxRate: 0.1,
+    annualSurtaxLowThreshold: 4800000,
+    annualSurtaxHighThreshold: 9600000,
+  },
+  2026: {
+    year: 2026,
+    ssEmployedRate: 0.199,
+    ssCapAnnual: 7900000,
+    ssSeRate: 0.24,
+    nonTaxableAnnual: 360000,
+    payrollTaxRate: 0.1,
+    annualSurtaxLowThreshold: 5100000,
+    annualSurtaxHighThreshold: 10200000,
+  },
+};
+
+export function resolveRsGrossNetTable(year: number) {
+  return resolveNearestTable(RS_GROSS_NET_TABLES, year);
+}
+
+// ---- ME (EUR) ----
+export interface MeGrossNetTable {
+  readonly year: number;
+  readonly pioEmployedRate: number;
+  readonly pioSeRate: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+}
+
+export const ME_GROSS_NET_TABLES: Readonly<Record<number, MeGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    pioEmployedRate: 0.1,
+    pioSeRate: 0.15,
+    brackets: [
+      { upperBound: 8400, rate: 0 },
+      { upperBound: 12000, rate: 0.09 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.15 },
+    ],
+  },
+  2026: {
+    year: 2026,
+    pioEmployedRate: 0.1,
+    pioSeRate: 0.15,
+    brackets: [
+      { upperBound: 8400, rate: 0 },
+      { upperBound: 12000, rate: 0.09 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.15 },
+    ],
+  },
+};
+
+export function resolveMeGrossNetTable(year: number) {
+  return resolveNearestTable(ME_GROSS_NET_TABLES, year);
+}
+
+// ---- SI (EUR) ----
+export interface SiGrossNetTable {
+  readonly year: number;
+  readonly ssEmployedRate: number;
+  readonly ssSeRate: number;
+  readonly generalAllowance: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+}
+
+export const SI_GROSS_NET_TABLES: Readonly<Record<number, SiGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    ssEmployedRate: 0.221,
+    ssSeRate: 0.25,
+    generalAllowance: 5260,
+    brackets: [
+      { upperBound: 9210, rate: 0.16 },
+      { upperBound: 27089, rate: 0.26 },
+      { upperBound: 54178, rate: 0.33 },
+      { upperBound: 78016, rate: 0.39 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.5 },
+    ],
+  },
+  2026: {
+    year: 2026,
+    ssEmployedRate: 0.221,
+    ssSeRate: 0.25,
+    generalAllowance: 5500,
+    brackets: [
+      { upperBound: 9600, rate: 0.16 },
+      { upperBound: 28200, rate: 0.26 },
+      { upperBound: 56400, rate: 0.33 },
+      { upperBound: 81200, rate: 0.39 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.5 },
+    ],
+  },
+};
+
+export function resolveSiGrossNetTable(year: number) {
+  return resolveNearestTable(SI_GROSS_NET_TABLES, year);
+}

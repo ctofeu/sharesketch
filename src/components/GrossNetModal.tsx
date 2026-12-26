@@ -5,6 +5,7 @@ import {
 } from '../domain/grossNet/codec';
 import { calculateGrossNet } from '../domain/grossNet/engine';
 import {
+  ALL_GROSS_NET_COUNTRIES,
   convertCurrencyAmount,
   createGrossNetPosition,
   currencyForCountry,
@@ -346,6 +347,13 @@ export function GrossNetModal({
               <option value="LI">LI · CHF</option>
               <option value="IE">IE · EUR</option>
               <option value="NZ">NZ · NZD</option>
+              <option value="MT">MT · EUR</option>
+              <option value="IS">IS · ISK</option>
+              <option value="HR">HR · EUR</option>
+              <option value="BA">BA · BAM</option>
+              <option value="RS">RS · RSD</option>
+              <option value="ME">ME · EUR</option>
+              <option value="SI">SI · EUR</option>
             </select>
             <span className="badge badge-model">{result.tableYear}</span>
             {context.localRegion && (
@@ -369,26 +377,8 @@ export function GrossNetModal({
         )}
 
         {context.scenarioCountry &&
-          context.scenarioCountry !== 'AT' &&
-          context.scenarioCountry !== 'DE' &&
-          context.scenarioCountry !== 'CH' &&
-          context.scenarioCountry !== 'FR' &&
-          context.scenarioCountry !== 'NL' &&
           context.scenarioCountry !== 'GB' &&
-          context.scenarioCountry !== 'US' &&
-          context.scenarioCountry !== 'CA' &&
-          context.scenarioCountry !== 'AU' &&
-          context.scenarioCountry !== 'ES' &&
-          context.scenarioCountry !== 'DK' &&
-          context.scenarioCountry !== 'SE' &&
-          context.scenarioCountry !== 'NO' &&
-          context.scenarioCountry !== 'FI' &&
-          context.scenarioCountry !== 'BE' &&
-          context.scenarioCountry !== 'IT' &&
-          context.scenarioCountry !== 'LU' &&
-          context.scenarioCountry !== 'LI' &&
-          context.scenarioCountry !== 'IE' &&
-          context.scenarioCountry !== 'NZ' && (
+          !ALL_GROSS_NET_COUNTRIES.includes(context.scenarioCountry as GrossNetCountry) && (
             <div className="direct-child-notice" role="note">
               {ui.gnApproxCountryNotice
                 .replace('{country}', context.scenarioCountry)

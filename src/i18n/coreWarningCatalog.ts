@@ -404,6 +404,20 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
         return 'Irland-Orientierung: PAYE (20 %/40 %), Personal/Employee Credits (4.000 €), PRSI + USC-Stufen.';
       case 'nz_gn_paye_acc_hint':
         return 'Neuseeland-Orientierung: Progressive PAYE-Stufen (10,5–39 %) + ACC Earners’ Levy bis Deckel.';
+      case 'mt_gn_orientation_hint':
+        return 'Malta-Orientierung: Einzeltarif (0–35 %) + gedeckelte Sozialversicherung (Class 1/2).';
+      case 'is_gn_orientation_hint':
+        return 'Island-Orientierung: Pension (4 % / 12 %), 3-stufige Staats-/Gemeindesteuer + persönlicher Steuerkredit.';
+      case 'hr_gn_orientation_hint':
+        return 'Kroatien-Orientierung: 20 % MIO-Pension (gedeckelt), 7.200 € Freibetrag + 20 %/30 % Einkommensteuer.';
+      case 'ba_gn_orientation_hint':
+        return 'BiH-Orientierung (FBiH): 31 % Arbeitnehmerbeiträge (22 % SE), Freibetrag + 10 % Einkommensteuer.';
+      case 'rs_gn_orientation_hint':
+        return 'Serbien-Orientierung: 19,9 % Beiträge (gedeckelt), 10 % Lohnsteuer + jährliche Zusatzsteuer.';
+      case 'me_gn_orientation_hint':
+        return 'Montenegro-Orientierung (Evropa sad 2.0): 10 % PIO-Pension + 0 %/9 %/15 % Einkommensteuer.';
+      case 'si_gn_orientation_hint':
+        return 'Slowenien-Orientierung: 22,1 % Sozialbeiträge, allgemeiner Freibetrag + 5-stufige Dohodnina (16–50 %).';
       default:
         return warning.message;
     }
@@ -775,6 +789,20 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
       return 'IE orientation uses PAYE (20%/40%), Personal + Employee credits (€4,000), PRSI, and USC bands.';
     case 'nz_gn_paye_acc_hint':
       return 'NZ orientation uses progressive PAYE brackets (10.5%–39%) and ACC Earners’ Levy up to the annual cap.';
+    case 'mt_gn_orientation_hint':
+      return 'MT orientation uses single progressive tax bands (0%–35%) and capped Class 1/2 social security.';
+    case 'is_gn_orientation_hint':
+      return 'IS orientation uses pension contribution (4% / 12%), 3-tier combined state + municipal tax, and personal credit.';
+    case 'hr_gn_orientation_hint':
+      return 'HR orientation uses 20% MIO pension up to cap, €7,200 personal allowance, and 20%/30% income tax.';
+    case 'ba_gn_orientation_hint':
+      return 'BA orientation uses FBiH employee contributions (31% / 22% SE), personal allowance, and 10% flat income tax.';
+    case 'rs_gn_orientation_hint':
+      return 'RS orientation uses capped employee contributions (19.9%), 10% payroll tax, and annual income surtax.';
+    case 'me_gn_orientation_hint':
+      return 'ME orientation reflects Europe Now 2.0: 10% employee PIO pension and progressive 0%/9%/15% income tax.';
+    case 'si_gn_orientation_hint':
+      return 'SI orientation uses 22.1% employee social contributions, general allowance, and 5-tier dohodnina (16%–50%).';
     default:
       return warning.message;
   }

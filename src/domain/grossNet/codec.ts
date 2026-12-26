@@ -1,6 +1,7 @@
 import { stripJsonCodeFences } from '../partialImport';
 import type { ValidationIssue } from '../validation';
 import {
+  ALL_GROSS_NET_COUNTRIES,
   MAX_GROSS_NET_POSITIONS,
   PRIVATE_GROSS_NET_KIND,
   type AtFamilienbonusMode,
@@ -101,28 +102,7 @@ const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>([
   'BAM',
   'RSD',
 ]);
-const COUNTRIES = new Set<GrossNetCountry>([
-  'AT',
-  'DE',
-  'CH',
-  'UK',
-  'US',
-  'FR',
-  'NL',
-  'CA',
-  'AU',
-  'ES',
-  'DK',
-  'SE',
-  'NO',
-  'FI',
-  'BE',
-  'IT',
-  'LU',
-  'LI',
-  'IE',
-  'NZ',
-]);
+const COUNTRIES = new Set<GrossNetCountry>(ALL_GROSS_NET_COUNTRIES);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
   'employed',
   'self_employed',
