@@ -8,6 +8,16 @@ const PARENT_PREFIX: Readonly<Record<Locale, string>> = {
   nl: 'Ouder',
   lb: 'Elterendeel',
   rm: 'Genitur',
+  es: 'Progenitor',
+  da: 'Forælder',
+  sv: 'Förälder',
+  nb: 'Forelder',
+  fi: 'Vanhempi',
+  is: 'Foreldri',
+  hr: 'Roditelj',
+  bs: 'Roditelj',
+  sr: 'Roditelj',
+  sl: 'Starš',
 };
 
 const CHILD_PREFIX: Readonly<Record<Locale, string>> = {
@@ -18,6 +28,16 @@ const CHILD_PREFIX: Readonly<Record<Locale, string>> = {
   nl: 'Kind',
   lb: 'Kand',
   rm: 'Uffant',
+  es: 'Hijo',
+  da: 'Barn',
+  sv: 'Barn',
+  nb: 'Barn',
+  fi: 'Lapsi',
+  is: 'Barn',
+  hr: 'Dijete',
+  bs: 'Dijete',
+  sr: 'Dete',
+  sl: 'Otrok',
 };
 
 /**

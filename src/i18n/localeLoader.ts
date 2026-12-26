@@ -9,17 +9,30 @@ import {
 import { formatChildName, formatParentName } from './entityLabels';
 import type { Locale } from './locale';
 
-type ExtraLocale = Exclude<Locale, 'de' | 'en'>;
+type ExtraLocale1 = 'fr' | 'it' | 'nl' | 'lb' | 'rm';
+export type ExtraLocale2 = 'es' | 'da' | 'sv' | 'nb' | 'fi' | 'is' | 'hr' | 'bs' | 'sr' | 'sl';
+type AnyExtraLocale = ExtraLocale1 | ExtraLocale2;
+
+export type WarningFormatterCtx = {
+  str: (key: string) => string;
+  child: string;
+  parent: string;
+  fmtParentList: (raw: string) => string;
+};
+
 export type ExtraWarningFormatter = (
   warning: RulesetWarning,
-  locale: ExtraLocale,
-  ctx: {
-    str: (key: string) => string;
-    child: string;
-    parent: string;
-    fmtParentList: (raw: string) => string;
-  },
+  locale: ExtraLocale1,
+  ctx: WarningFormatterCtx,
 ) => string;
+
+export type ExtraWarningFormatter2 = (
+  warning: RulesetWarning,
+  locale: ExtraLocale2,
+  ctx: WarningFormatterCtx,
+) => string;
+
+const EXTRA1_SET = new Set<string>(['fr', 'it', 'nl', 'lb', 'rm']);
 
 const uiCache = new Map<Locale, UiCatalog>([
   ['de', UI_CORE.de],
@@ -29,7 +42,8 @@ const legalCache = new Map<Locale, LegalCatalog>([
   ['de', LEGAL_CORE.de],
   ['en', LEGAL_CORE.en],
 ]);
-let extraWarningFormatter: ExtraWarningFormatter | null = null;
+let extraWarningFormatter1: ExtraWarningFormatter | null = null;
+let extraWarningFormatter2: ExtraWarningFormatter2 | null = null;
 const inFlightLocales = new Map<Locale, Promise<void>>();
 
 export function registerUiCatalogs(catalogs: Partial<Record<Locale, UiCatalog>>): void {
@@ -45,12 +59,19 @@ export function registerLegalCatalogs(catalogs: Partial<Record<Locale, LegalCata
 }
 
 export function registerExtraWarningFormatter(fn: ExtraWarningFormatter): void {
-  extraWarningFormatter = fn;
+  extraWarningFormatter1 = fn;
+}
+
+export function registerExtraWarningFormatter2(fn: ExtraWarningFormatter2): void {
+  extraWarningFormatter2 = fn;
 }
 
 export function isLocaleLoaded(locale: Locale): boolean {
   if (locale === 'de' || locale === 'en') return true;
-  return uiCache.has(locale) && legalCache.has(locale) && extraWarningFormatter !== null;
+  const hasWarn = EXTRA1_SET.has(locale)
+    ? extraWarningFormatter1 !== null
+    : extraWarningFormatter2 !== null;
+  return uiCache.has(locale) && legalCache.has(locale) && hasWarn;
 }
 
 export function getUiCatalog(locale: Locale): UiCatalog {
@@ -65,25 +86,29 @@ export function formatRuntimeRulesetWarning(warning: RulesetWarning, locale: Loc
   if (locale === 'de' || locale === 'en') {
     return formatCoreRulesetWarning(warning, locale);
   }
-  if (!extraWarningFormatter) {
-    return formatCoreRulesetWarning(warning, 'en');
-  }
   const p = warning.params;
-  const child = formatWarningParams(p, 'childId')
-    ? formatChildName(formatWarningParams(p, 'childId'), locale)
-    : '';
-  const parent = formatWarningParams(p, 'parentId')
-    ? formatParentName(formatWarningParams(p, 'parentId'), locale)
-    : '';
-  return extraWarningFormatter(warning, locale, {
+  const ctx: WarningFormatterCtx = {
     str: (key) => formatWarningParams(p, key),
-    child,
-    parent,
+    child: formatWarningParams(p, 'childId')
+      ? formatChildName(formatWarningParams(p, 'childId'), locale)
+      : '',
+    parent: formatWarningParams(p, 'parentId')
+      ? formatParentName(formatWarningParams(p, 'parentId'), locale)
+      : '',
     fmtParentList: (raw) => formatWarningParentList(raw, locale),
-  });
+  };
+
+  if (EXTRA1_SET.has(locale)) {
+    return extraWarningFormatter1
+      ? extraWarningFormatter1(warning, locale as ExtraLocale1, ctx)
+      : formatCoreRulesetWarning(warning, 'en');
+  }
+  return extraWarningFormatter2
+    ? extraWarningFormatter2(warning, locale as ExtraLocale2, ctx)
+    : formatCoreRulesetWarning(warning, 'en');
 }
 
-async function importUiForLocale(locale: ExtraLocale): Promise<UiCatalog> {
+async function importUiForLocale(locale: AnyExtraLocale): Promise<UiCatalog> {
   switch (locale) {
     case 'fr':
       return (await import('./locales/fr')).UI_FR;
@@ -95,6 +120,26 @@ async function importUiForLocale(locale: ExtraLocale): Promise<UiCatalog> {
       return (await import('./locales/lb')).UI_LB;
     case 'rm':
       return (await import('./locales/rm')).UI_RM;
+    case 'es':
+      return (await import('./locales/es')).UI_ES;
+    case 'da':
+      return (await import('./locales/da')).UI_DA;
+    case 'sv':
+      return (await import('./locales/sv')).UI_SV;
+    case 'nb':
+      return (await import('./locales/nb')).UI_NB;
+    case 'fi':
+      return (await import('./locales/fi')).UI_FI;
+    case 'is':
+      return (await import('./locales/is')).UI_IS;
+    case 'hr':
+      return (await import('./locales/hr')).UI_HR;
+    case 'bs':
+      return (await import('./locales/bs')).UI_BS;
+    case 'sr':
+      return (await import('./locales/sr')).UI_SR;
+    case 'sl':
+      return (await import('./locales/sl')).UI_SL;
   }
 }
 
@@ -103,16 +148,31 @@ export function loadLocaleResources(locale: Locale): Promise<void> {
   const inFlight = inFlightLocales.get(locale);
   if (inFlight) return inFlight;
 
-  const extraLocale = locale as ExtraLocale;
+  const extraLocale = locale as AnyExtraLocale;
+  const isGroup1 = EXTRA1_SET.has(extraLocale);
+
   const promise = Promise.all([
-    uiCache.has(extraLocale) ? Promise.resolve(uiCache.get(extraLocale)!) : importUiForLocale(extraLocale),
-    legalCache.has(extraLocale) ? Promise.resolve(null) : import('./locales/legalExtra'),
-    extraWarningFormatter ? Promise.resolve(null) : import('./locales/warningsExtra'),
+    uiCache.has(extraLocale)
+      ? Promise.resolve(uiCache.get(extraLocale)!)
+      : importUiForLocale(extraLocale),
+    legalCache.has(extraLocale)
+      ? Promise.resolve(null)
+      : isGroup1
+        ? import('./locales/legalExtra').then((m) => m.LEGAL_EXTRA)
+        : import('./locales/legalExtra2').then((m) => m.LEGAL_EXTRA_2),
+    (isGroup1 ? extraWarningFormatter1 : extraWarningFormatter2)
+      ? Promise.resolve(null)
+      : isGroup1
+        ? import('./locales/warningsExtra').then((m) => m.formatExtraLocaleWarning)
+        : import('./locales/warningsExtra2').then((m) => m.formatExtraLocaleWarning2),
   ])
-    .then(([uiCat, legalMod, warnMod]) => {
+    .then(([uiCat, legalMap, warnFn]) => {
       uiCache.set(extraLocale, uiCat);
-      if (legalMod) registerLegalCatalogs(legalMod.LEGAL_EXTRA);
-      if (warnMod) extraWarningFormatter = warnMod.formatExtraLocaleWarning;
+      if (legalMap) registerLegalCatalogs(legalMap);
+      if (warnFn) {
+        if (isGroup1) extraWarningFormatter1 = warnFn as ExtraWarningFormatter;
+        else extraWarningFormatter2 = warnFn as ExtraWarningFormatter2;
+      }
     })
     .finally(() => {
       inFlightLocales.delete(locale);

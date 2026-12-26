@@ -23,6 +23,9 @@ describe('on-demand lazy loaders (rulesets, childBenefits, locales)', () => {
       { modelId: 'ca_v1', c: 'CA' },
       { modelId: 'au_v1', c: 'AU' },
       { modelId: 'us_v1', c: 'US' },
+      { modelId: 'es_v1', c: 'ES' },
+      { modelId: 'se_v1', c: 'SE' },
+      { modelId: 'hr_v1', c: 'HR' },
     ];
 
     for (const { modelId, c } of models) {
@@ -50,14 +53,23 @@ describe('on-demand lazy loaders (rulesets, childBenefits, locales)', () => {
     expect(isChildBenefitsLoaded()).toBe(true);
   });
 
-  it('loads extra locales (fr, rm) and returns localized UI, legal, and warning output', async () => {
+  it('loads extra locales (fr, rm, es, sv, hr) and returns localized UI, legal, and warning output', async () => {
     await loadLocaleResources('fr');
     await loadLocaleResources('rm');
+    await loadLocaleResources('es');
+    await loadLocaleResources('sv');
+    await loadLocaleResources('hr');
     expect(isLocaleLoaded('fr')).toBe(true);
     expect(isLocaleLoaded('rm')).toBe(true);
+    expect(isLocaleLoaded('es')).toBe(true);
+    expect(isLocaleLoaded('sv')).toBe(true);
+    expect(isLocaleLoaded('hr')).toBe(true);
 
     expect(getUiCatalog('fr').modelCaV1Option).toContain('Canada');
     expect(getUiCatalog('rm').modelAuV1Option).toContain('Australia');
+    expect(getUiCatalog('es').modelEsV1Option).toContain('España');
+    expect(getUiCatalog('sv').modelSeV1Option).toContain('Sverige');
+    expect(getUiCatalog('hr').modelHrV1Option).toContain('Hrvatska');
     expect(getLegalCatalog('fr').jurisdictions.CA.officialLinks.length).toBeGreaterThan(0);
     expect(getLegalCatalog('rm').jurisdictions.AU.officialLinks.length).toBeGreaterThan(0);
 

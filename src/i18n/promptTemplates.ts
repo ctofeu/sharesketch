@@ -1,4 +1,6 @@
 import { renderExtraLocalePrompt } from './locales/promptsExtra';
+import { renderExtraLocalePrompt2 } from './locales/promptsExtra2';
+import type { ExtraLocale2 } from './localeLoader';
 import type { Locale } from './locale';
 
 export type PromptTemplateId =
@@ -29,6 +31,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Belastingaangifte / Inkomen',
       lb: 'Steierbescheed / Akommes',
       rm: 'Attest da taglia / Entrada',
+      es: "Declaración fiscal / Ingresos",
+      da: "Skatteopgørelse / Indkomst",
+      sv: "Deklaration / Inkomst",
+      nb: "Skattemelding / Inntekt",
+      fi: "Verotuspäätös / Tulot",
+      is: "Skattframtal / Tekjur",
+      hr: "Porezno rješenje / Prihodi",
+      bs: "Porezno rješenje / Prihodi",
+      sr: "Poresko rešenje / Prihodi",
+      sl: "Davčna odločba / Dohodki",
     },
     description: {
       de: 'Extrahiert Jahresnetto und Betrachtungsjahr für ein gewähltes Elternteil als Teil-Import.',
@@ -38,6 +50,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Extraheert het netto jaarinkomen en referentiejaar voor één ouder als deelimport.',
       lb: 'Extrahéiert d’Joresnetto an d’Betrachtungsjoer fir een Elterendeel als Deel-Import.',
       rm: 'Extrahescha il netto annual e l’onn da referenza per in genitur sco import parzial.',
+      es: "Extrae datos anonimizados en formato JSON válido para importar en ShareSketch.",
+      da: "Udtrækker anonymiserede data som gyldig JSON til import i ShareSketch.",
+      sv: "Extraherar anonymiserad data som giltig JSON för import i ShareSketch.",
+      nb: "Trekker ut anonymiserte data som gyldig JSON for import i ShareSketch.",
+      fi: "Poimii anonymisoidut tiedot kelvollisena JSON-muotona ShareSketchiin.",
+      is: "Dregur út nafnlaus gögn á JSON-sniði til innflutnings í ShareSketch.",
+      hr: "Izdvaja anonimizirane podatke kao valjani JSON za uvoz u ShareSketch.",
+      bs: "Izdvaja anonimizirane podatke kao ispravan JSON za uvoz u ShareSketch.",
+      sr: "Izdvaja anonimizovane podatke kao validan JSON za uvoz u ShareSketch.",
+      sl: "Izlušči anonimizirane podatke kot veljaven JSON za uvoz v ShareSketch.",
     },
   },
   {
@@ -51,6 +73,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Echtscheidingsakte / Regeling',
       lb: 'Scheedungsurkunde / Verglach',
       rm: 'Convenziun da divorzi / Tgira',
+      es: "Convenio / Custodia",
+      da: "Skilsmisse / Samværsaftale",
+      sv: "Skilsmässa / Vårdnadsavtal",
+      nb: "Skilsmisse / Samværsavtale",
+      fi: "Avioero / Huoltosopimus",
+      is: "Skilnaður / Forsjársamningur",
+      hr: "Razvod / Plan skrbi",
+      bs: "Razvod / Dogovor o brizi",
+      sr: "Razvod / Dogovor o brizi",
+      sl: "Razveza / Dogovor o varstvu",
     },
     description: {
       de: 'Extrahiert Kinder (anonymisiert), Betreuungsanteile und optionalen Ehegattenunterhalt.',
@@ -60,6 +92,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Extraheert geanonimiseerde kinderen, zorgaandelen en optionele partneralimentatie.',
       lb: 'Extrahéiert Kanner (anonymiséiert), Betreiungsandeeler an optionalen Ehegattenunterhalt.',
       rm: 'Extrahescha uffants (anonimisads), quotas da tgira e mantegniment conjugal optional.',
+      es: "Extrae datos anonimizados en formato JSON válido para importar en ShareSketch.",
+      da: "Udtrækker anonymiserede data som gyldig JSON til import i ShareSketch.",
+      sv: "Extraherar anonymiserad data som giltig JSON för import i ShareSketch.",
+      nb: "Trekker ut anonymiserte data som gyldig JSON for import i ShareSketch.",
+      fi: "Poimii anonymisoidut tiedot kelvollisena JSON-muotona ShareSketchiin.",
+      is: "Dregur út nafnlaus gögn á JSON-sniði til innflutnings í ShareSketch.",
+      hr: "Izdvaja anonimizirane podatke kao valjani JSON za uvoz u ShareSketch.",
+      bs: "Izdvaja anonimizirane podatke kao ispravan JSON za uvoz u ShareSketch.",
+      sr: "Izdvaja anonimizovane podatke kao validan JSON za uvoz u ShareSketch.",
+      sl: "Izlušči anonimizirane podatke kot veljaven JSON za uvoz v ShareSketch.",
     },
   },
   {
@@ -73,6 +115,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Zorgkalender',
       lb: 'Betreiungskalenner',
       rm: 'Chalender da tgira',
+      es: "Calendario de cuidado",
+      da: "Samværskalender",
+      sv: "Umängeskalender",
+      nb: "Samværskalender",
+      fi: "Tapaamiskalenteri",
+      is: "Umönnunardagatal",
+      hr: "Kalendar skrbi",
+      bs: "Kalendar brige",
+      sr: "Kalendar brige",
+      sl: "Koledar varstva",
     },
     description: {
       de: 'Rechnet Betreuungstage oder -nächte in Anteile (0..1, Summe 1) für den Teil-Import um.',
@@ -82,6 +134,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Zet zorgdagen of -nachten om in genormaliseerde aandelen (0..1, som 1).',
       lb: 'Rechne Betreiungsdeeg oder -nuechten an Anteiler (0..1, Zomm 1) ëm.',
       rm: 'Converta dis u notgs da tgira en quotas normalisadas (0..1, summa 1).',
+      es: "Extrae datos anonimizados en formato JSON válido para importar en ShareSketch.",
+      da: "Udtrækker anonymiserede data som gyldig JSON til import i ShareSketch.",
+      sv: "Extraherar anonymiserad data som giltig JSON för import i ShareSketch.",
+      nb: "Trekker ut anonymiserte data som gyldig JSON for import i ShareSketch.",
+      fi: "Poimii anonymisoidut tiedot kelvollisena JSON-muotona ShareSketchiin.",
+      is: "Dregur út nafnlaus gögn á JSON-sniði til innflutnings í ShareSketch.",
+      hr: "Izdvaja anonimizirane podatke kao valjani JSON za uvoz u ShareSketch.",
+      bs: "Izdvaja anonimizirane podatke kao ispravan JSON za uvoz u ShareSketch.",
+      sr: "Izdvaja anonimizovane podatke kao validan JSON za uvoz u ShareSketch.",
+      sl: "Izlušči anonimizirane podatke kot veljaven JSON za uvoz v ShareSketch.",
     },
   },
   {
@@ -95,6 +157,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Volledig scenario (v2)',
       lb: 'Komplett Szenario (v2)',
       rm: 'Scenari cumplet (v2)',
+      es: "Escenario completo (v2)",
+      da: "Fuldt scenarie (v2)",
+      sv: "Helt scenario (v2)",
+      nb: "Fullt scenario (v2)",
+      fi: "Koko skenaario (v2)",
+      is: "Heil sviðsmynd (v2)",
+      hr: "Puni scenarij (v2)",
+      bs: "Puni scenarij (v2)",
+      sr: "Pun scenario (v2)",
+      sl: "Celoten scenarij (v2)",
     },
     description: {
       de: 'Erstellt ein vollständiges, anonymisiertes ShareSketch-v2-JSON aus Freitext oder Unterlagen.',
@@ -104,6 +176,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Maakt een volledige, geanonimiseerde ShareSketch v2-JSON uit vrije tekst of documenten.',
       lb: 'Erstellt e kompletten, anonymiséierten ShareSketch-v2-JSON aus Fräitext oder Dokumenter.',
       rm: 'Crea in JSON ShareSketch v2 cumplet ed anonimisà da text liber u documents.',
+      es: "Extrae datos anonimizados en formato JSON válido para importar en ShareSketch.",
+      da: "Udtrækker anonymiserede data som gyldig JSON til import i ShareSketch.",
+      sv: "Extraherar anonymiserad data som giltig JSON för import i ShareSketch.",
+      nb: "Trekker ut anonymiserte data som gyldig JSON for import i ShareSketch.",
+      fi: "Poimii anonymisoidut tiedot kelvollisena JSON-muotona ShareSketchiin.",
+      is: "Dregur út nafnlaus gögn á JSON-sniði til innflutnings í ShareSketch.",
+      hr: "Izdvaja anonimizirane podatke kao valjani JSON za uvoz u ShareSketch.",
+      bs: "Izdvaja anonimizirane podatke kao ispravan JSON za uvoz u ShareSketch.",
+      sr: "Izdvaja anonimizovane podatke kao validan JSON za uvoz u ShareSketch.",
+      sl: "Izlušči anonimizirane podatke kot veljaven JSON za uvoz v ShareSketch.",
     },
   },
   {
@@ -117,6 +199,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Privé: Bruto→Netto (lokaal)',
       lb: 'Privat: Brutto→Netto (lokal)',
       rm: 'Privat: Brut→Net (local)',
+      es: "Privado: Bruto→Neto (local)",
+      da: "Privat: Brutto→Netto (lokal)",
+      sv: "Privat: Brutto→Netto (lokal)",
+      nb: "Privat: Brutto→Netto (lokal)",
+      fi: "Yksityinen: Brutto→Netto (paikallinen)",
+      is: "Einka: Brúttó→Nettó (staðbundið)",
+      hr: "Privatno: Bruto→Neto (lokalno)",
+      bs: "Privatno: Bruto→Neto (lokalno)",
+      sr: "Privatno: Bruto→Neto (lokalno)",
+      sl: "Zasebno: Bruto→Neto (lokalno)",
     },
     description: {
       de: 'Extrahiert Brutto, Gewinn, SV und Absetzbeträge für den privaten Brutto-Netto-Rechner eines Elternteils (nicht zum Teilen).',
@@ -126,6 +218,16 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       nl: 'Extraheert bruto, winst, sociale bijdragen en aftrekken voor de privé Bruto→Netto-rekenaar (niet gedeeld).',
       lb: 'Extrahéiert Brutto, Gewënn, SV an Ofsetzbeträg fir de private Brutto-Netto-Rechner (net fir ze deelen).',
       rm: 'Extrahescha brut, gudogn, segirezza sociala e deducziuns per il calculatur privat Brut→Net (betg cundividì).',
+      es: "Extrae datos anonimizados en formato JSON válido para importar en ShareSketch.",
+      da: "Udtrækker anonymiserede data som gyldig JSON til import i ShareSketch.",
+      sv: "Extraherar anonymiserad data som giltig JSON för import i ShareSketch.",
+      nb: "Trekker ut anonymiserte data som gyldig JSON for import i ShareSketch.",
+      fi: "Poimii anonymisoidut tiedot kelvollisena JSON-muotona ShareSketchiin.",
+      is: "Dregur út nafnlaus gögn á JSON-sniði til innflutnings í ShareSketch.",
+      hr: "Izdvaja anonimizirane podatke kao valjani JSON za uvoz u ShareSketch.",
+      bs: "Izdvaja anonimizirane podatke kao ispravan JSON za uvoz u ShareSketch.",
+      sr: "Izdvaja anonimizovane podatke kao validan JSON za uvoz u ShareSketch.",
+      sl: "Izlušči anonimizirane podatke kot veljaven JSON za uvoz v ShareSketch.",
     },
   },
 ];
@@ -137,8 +239,11 @@ export function renderPromptTemplate(
 ): string {
   const safeParent = /^parent_[a-f]$/.test(targetParentId) ? targetParentId : 'parent_a';
 
-  if (locale !== 'de' && locale !== 'en') {
+  if (locale === 'fr' || locale === 'it' || locale === 'nl' || locale === 'lb' || locale === 'rm') {
     return renderExtraLocalePrompt(id, locale, safeParent);
+  }
+  if (locale !== 'de' && locale !== 'en') {
+    return renderExtraLocalePrompt2(id, locale as ExtraLocale2, safeParent);
   }
 
   if (locale === 'de') {

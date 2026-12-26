@@ -1,4 +1,21 @@
-export type Locale = 'de' | 'en' | 'fr' | 'it' | 'nl' | 'lb' | 'rm';
+export type Locale =
+  | 'de'
+  | 'en'
+  | 'fr'
+  | 'it'
+  | 'nl'
+  | 'lb'
+  | 'rm'
+  | 'es'
+  | 'da'
+  | 'sv'
+  | 'nb'
+  | 'fi'
+  | 'is'
+  | 'hr'
+  | 'bs'
+  | 'sr'
+  | 'sl';
 
 export interface SupportedLocaleMeta {
   code: Locale;
@@ -14,6 +31,16 @@ export const SUPPORTED_LOCALES: readonly SupportedLocaleMeta[] = [
   { code: 'nl', shortCode: 'NL', nativeLabel: 'NL · Nederlands' },
   { code: 'lb', shortCode: 'LB', nativeLabel: 'LB · Lëtzebuergesch' },
   { code: 'rm', shortCode: 'RM', nativeLabel: 'RM · Rumantsch' },
+  { code: 'es', shortCode: 'ES', nativeLabel: 'ES · Español' },
+  { code: 'da', shortCode: 'DA', nativeLabel: 'DA · Dansk' },
+  { code: 'sv', shortCode: 'SV', nativeLabel: 'SV · Svenska' },
+  { code: 'nb', shortCode: 'NB', nativeLabel: 'NB · Norsk' },
+  { code: 'fi', shortCode: 'FI', nativeLabel: 'FI · Suomi' },
+  { code: 'is', shortCode: 'IS', nativeLabel: 'IS · Íslenska' },
+  { code: 'hr', shortCode: 'HR', nativeLabel: 'HR · Hrvatski' },
+  { code: 'bs', shortCode: 'BS', nativeLabel: 'BS · Bosanski' },
+  { code: 'sr', shortCode: 'SR', nativeLabel: 'SR · Srpski' },
+  { code: 'sl', shortCode: 'SL', nativeLabel: 'SL · Slovenščina' },
 ];
 
 const LOCALE_SET: ReadonlySet<string> = new Set(SUPPORTED_LOCALES.map((l) => l.code));
@@ -47,7 +74,13 @@ export function detectInitialLocale(options: DetectLocaleOptions = {}): Locale {
   for (const tag of languages) {
     if (!tag) continue;
     const normalized = tag.toLowerCase();
-    for (const prefix of ['de', 'en', 'fr', 'it', 'nl', 'lb', 'rm'] as const) {
+    if (normalized === 'no' || normalized.startsWith('no-') || normalized === 'nn' || normalized.startsWith('nn-')) {
+      return 'nb';
+    }
+    for (const prefix of [
+      'de', 'en', 'fr', 'it', 'nl', 'lb', 'rm',
+      'es', 'da', 'sv', 'nb', 'fi', 'is', 'hr', 'bs', 'sr', 'sl',
+    ] as const) {
       if (normalized === prefix || normalized.startsWith(`${prefix}-`) || normalized.startsWith(`${prefix}_`)) {
         return prefix;
       }
@@ -122,6 +155,26 @@ export function getIntlLocaleTag(
       return 'lb-LU';
     case 'rm':
       return 'rm-CH';
+    case 'es':
+      return 'es-ES';
+    case 'da':
+      return 'da-DK';
+    case 'sv':
+      return 'sv-SE';
+    case 'nb':
+      return 'nb-NO';
+    case 'fi':
+      return 'fi-FI';
+    case 'is':
+      return 'is-IS';
+    case 'hr':
+      return 'hr-HR';
+    case 'bs':
+      return 'bs-BA';
+    case 'sr':
+      return 'sr-Latn-RS';
+    case 'sl':
+      return 'sl-SI';
   }
 }
 

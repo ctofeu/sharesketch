@@ -34,7 +34,7 @@ describe('i18n catalogs & locale separation', () => {
     for (const { code: locale } of SUPPORTED_LOCALES) {
       expect(LEGAL_CATALOG[locale].nonBindingDisclaimer.length).toBeGreaterThan(20);
       expect(LEGAL_CATALOG[locale].privacyTitle.length).toBeGreaterThan(5);
-      for (const key of ['generic', 'AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US'] as const) {
+      for (const key of ['generic', 'AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US', 'CA', 'AU', 'ES', 'NZ', 'DK', 'SE', 'NO', 'FI', 'IS', 'HR', 'BA', 'RS', 'ME', 'SI'] as const) {
         expect(LEGAL_CATALOG[locale].jurisdictions[key].originalTerm.length).toBeGreaterThan(0);
         if (key !== 'generic') {
           expect(LEGAL_CATALOG[locale].jurisdictions[key].officialLinks.length).toBeGreaterThan(0);
@@ -79,6 +79,12 @@ describe('i18n catalogs & locale separation', () => {
     expect(detectInitialLocale({ stored: null, navigatorLanguages: ['nl-BE'] })).toBe('nl');
     expect(detectInitialLocale({ stored: null, navigatorLanguages: ['lb-LU'] })).toBe('lb');
     expect(detectInitialLocale({ stored: null, navigatorLanguages: ['rm-CH'] })).toBe('rm');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['es-ES'] })).toBe('es');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['no-NO'] })).toBe('nb');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['nn-NO'] })).toBe('nb');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['hr-HR'] })).toBe('hr');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['sr-RS'] })).toBe('sr');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['sl-SI'] })).toBe('sl');
     expect(detectInitialLocale({ stored: null, navigatorLanguages: ['ja-JP'] })).toBe('de');
 
     const json = exportScenarioJson(createDefaultScenario());
