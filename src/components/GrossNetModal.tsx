@@ -359,7 +359,10 @@ export function GrossNetModal({
                 <option value="SK">SK · EUR</option>
                 <option value="BG">BG · EUR</option>
                 <option value="CY">CY · EUR</option>
+                <option value="EE">EE · EUR</option>
                 <option value="GR">GR · EUR</option>
+                <option value="LT">LT · EUR</option>
+                <option value="LV">LV · EUR</option>
                 <option value="PT">PT · EUR</option>
                 <option value="RO">RO · RON</option>
                 <option value="UK">UK · GBP</option>

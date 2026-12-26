@@ -69,6 +69,9 @@ describe('RulesetAdapter contract & stub registration', () => {
       'cy_v1',
       'ro_v1',
       'bg_v1',
+      'ee_v1',
+      'lv_v1',
+      'lt_v1',
     ]);
 
     // Placeholder delegates math unchanged to generic_v1 and does not mutate input

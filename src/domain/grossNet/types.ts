@@ -114,7 +114,10 @@ export type GrossNetCountry =
   | 'GR'
   | 'CY'
   | 'RO'
-  | 'BG';
+  | 'BG'
+  | 'EE'
+  | 'LV'
+  | 'LT';
 
 export const ALL_GROSS_NET_COUNTRIES: readonly GrossNetCountry[] = [
   'AT',
@@ -153,6 +156,9 @@ export const ALL_GROSS_NET_COUNTRIES: readonly GrossNetCountry[] = [
   'CY',
   'RO',
   'BG',
+  'EE',
+  'LV',
+  'LT',
 ];
 export type GrossNetPositionKind =
   | 'employed'

@@ -36,7 +36,10 @@ export type JurisdictionKey =
   | 'GR'
   | 'CY'
   | 'RO'
-  | 'BG';
+  | 'BG'
+  | 'EE'
+  | 'LV'
+  | 'LT';
 
 export interface LegalReferenceLink {
   label: string;
@@ -401,6 +404,9 @@ export const LEGAL_CORE: Readonly<Record<'de' | 'en', LegalCatalog>> = {
       CY: { label: 'Zypern (N. 216/1990)', originalTerm: 'N. 216/1990 (CY)', note: 'Unverbindliche CY-Orientierung (Επίδομα Τέκνου indikativ).', officialLinks: [{ label: 'CyLaw', url: 'https://www.cylaw.org/' }, { label: 'Gov.cy', url: 'https://www.gov.cy/' }] },
       RO: { label: 'Rumänien (Codul Civil Art. 529)', originalTerm: 'Codul Civil Art. 529 (RO)', note: 'Unverbindliche RO-Orientierung (Deckel 1/4, 1/3, 1/2; Alocație nicht abziehbar).', officialLinks: [{ label: 'Legislație', url: 'https://legislatie.just.ro/' }, { label: 'MMSS', url: 'https://mmuncii.ro/' }] },
       BG: { label: 'Bulgarien (Family Code чл. 142)', originalTerm: 'Семеен кодекс чл. 142 (BG)', note: 'Unverbindliche BG-Orientierung (Mindestunterhalt 25 % Mindestlohn, EUR ab 2026).', officialLinks: [{ label: 'Lex.bg', url: 'https://lex.bg/' }, { label: 'MLSP', url: 'https://www.mlsp.government.bg/' }] },
+      EE: { label: 'Estland (§ 101 Perekonnaseadus)', originalTerm: 'Perekonnaseadus § 101 (EE)', note: 'Unverbindliche EE-Gesetzesformel (Basis + 3 % Ø-Lohn − ½ Lapsetoetus).', officialLinks: [{ label: 'Riigi Teataja', url: 'https://www.riigiteataja.ee/' }, { label: 'Sotsiaalkindlustusamet', url: 'https://sotsiaalkindlustusamet.ee/' }] },
+      LV: { label: 'Lettland (Civillikums 179. p.)', originalTerm: 'Civillikums 179. pants (LV)', note: 'Unverbindliche LV-Orientierung (25 % / 30 % Mindestlohn).', officialLinks: [{ label: 'Likumi.lv', url: 'https://likumi.lv/' }, { label: 'UGF', url: 'https://www.ugf.gov.lv/' }] },
+      LT: { label: 'Litauen (Civilinis kodeksas 3.192)', originalTerm: 'Civilinis kodeksas 3.192 str. (LT)', note: 'Unverbindliche LT-Orientierung (½ MMA-Richtwert, Vaiko pinigai).', officialLinks: [{ label: 'e-TAR', url: 'https://www.e-tar.lt/' }, { label: 'Sodra', url: 'https://www.sodra.lt/' }] },
     },
   },
   en: {
@@ -732,6 +738,9 @@ export const LEGAL_CORE: Readonly<Record<'de' | 'en', LegalCatalog>> = {
       CY: { label: 'Cyprus (N. 216/1990)', originalTerm: 'N. 216/1990 (CY)', note: 'Non-binding CY orientation (Child Benefit indicative).', officialLinks: [{ label: 'CyLaw', url: 'https://www.cylaw.org/' }, { label: 'Gov.cy', url: 'https://www.gov.cy/' }] },
       RO: { label: 'Romania (Codul Civil Art. 529)', originalTerm: 'Codul Civil Art. 529 (RO)', note: 'Non-binding RO orientation (1/4, 1/3, 1/2 caps; Alocație non-deductible).', officialLinks: [{ label: 'Legislație', url: 'https://legislatie.just.ro/' }, { label: 'MMSS', url: 'https://mmuncii.ro/' }] },
       BG: { label: 'Bulgaria (Family Code Art. 142)', originalTerm: 'Семеен кодекс чл. 142 (BG)', note: 'Non-binding BG orientation (25% min-wage floor, EUR from 2026).', officialLinks: [{ label: 'Lex.bg', url: 'https://lex.bg/' }, { label: 'MLSP', url: 'https://www.mlsp.government.bg/' }] },
+      EE: { label: 'Estonia (§ 101 Family Law Act)', originalTerm: 'Perekonnaseadus § 101 (EE)', note: 'Non-binding EE statutory formula (base + 3% avg wage − ½ Lapsetoetus).', officialLinks: [{ label: 'Riigi Teataja', url: 'https://www.riigiteataja.ee/' }, { label: 'Social Insurance Board', url: 'https://sotsiaalkindlustusamet.ee/' }] },
+      LV: { label: 'Latvia (Civil Law § 179)', originalTerm: 'Civillikums 179. pants (LV)', note: 'Non-binding LV statutory floor orientation (25% / 30% min wage).', officialLinks: [{ label: 'Likumi.lv', url: 'https://likumi.lv/' }, { label: 'UGF', url: 'https://www.ugf.gov.lv/' }] },
+      LT: { label: 'Lithuania (Civil Code 3.192)', originalTerm: 'Civilinis kodeksas 3.192 str. (LT)', note: 'Non-binding LT orientation (½ MMA benchmark, Vaiko pinigai).', officialLinks: [{ label: 'e-TAR', url: 'https://www.e-tar.lt/' }, { label: 'Sodra', url: 'https://www.sodra.lt/' }] },
     },
   },
 };
@@ -775,7 +784,10 @@ export function resolveJurisdictionKey(isoCountry: string | undefined): Jurisdic
     upper === 'GR' ||
     upper === 'CY' ||
     upper === 'RO' ||
-    upper === 'BG'
+    upper === 'BG' ||
+    upper === 'EE' ||
+    upper === 'LV' ||
+    upper === 'LT'
   ) {
     return upper;
   }

@@ -25,6 +25,9 @@ import { GR_TABLES } from './rulesets/tables/grTables';
 import { CY_TABLES } from './rulesets/tables/cyTables';
 import { RO_TABLES } from './rulesets/tables/roTables';
 import { BG_TABLES } from './rulesets/tables/bgTables';
+import { EE_TABLES } from './rulesets/tables/eeTables';
+import { LV_TABLES } from './rulesets/tables/lvTables';
+import { LT_TABLES } from './rulesets/tables/ltTables';
 import { resolveCaCcbAnnual, resolveCaTable } from './rulesets/tables/caTables';
 import { resolveChFamilienzulageMonthly, resolveChTable } from './rulesets/tables/chTables';
 import { resolveDeTable } from './rulesets/tables/deTables';
@@ -102,7 +105,10 @@ export type ChildBenefitCode =
   | 'gr_a21_allowance'
   | 'cy_child_benefit'
   | 'ro_alocatie_stat'
-  | 'bg_child_allowance';
+  | 'bg_child_allowance'
+  | 'ee_lapsetoetus'
+  | 'lv_gimenes_pabalsts'
+  | 'lt_vaiko_pinigai';
 
 export interface ChildBenefitItem {
   code: ChildBenefitCode;
@@ -159,7 +165,10 @@ type BenefitCountryCode =
   | 'GR'
   | 'CY'
   | 'RO'
-  | 'BG';
+  | 'BG'
+  | 'EE'
+  | 'LV'
+  | 'LT';
 
 export interface ChildBenefitsSummary {
   country: BenefitCountryCode;
@@ -223,13 +232,17 @@ function resolveCountry(payload: V2ScenarioPayload): BenefitCountryCode {
   if (payload.modelId === 'cy_v1') return 'CY';
   if (payload.modelId === 'ro_v1') return 'RO';
   if (payload.modelId === 'bg_v1') return 'BG';
+  if (payload.modelId === 'ee_v1') return 'EE';
+  if (payload.modelId === 'lv_v1') return 'LV';
+  if (payload.modelId === 'lt_v1') return 'LT';
   const c = payload.child.c;
   if (
     c === 'DE' || c === 'CH' || c === 'LI' || c === 'LU' || c === 'BE' || c === 'IT' ||
     c === 'FR' || c === 'NL' || c === 'IE' || c === 'MT' || c === 'GB' || c === 'US' ||
     c === 'CA' || c === 'AU' || c === 'ES' || c === 'NZ' || c === 'DK' || c === 'SE' ||
     c === 'NO' || c === 'FI' || c === 'IS' || c === 'HR' || c === 'BA' || c === 'RS' || c === 'ME' || c === 'SI' ||
-    c === 'PL' || c === 'CZ' || c === 'SK' || c === 'HU' || c === 'PT' || c === 'GR' || c === 'CY' || c === 'RO' || c === 'BG'
+    c === 'PL' || c === 'CZ' || c === 'SK' || c === 'HU' || c === 'PT' || c === 'GR' || c === 'CY' || c === 'RO' || c === 'BG' ||
+    c === 'EE' || c === 'LV' || c === 'LT'
   ) {
     return c;
   }
@@ -355,6 +368,9 @@ export function computeChildBenefitsSummary(
   const cyTable = resolveYearTable(CY_TABLES, payload.year).table;
   const roTable = resolveYearTable(RO_TABLES, payload.year).table;
   const bgTable = resolveYearTable(BG_TABLES, payload.year).table;
+  const eeTable = resolveYearTable(EE_TABLES, payload.year).table;
+  const lvTable = resolveYearTable(LV_TABLES, payload.year).table;
+  const ltTable = resolveYearTable(LT_TABLES, payload.year).table;
   const siblingBonusAt =
     atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
 
@@ -661,6 +677,16 @@ export function computeChildBenefitsSummary(
     } else if (country === 'BG' && age < 18) {
       const mo = bgTable.childAllowanceMonthly;
       childItems.push({ code: 'bg_child_allowance', childId: child.id, originalTerm: 'Месечна помощ за дете (BG)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'EE' && age < 19) {
+      const mo = i >= 2 ? eeTable.lapsetoetus3PlusMonthly : eeTable.lapsetoetusFirst2Monthly;
+      childItems.push({ code: 'ee_lapsetoetus', childId: child.id, originalTerm: 'Lapsetoetus (EE)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'LV' && age < 18) {
+      const idx = Math.min(2, Math.max(0, allChildren.length - 1));
+      const mo = lvTable.gimenesPabalstsMonthly[idx];
+      childItems.push({ code: 'lv_gimenes_pabalsts', childId: child.id, originalTerm: 'Ģimenes valsts pabalsts (LV)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'LT' && age < 18) {
+      const mo = ltTable.vaikoPinigaiMonthly;
+      childItems.push({ code: 'lt_vaiko_pinigai', childId: child.id, originalTerm: 'Vaiko pinigai (LT)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
     } else if (country === 'CH') {
       const fzMonthly = resolveChFamilienzulageMonthly(
         chTable,

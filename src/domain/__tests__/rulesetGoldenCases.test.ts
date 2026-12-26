@@ -158,6 +158,51 @@ export const EU_GOLDEN_FIXTURES: readonly GoldenRulesetFixture[] = [
     expectTransferFrom: 'parent_a',
     expectMinAnnual: 165 * 12,
   },
+  {
+    modelId: 'ee_v1',
+    country: 'EE',
+    expectedCurrency: 'EUR',
+    year: 2027,
+    scenario: {
+      v: 2,
+      modelId: 'ee_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0, c: 'EE' },
+      parents: { a: { netAnnual: 24000, pct: 0 }, b: { netAnnual: 12000, pct: 0 } },
+    },
+    expectTransferFrom: 'parent_a',
+    expectMinAnnual: 3000,
+  },
+  {
+    modelId: 'lv_v1',
+    country: 'LV',
+    expectedCurrency: 'EUR',
+    year: 2027,
+    scenario: {
+      v: 2,
+      modelId: 'lv_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2018-01', careShareA: 0, c: 'LV' }, // age 9 -> 30% * 820 = 246/mo
+      parents: { a: { netAnnual: 20000, pct: 0 }, b: { netAnnual: 12000, pct: 0 } },
+    },
+    expectTransferFrom: 'parent_a',
+    expectMinAnnual: 246 * 12,
+  },
+  {
+    modelId: 'lt_v1',
+    country: 'LT',
+    expectedCurrency: 'EUR',
+    year: 2027,
+    scenario: {
+      v: 2,
+      modelId: 'lt_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0, c: 'LT' },
+      parents: { a: { netAnnual: 24000, pct: 0 }, b: { netAnnual: 12000, pct: 0 } },
+    },
+    expectTransferFrom: 'parent_a',
+    expectMinAnnual: 4000,
+  },
 ];
 
 describe('declarative EU golden fixture runner', () => {

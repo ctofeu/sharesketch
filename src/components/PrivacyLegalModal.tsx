@@ -22,7 +22,7 @@ export function PrivacyLegalModal({
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, onClose);
 
-  const officialGroups = (['AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US', 'CA', 'AU', 'ES', 'NZ', 'DK', 'SE', 'NO', 'FI', 'IS', 'HR', 'BA', 'RS', 'ME', 'SI', 'PL', 'CZ', 'SK', 'HU', 'PT', 'GR', 'CY', 'RO', 'BG'] as const).map((code) => ({
+  const officialGroups = (['AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US', 'CA', 'AU', 'ES', 'NZ', 'DK', 'SE', 'NO', 'FI', 'IS', 'HR', 'BA', 'RS', 'ME', 'SI', 'PL', 'CZ', 'SK', 'HU', 'PT', 'GR', 'CY', 'RO', 'BG', 'EE', 'LV', 'LT'] as const).map((code) => ({
     code,
     links: getJurisdictionNotice(legal, code).officialLinks,
   }));

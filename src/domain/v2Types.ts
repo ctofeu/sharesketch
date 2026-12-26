@@ -39,7 +39,10 @@ export type RulesetModelId =
   | 'gr_v1'
   | 'cy_v1'
   | 'ro_v1'
-  | 'bg_v1';
+  | 'bg_v1'
+  | 'ee_v1'
+  | 'lv_v1'
+  | 'lt_v1';
 
 export const KNOWN_RULESET_MODEL_IDS: ReadonlySet<RulesetModelId> = new Set<RulesetModelId>([
   'generic_v1',
@@ -80,6 +83,9 @@ export const KNOWN_RULESET_MODEL_IDS: ReadonlySet<RulesetModelId> = new Set<Rule
   'cy_v1',
   'ro_v1',
   'bg_v1',
+  'ee_v1',
+  'lv_v1',
+  'lt_v1',
 ]);
 
 export type ParentPartyId = string; // pseudonymized: "parent_a", "parent_b", "parent_c", ...
