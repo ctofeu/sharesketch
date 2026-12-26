@@ -1,3 +1,4 @@
+import { getManifestCurrencyForCountry } from './countryRegistry';
 import type { ChildBenefitsSummary } from './childBenefits';
 import { isValidRegionCode } from './countryPeriods';
 import type {
@@ -18,6 +19,7 @@ type ChildBenefitsCalculatorFn = (
 function defaultCurrencyForPayload(payload: V2ScenarioPayload) {
   return (
     payload.currency ??
+    getManifestCurrencyForCountry(payload.child.c) ??
     (payload.child.c === 'CH' || payload.child.c === 'LI'
       ? 'CHF'
       : payload.child.c === 'GB'

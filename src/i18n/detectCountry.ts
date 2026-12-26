@@ -1,3 +1,7 @@
+import {
+  getManifestByCountry,
+  getManifestTimezones,
+} from '../domain/countryRegistry';
 import type { IsoCountry } from '../domain/types';
 import type { CurrencyCode, RulesetModelId } from '../domain/v2Types';
 
@@ -109,6 +113,8 @@ const TIMEZONE_TO_COUNTRY: Readonly<Record<string, IsoCountry>> = {
 function resolveCountryFromTimeZone(tz: string | null | undefined): IsoCountry | null {
   if (!tz || typeof tz !== 'string') return null;
   if (tz in TIMEZONE_TO_COUNTRY) return TIMEZONE_TO_COUNTRY[tz];
+  const manifestTzs = getManifestTimezones();
+  if (tz in manifestTzs) return manifestTzs[tz];
   if (tz.startsWith('Australia/')) return 'AU';
   if (tz.startsWith('US/')) return 'US';
   if (tz.startsWith('Canada/')) return 'CA';
@@ -122,7 +128,7 @@ function resolveCountryFromLanguages(languages: readonly string[]): IsoCountry |
     if (parts.length < 2) continue;
     const region = parts[parts.length - 1].toUpperCase();
     const mapped = region === 'UK' ? 'GB' : region;
-    if (mapped in COUNTRY_META) {
+    if (mapped in COUNTRY_META || getManifestByCountry(mapped)) {
       return mapped as IsoCountry;
     }
   }
@@ -133,7 +139,7 @@ function buildResult(
   country: IsoCountry,
   source: LocalCountryDetection['source'],
 ): LocalCountryDetection {
-  const meta = COUNTRY_META[country];
+  const meta = COUNTRY_META[country] ?? getManifestByCountry(country)!;
   return {
     country,
     modelId: meta.modelId,

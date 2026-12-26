@@ -29,6 +29,7 @@ const QrModal = lazy(() =>
   import('./components/QrModal').then((m) => ({ default: m.QrModal })),
 );
 import { computeNextAgeTransitions } from './domain/ageTransitions';
+import { NEW_EU_COUNTRY_MANIFESTS } from './domain/countryRegistry';
 import { buildExampleScenario, type ExampleScenarioId } from './domain/exampleScenarios';
 import { computeSpecialNeedsSummary } from './domain/specialNeeds';
 import {
@@ -2056,6 +2057,10 @@ export function App() {
                 { id: 'ca_v1', label: ui.modelCaV1Option },
                 { id: 'nz_v1', label: ui.modelNzV1Option },
                 { id: 'us_v1', label: ui.modelUsV1Option },
+                ...NEW_EU_COUNTRY_MANIFESTS.map((m) => ({
+                  id: m.modelId,
+                  label: locale === 'de' ? m.modelLabelDe : m.modelLabelEn,
+                })),
               ];
               const rec =
                 detectedLocal.source !== 'fallback'

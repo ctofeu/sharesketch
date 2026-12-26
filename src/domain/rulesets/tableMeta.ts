@@ -1,3 +1,5 @@
+import { getManifestByModelId } from '../countryRegistry';
+
 export type RulesetModelDepth =
   | 'statutory_table'
   | 'guideline_formula'
@@ -48,6 +50,9 @@ export const GROSS_NET_TABLES_GITHUB_URL =
   `${GITHUB_BLOB_BASE}src/domain/grossNet/tables.ts`;
 
 export function getRulesetTableGitHubUrl(modelId: string): string {
-  const rel = RULESET_TABLE_FILES[modelId] ?? 'src/domain/engine.ts';
+  const rel =
+    RULESET_TABLE_FILES[modelId] ??
+    getManifestByModelId(modelId)?.tableFile ??
+    'src/domain/engine.ts';
   return `${GITHUB_BLOB_BASE}${rel}`;
 }

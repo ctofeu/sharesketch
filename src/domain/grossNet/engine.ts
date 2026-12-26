@@ -1,4 +1,6 @@
 import type { RulesetWarning } from '../rulesetAdapter';
+import { EU_STANDARD_GROSS_NET_TABLES } from './euStandardTables';
+import { calculateStandardGrossNet } from './standardEngine';
 import {
   estimateChEffectiveTaxRatePct,
   resolveAtGrossNetTable,
@@ -1991,6 +1993,8 @@ export function calculateGrossNet(
   input: GrossNetInput,
   localRegion?: string,
 ): GrossNetResult {
+  const stdTables = EU_STANDARD_GROSS_NET_TABLES[input.country];
+  if (stdTables) return calculateStandardGrossNet(input, input.country, stdTables);
   if (input.country === 'DE') return calculateDeGrossNet(input, localRegion);
   if (input.country === 'CH') return calculateChGrossNet(input, localRegion);
   if (input.country === 'UK') return calculateUkGrossNet(input);

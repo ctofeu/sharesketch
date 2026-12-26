@@ -418,6 +418,22 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
         return 'Montenegro-Orientierung (Evropa sad 2.0): 10 % PIO-Pension + 0 %/9 %/15 % Einkommensteuer.';
       case 'si_gn_orientation_hint':
         return 'Slowenien-Orientierung: 22,1 % Sozialbeiträge, allgemeiner Freibetrag + 5-stufige Dohodnina (16–50 %).';
+      case 'eu_national_model_info':
+        return `${str(p, 'country')}-Orientierung: ${str(p, 'basis')} (unverbindlich).`;
+      case 'eu_subsistence_floor_warning':
+        return `${str(p, 'country')}-Hinweis: Einkommen liegt auf oder unter dem Selbstbehalt-Richtwert (${str(p, 'floorMonthly')} ${str(p, 'currency')}/Monat).`;
+      case 'eu_statutory_cap_applied':
+        return parent
+          ? `${parent}: Gesetzlicher Höchstsatz (${str(p, 'country')}, max. ${str(p, 'capPct')} % vom Netto) angewendet.`
+          : `${str(p, 'country')}: Gesetzlicher Höchstsatz (${str(p, 'capPct')} %) angewendet.`;
+      case 'eu_benefit_non_deductible_info':
+        return `${str(p, 'country')}-Hinweis: ${str(p, 'benefitName')} wird nicht vom Elternunterhalt abgezogen.`;
+      case 'eu_special_needs_info':
+        return `Vermerk Sonderbedarf (${str(p, 'country')}): Außerordentliche Kosten werden separat aufgeteilt.`;
+      case 'eu_spousal_sketch_info':
+        return `${str(p, 'country')}-Skizze Ehegattenunterhalt: ${str(p, 'pct')} % der Differenz nach Kindesunterhalt.`;
+      case 'eu_gn_orientation_hint':
+        return `${str(p, 'country')}-Orientierung (Brutto→Netto): ${str(p, 'summary')}.`;
       default:
         return warning.message;
     }
@@ -803,6 +819,22 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
       return 'ME orientation reflects Europe Now 2.0: 10% employee PIO pension and progressive 0%/9%/15% income tax.';
     case 'si_gn_orientation_hint':
       return 'SI orientation uses 22.1% employee social contributions, general allowance, and 5-tier dohodnina (16%–50%).';
+    case 'eu_national_model_info':
+      return `${str(p, 'country')} orientation: ${str(p, 'basis')} (non-binding).`;
+    case 'eu_subsistence_floor_warning':
+      return `${str(p, 'country')} note: Income at or below orientation subsistence floor (${str(p, 'floorMonthly')} ${str(p, 'currency')}/mo).`;
+    case 'eu_statutory_cap_applied':
+      return parent
+        ? `${parent}: ${str(p, 'country')} statutory cap (${str(p, 'capPct')}% of net) applied.`
+        : `${str(p, 'country')} statutory cap (${str(p, 'capPct')}%) applied.`;
+    case 'eu_benefit_non_deductible_info':
+      return `${str(p, 'country')} note: ${str(p, 'benefitName')} is not deducted from parent maintenance.`;
+    case 'eu_special_needs_info':
+      return `Special expenses note (${str(p, 'country')}): Extraordinary costs are split separately.`;
+    case 'eu_spousal_sketch_info':
+      return `${str(p, 'country')} spousal support sketch: ${str(p, 'pct')}% of post-child difference.`;
+    case 'eu_gn_orientation_hint':
+      return `${str(p, 'country')} orientation (Gross→Net): ${str(p, 'summary')}.`;
     default:
       return warning.message;
   }

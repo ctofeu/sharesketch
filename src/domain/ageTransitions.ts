@@ -1,4 +1,5 @@
 import { deriveAgeInfoForYear, parseBirthDate } from './birthDate';
+import { getManifestByModelId } from './countryRegistry';
 import { getAllV2Children, type RulesetModelId, type V2ScenarioPayload } from './v2Types';
 
 export interface NextAgeTransition {
@@ -42,7 +43,7 @@ export function getAgeTierThresholds(modelId: RulesetModelId): readonly number[]
     case 'si_v1':
       return [6, 15, 18];
     default:
-      return [];
+      return getManifestByModelId(modelId)?.ageTierThresholds ?? [];
   }
 }
 

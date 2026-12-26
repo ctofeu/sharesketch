@@ -15,6 +15,26 @@ export function formatExtraLocaleWarning(
 ): string {
   const { str, child, parent, fmtParentList } = ctx;
 
+  if (warning.code.startsWith('eu_')) {
+    const c = str('country');
+    switch (warning.code) {
+      case 'eu_national_model_info':
+        return `${c}: ${str('basis')}`;
+      case 'eu_subsistence_floor_warning':
+        return `${c}: ${str('floorMonthly')} ${str('currency')}/mo`;
+      case 'eu_statutory_cap_applied':
+        return parent ? `${parent}: ${c} max. ${str('capPct')} %` : `${c}: max. ${str('capPct')} %`;
+      case 'eu_benefit_non_deductible_info':
+        return `${c}: ${str('benefitName')}`;
+      case 'eu_special_needs_info':
+        return `${c}: ${locale === 'fr' ? 'frais exceptionnels séparés' : locale === 'it' ? 'spese straordinarie separate' : locale === 'nl' ? 'bijzondere kosten apart' : locale === 'lb' ? 'aussergewéinlech Käschte separat' : 'spaisas extraordinarias separadas'}.`;
+      case 'eu_spousal_sketch_info':
+        return `${c}: ${str('pct')} %`;
+      case 'eu_gn_orientation_hint':
+        return `${c}: ${str('summary')}`;
+    }
+  }
+
   if (locale === 'fr') {
     switch (warning.code) {
       case 'generic_non_binding':

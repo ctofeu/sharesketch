@@ -200,6 +200,25 @@ export function formatExtraLocaleWarning2(
     me_gn_orientation_hint: 'ME · Evropa sad 2.0 (PIO 10 % + 0/9/15 %)',
     si_gn_orientation_hint: 'SI · Prispevki (22,1 %) + Dohodnina (16–50 %)',
   };
+  if (warning.code.startsWith('eu_')) {
+    const c = ctx.str('country');
+    switch (warning.code) {
+      case 'eu_national_model_info':
+        return `${c}: ${ctx.str('basis')} — ${dict.fallbackSuffix}`;
+      case 'eu_subsistence_floor_warning':
+        return `${c}: ${ctx.str('floorMonthly')} ${ctx.str('currency')}/mo — ${dict.fallbackSuffix}`;
+      case 'eu_statutory_cap_applied':
+        return `${ctx.parent ? `${ctx.parent}: ` : ''}${c} max. ${ctx.str('capPct')} % — ${dict.fallbackSuffix}`;
+      case 'eu_benefit_non_deductible_info':
+        return `${c}: ${ctx.str('benefitName')} — ${dict.fallbackSuffix}`;
+      case 'eu_special_needs_info':
+        return `${c}: ${dict.fallbackSuffix}`;
+      case 'eu_spousal_sketch_info':
+        return `${c}: ${ctx.str('pct')} % — ${dict.fallbackSuffix}`;
+      case 'eu_gn_orientation_hint':
+        return `${c}: ${ctx.str('summary')} — ${GN_LOCAL_PREFIX[locale]}.`;
+    }
+  }
   if (warning.code in GN_DETAILS) {
     return `${GN_DETAILS[warning.code]} — ${GN_LOCAL_PREFIX[locale]}.`;
   }

@@ -1,3 +1,4 @@
+import { getManifestByModelId, getManifestHashAliases } from '../domain/countryRegistry';
 import { DEFAULT_SCENARIO_ID, type IsoCountry, type LocalScenarioRecord } from '../domain/types';
 import { migrateV1ToV2 } from '../domain/v2Migration';
 import {
@@ -130,10 +131,26 @@ function parseModelToken(
     const meta = MODEL_META[modelId];
     return { modelId, country: meta.country, currency: meta.currency };
   }
+  const manifestAliases = getManifestHashAliases();
+  if (lower in manifestAliases) {
+    const modelId = manifestAliases[lower];
+    const manifest = getManifestByModelId(modelId);
+    if (manifest) {
+      return { modelId, country: manifest.country, currency: manifest.currency };
+    }
+  }
   if (lower in MODEL_META) {
     const modelId = lower as Exclude<PresetModelId, 'generic_v1'>;
     const meta = MODEL_META[modelId];
     return { modelId, country: meta.country, currency: meta.currency };
+  }
+  const directManifest = getManifestByModelId(lower);
+  if (directManifest) {
+    return {
+      modelId: directManifest.modelId,
+      country: directManifest.country,
+      currency: directManifest.currency,
+    };
   }
   return null;
 }
