@@ -20,6 +20,11 @@ import { plV1Adapter } from './rulesets/plRuleset';
 import { czV1Adapter } from './rulesets/czRuleset';
 import { skV1Adapter } from './rulesets/skRuleset';
 import { huV1Adapter } from './rulesets/huRuleset';
+import { ptV1Adapter } from './rulesets/ptRuleset';
+import { grV1Adapter } from './rulesets/grRuleset';
+import { cyV1Adapter } from './rulesets/cyRuleset';
+import { roV1Adapter } from './rulesets/roRuleset';
+import { bgV1Adapter } from './rulesets/bgRuleset';
 import { ieV1Adapter } from './rulesets/ieRuleset';
 import { isV1Adapter } from './rulesets/isRuleset';
 import { itV1Adapter } from './rulesets/itRuleset';
@@ -515,6 +520,11 @@ export const RULESET_ADAPTERS: Readonly<Record<RulesetModelId, RulesetAdapter>> 
   cz_v1: { modelId: 'cz_v1', supportedCountries: ['CZ'], calculate: (p) => calculateGenericV1(p), warnings: (_p, ctx) => czV1Adapter.warnings({ v: 2, modelId: 'cz_v1', year: _p.year, child: { ..._p.child }, parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } } }, ctx) },
   sk_v1: { modelId: 'sk_v1', supportedCountries: ['SK'], calculate: (p) => calculateGenericV1(p), warnings: (_p, ctx) => skV1Adapter.warnings({ v: 2, modelId: 'sk_v1', year: _p.year, child: { ..._p.child }, parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } } }, ctx) },
   hu_v1: { modelId: 'hu_v1', supportedCountries: ['HU'], calculate: (p) => calculateGenericV1(p), warnings: (_p, ctx) => huV1Adapter.warnings({ v: 2, modelId: 'hu_v1', year: _p.year, child: { ..._p.child }, parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } } }, ctx) },
+  pt_v1: { modelId: 'pt_v1', supportedCountries: ['PT'], calculate: (p) => calculateGenericV1(p), warnings: (_p, ctx) => ptV1Adapter.warnings({ v: 2, modelId: 'pt_v1', year: _p.year, child: { ..._p.child }, parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } } }, ctx) },
+  gr_v1: { modelId: 'gr_v1', supportedCountries: ['GR'], calculate: (p) => calculateGenericV1(p), warnings: (_p, ctx) => grV1Adapter.warnings({ v: 2, modelId: 'gr_v1', year: _p.year, child: { ..._p.child }, parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } } }, ctx) },
+  cy_v1: { modelId: 'cy_v1', supportedCountries: ['CY'], calculate: (p) => calculateGenericV1(p), warnings: (_p, ctx) => cyV1Adapter.warnings({ v: 2, modelId: 'cy_v1', year: _p.year, child: { ..._p.child }, parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } } }, ctx) },
+  ro_v1: { modelId: 'ro_v1', supportedCountries: ['RO'], calculate: (p) => calculateGenericV1(p), warnings: (_p, ctx) => roV1Adapter.warnings({ v: 2, modelId: 'ro_v1', year: _p.year, child: { ..._p.child }, parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } } }, ctx) },
+  bg_v1: { modelId: 'bg_v1', supportedCountries: ['BG'], calculate: (p) => calculateGenericV1(p), warnings: (_p, ctx) => bgV1Adapter.warnings({ v: 2, modelId: 'bg_v1', year: _p.year, child: { ..._p.child }, parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } } }, ctx) },
 };
 
 export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapter>> = {
@@ -551,6 +561,11 @@ export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapt
   cz_v1: czV1Adapter,
   sk_v1: skV1Adapter,
   hu_v1: huV1Adapter,
+  pt_v1: ptV1Adapter,
+  gr_v1: grV1Adapter,
+  cy_v1: cyV1Adapter,
+  ro_v1: roV1Adapter,
+  bg_v1: bgV1Adapter,
 };
 
 export function getRulesetAdapter(modelId: string): RulesetAdapter | undefined {

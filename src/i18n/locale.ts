@@ -125,7 +125,8 @@ export type FormatCurrencyCode =
   | 'RSD'
   | 'PLN'
   | 'CZK'
-  | 'HUF';
+  | 'HUF'
+  | 'RON';
 
 export function getIntlLocaleTag(
   locale: Locale,

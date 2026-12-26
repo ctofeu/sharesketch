@@ -34,7 +34,12 @@ export type RulesetModelId =
   | 'pl_v1'
   | 'cz_v1'
   | 'sk_v1'
-  | 'hu_v1';
+  | 'hu_v1'
+  | 'pt_v1'
+  | 'gr_v1'
+  | 'cy_v1'
+  | 'ro_v1'
+  | 'bg_v1';
 
 export const KNOWN_RULESET_MODEL_IDS: ReadonlySet<RulesetModelId> = new Set<RulesetModelId>([
   'generic_v1',
@@ -70,6 +75,11 @@ export const KNOWN_RULESET_MODEL_IDS: ReadonlySet<RulesetModelId> = new Set<Rule
   'cz_v1',
   'sk_v1',
   'hu_v1',
+  'pt_v1',
+  'gr_v1',
+  'cy_v1',
+  'ro_v1',
+  'bg_v1',
 ]);
 
 export type ParentPartyId = string; // pseudonymized: "parent_a", "parent_b", "parent_c", ...
@@ -94,7 +104,8 @@ export type CurrencyCode =
   | 'RSD'
   | 'PLN'
   | 'CZK'
-  | 'HUF';
+  | 'HUF'
+  | 'RON';
 export type EmploymentStatus = 'employed' | 'not_employed';
 export type BenefitRecipient = ParentPartyId | 'split' | 'child';
 

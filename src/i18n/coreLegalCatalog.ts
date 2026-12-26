@@ -31,7 +31,12 @@ export type JurisdictionKey =
   | 'PL'
   | 'CZ'
   | 'SK'
-  | 'HU';
+  | 'HU'
+  | 'PT'
+  | 'GR'
+  | 'CY'
+  | 'RO'
+  | 'BG';
 
 export interface LegalReferenceLink {
   label: string;
@@ -391,6 +396,11 @@ export const LEGAL_CORE: Readonly<Record<'de' | 'en', LegalCatalog>> = {
       CZ: { label: 'Tschechien (MSp-Tabelle)', originalTerm: 'Doporučující tabulka MSp (CZ)', note: 'Unverbindliche CZ-Orientierungstabelle nach Alter & Kinderzahl.', officialLinks: [{ label: 'MSp výživné', url: 'https://vyzivne.justice.cz/' }, { label: 'Zákony', url: 'https://www.zakonyprolidi.cz/' }] },
       SK: { label: 'Slowakei (Zákon o rodine)', originalTerm: 'Zákon o rodine (SK)', note: 'Unverbindliche SK-Orientierung (Mindestunterhalt an Existenzminimum gekoppelt).', officialLinks: [{ label: 'Slov-Lex', url: 'https://www.slov-lex.sk/' }, { label: 'MPSVR SR', url: 'https://www.employment.gov.sk/' }] },
       HU: { label: 'Ungarn (Ptk. 4:218 §)', originalTerm: 'Polgári Törvénykönyv (HU)', note: 'Unverbindliche HU-Orientierung (15–25 %, gesetzliche 50-%-Deckelung).', officialLinks: [{ label: 'NJT', url: 'https://njt.hu/' }, { label: 'Kormány.hu', url: 'https://kormany.hu/' }] },
+      PT: { label: 'Portugal (Código Civil)', originalTerm: 'Código Civil Art. 2003 (PT)', note: 'Unverbindliche PT-Orientierung (Abono de Família indikativ).', officialLinks: [{ label: 'DRE', url: 'https://diariodarepublica.pt/' }, { label: 'Seg. Social', url: 'https://www.seg-social.pt/' }] },
+      GR: { label: 'Griechenland (Αστικός Κώδικας)', originalTerm: 'ΑΚ 1485–1504 (GR)', note: 'Unverbindliche GR-Orientierung (Beihilfe A21 indikativ).', officialLinks: [{ label: 'Gov.gr', url: 'https://www.gov.gr/' }, { label: 'e-EFKA', url: 'https://www.efka.gov.gr/' }] },
+      CY: { label: 'Zypern (N. 216/1990)', originalTerm: 'N. 216/1990 (CY)', note: 'Unverbindliche CY-Orientierung (Επίδομα Τέκνου indikativ).', officialLinks: [{ label: 'CyLaw', url: 'https://www.cylaw.org/' }, { label: 'Gov.cy', url: 'https://www.gov.cy/' }] },
+      RO: { label: 'Rumänien (Codul Civil Art. 529)', originalTerm: 'Codul Civil Art. 529 (RO)', note: 'Unverbindliche RO-Orientierung (Deckel 1/4, 1/3, 1/2; Alocație nicht abziehbar).', officialLinks: [{ label: 'Legislație', url: 'https://legislatie.just.ro/' }, { label: 'MMSS', url: 'https://mmuncii.ro/' }] },
+      BG: { label: 'Bulgarien (Family Code чл. 142)', originalTerm: 'Семеен кодекс чл. 142 (BG)', note: 'Unverbindliche BG-Orientierung (Mindestunterhalt 25 % Mindestlohn, EUR ab 2026).', officialLinks: [{ label: 'Lex.bg', url: 'https://lex.bg/' }, { label: 'MLSP', url: 'https://www.mlsp.government.bg/' }] },
     },
   },
   en: {
@@ -717,6 +727,11 @@ export const LEGAL_CORE: Readonly<Record<'de' | 'en', LegalCatalog>> = {
       CZ: { label: 'Czechia (MSp Guidelines)', originalTerm: 'Doporučující tabulka MSp (CZ)', note: 'Non-binding CZ guideline table by age tier and child count.', officialLinks: [{ label: 'MSp výživné', url: 'https://vyzivne.justice.cz/' }, { label: 'Zákony', url: 'https://www.zakonyprolidi.cz/' }] },
       SK: { label: 'Slovakia (Zákon o rodine)', originalTerm: 'Zákon o rodine (SK)', note: 'Non-binding SK orientation (statutory minimum tied to subsistence minimum).', officialLinks: [{ label: 'Slov-Lex', url: 'https://www.slov-lex.sk/' }, { label: 'MPSVR SR', url: 'https://www.employment.gov.sk/' }] },
       HU: { label: 'Hungary (Ptk. 4:218 §)', originalTerm: 'Polgári Törvénykönyv (HU)', note: 'Non-binding HU orientation (15–25% guideline, 50% statutory cap).', officialLinks: [{ label: 'NJT', url: 'https://njt.hu/' }, { label: 'Kormány.hu', url: 'https://kormany.hu/' }] },
+      PT: { label: 'Portugal (Código Civil)', originalTerm: 'Código Civil Art. 2003 (PT)', note: 'Non-binding PT orientation (Abono de Família indicative).', officialLinks: [{ label: 'DRE', url: 'https://diariodarepublica.pt/' }, { label: 'Seg. Social', url: 'https://www.seg-social.pt/' }] },
+      GR: { label: 'Greece (Civil Code)', originalTerm: 'ΑΚ 1485–1504 (GR)', note: 'Non-binding GR orientation (A21 allowance indicative).', officialLinks: [{ label: 'Gov.gr', url: 'https://www.gov.gr/' }, { label: 'e-EFKA', url: 'https://www.efka.gov.gr/' }] },
+      CY: { label: 'Cyprus (N. 216/1990)', originalTerm: 'N. 216/1990 (CY)', note: 'Non-binding CY orientation (Child Benefit indicative).', officialLinks: [{ label: 'CyLaw', url: 'https://www.cylaw.org/' }, { label: 'Gov.cy', url: 'https://www.gov.cy/' }] },
+      RO: { label: 'Romania (Codul Civil Art. 529)', originalTerm: 'Codul Civil Art. 529 (RO)', note: 'Non-binding RO orientation (1/4, 1/3, 1/2 caps; Alocație non-deductible).', officialLinks: [{ label: 'Legislație', url: 'https://legislatie.just.ro/' }, { label: 'MMSS', url: 'https://mmuncii.ro/' }] },
+      BG: { label: 'Bulgaria (Family Code Art. 142)', originalTerm: 'Семеен кодекс чл. 142 (BG)', note: 'Non-binding BG orientation (25% min-wage floor, EUR from 2026).', officialLinks: [{ label: 'Lex.bg', url: 'https://lex.bg/' }, { label: 'MLSP', url: 'https://www.mlsp.government.bg/' }] },
     },
   },
 };
@@ -755,7 +770,12 @@ export function resolveJurisdictionKey(isoCountry: string | undefined): Jurisdic
     upper === 'PL' ||
     upper === 'CZ' ||
     upper === 'SK' ||
-    upper === 'HU'
+    upper === 'HU' ||
+    upper === 'PT' ||
+    upper === 'GR' ||
+    upper === 'CY' ||
+    upper === 'RO' ||
+    upper === 'BG'
   ) {
     return upper;
   }

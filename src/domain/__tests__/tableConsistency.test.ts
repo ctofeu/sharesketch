@@ -15,7 +15,7 @@ import type { RulesetModelId, V2ScenarioPayload } from '../v2Types';
 const ALL_TABLE_KEYS = [
   'at', 'de', 'ch', 'li', 'lu', 'be', 'it', 'fr', 'nl', 'ie', 'mt', 'uk', 'us', 'ca', 'au',
   'es', 'nz', 'dk', 'se', 'no', 'fi', 'is', 'hr', 'ba', 'rs', 'me', 'si',
-  'pl', 'cz', 'sk', 'hu',
+  'pl', 'cz', 'sk', 'hu', 'pt', 'gr', 'cy', 'ro', 'bg',
 ] as const;
 
 const ALL_NATIONAL_MODEL_IDS: readonly Exclude<RulesetModelId, 'generic_v1' | 'at_stub'>[] = [
@@ -50,6 +50,11 @@ const ALL_NATIONAL_MODEL_IDS: readonly Exclude<RulesetModelId, 'generic_v1' | 'a
   'cz_v1',
   'sk_v1',
   'hu_v1',
+  'pt_v1',
+  'gr_v1',
+  'cy_v1',
+  'ro_v1',
+  'bg_v1',
 ];
 
 function makeGnInput(country: GrossNetCountry, year: number, monthlyGross: number): GrossNetInput {
@@ -102,11 +107,13 @@ const MODELS_WITH_2027_TABLES = new Set<RulesetModelId>([
   'cz_v1',
   'sk_v1',
   'hu_v1',
+  'pt_v1',
+  'bg_v1',
 ]);
 
 describe('EU+ international table consistency suite (2025/2026, 2027 & fallback)', () => {
   it('verifies all national ruleset adapters have exact 2025/2026 tables, exact 2027 where published, and safe fallback', async () => {
-    expect(ALL_NATIONAL_MODEL_IDS.length).toBe(31);
+    expect(ALL_NATIONAL_MODEL_IDS.length).toBe(36);
 
     for (const modelId of ALL_NATIONAL_MODEL_IDS) {
       const adapter = await loadV2RulesetAdapter(modelId);
@@ -161,7 +168,7 @@ describe('EU+ international table consistency suite (2025/2026, 2027 & fallback)
   });
 
   it('verifies all native Gross-to-Net engines (2025/2026 exact, 2027, fallback, monotonicity, codec roundtrip)', () => {
-    expect(ALL_GROSS_NET_COUNTRIES.length).toBe(31);
+    expect(ALL_GROSS_NET_COUNTRIES.length).toBe(36);
 
     for (const country of ALL_GROSS_NET_COUNTRIES) {
       const { low, high } = sampleMonthlyAmounts(country);
@@ -200,7 +207,7 @@ describe('EU+ international table consistency suite (2025/2026, 2027 & fallback)
   });
 
   it('verifies all national ruleset table modules export valid TABLE_META', async () => {
-    expect(ALL_TABLE_KEYS.length).toBe(31);
+    expect(ALL_TABLE_KEYS.length).toBe(36);
     for (const key of ALL_TABLE_KEYS) {
       const mod = (await import(`../rulesets/tables/${key}Tables.ts`)) as {
         TABLE_META?: TableSourceMeta;

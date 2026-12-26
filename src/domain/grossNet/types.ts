@@ -20,7 +20,8 @@ export type GrossNetCurrency =
   | 'RSD'
   | 'PLN'
   | 'CZK'
-  | 'HUF';
+  | 'HUF'
+  | 'RON';
 export type GrossNetPositionCurrency =
   | 'EUR'
   | 'CHF'
@@ -37,7 +38,8 @@ export type GrossNetPositionCurrency =
   | 'RSD'
   | 'PLN'
   | 'CZK'
-  | 'HUF';
+  | 'HUF'
+  | 'RON';
 export type GrossNetForeignCurrency = Exclude<GrossNetPositionCurrency, 'EUR'>;
 export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] = [
   'EUR',
@@ -56,6 +58,7 @@ export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] 
   'PLN',
   'CZK',
   'HUF',
+  'RON',
 ];
 export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, number>> = {
   CHF: DEFAULT_CHF_TO_EUR_RATE,
@@ -73,6 +76,7 @@ export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, n
   PLN: 0.235,
   CZK: 0.04,
   HUF: 0.0025,
+  RON: 0.201,
 };
 export type GrossNetCountry =
   | 'AT'
@@ -105,7 +109,12 @@ export type GrossNetCountry =
   | 'PL'
   | 'CZ'
   | 'SK'
-  | 'HU';
+  | 'HU'
+  | 'PT'
+  | 'GR'
+  | 'CY'
+  | 'RO'
+  | 'BG';
 
 export const ALL_GROSS_NET_COUNTRIES: readonly GrossNetCountry[] = [
   'AT',
@@ -139,6 +148,11 @@ export const ALL_GROSS_NET_COUNTRIES: readonly GrossNetCountry[] = [
   'CZ',
   'SK',
   'HU',
+  'PT',
+  'GR',
+  'CY',
+  'RO',
+  'BG',
 ];
 export type GrossNetPositionKind =
   | 'employed'
@@ -274,7 +288,7 @@ export interface PrivateGrossNetEnvelope {
 }
 
 export function defaultPaymentsForCountry(country: GrossNetCountry): 12 | 13 | 14 {
-  if (country === 'AT' || country === 'ES') return 14;
+  if (country === 'AT' || country === 'ES' || country === 'PT' || country === 'GR') return 14;
   if (country === 'CH' || country === 'LI' || country === 'IT' || country === 'BE') return 13;
   return 12;
 }
@@ -295,6 +309,7 @@ export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
   if (country === 'PL') return 'PLN';
   if (country === 'CZ') return 'CZK';
   if (country === 'HU') return 'HUF';
+  if (country === 'RO') return 'RON';
   return 'EUR';
 }
 
@@ -338,6 +353,7 @@ export function resolveAllFxRatesToEur(
     PLN: resolveFxRateToEur('PLN', input),
     CZK: resolveFxRateToEur('CZK', input),
     HUF: resolveFxRateToEur('HUF', input),
+    RON: resolveFxRateToEur('RON', input),
   };
 }
 
