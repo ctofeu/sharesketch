@@ -23,7 +23,6 @@ const PromptLibraryModal = lazy(() =>
 const QrModal = lazy(() =>
   import('./components/QrModal').then((m) => ({ default: m.QrModal })),
 );
-import { computeChildBenefitsSummary } from './domain/childBenefits';
 import { computeSpecialNeedsSummary } from './domain/specialNeeds';
 import {
   compactCountryForPayload,
@@ -31,12 +30,15 @@ import {
   normalizeCountryPeriods,
   normalizeRegionCode,
 } from './domain/countryPeriods';
+import type { RulesetModelId } from './domain/v2Types';
 import {
-  calculateScenarioWithAdapter,
-  getRulesetAdapter,
-  genericV1Adapter,
-  type RulesetModelId,
-} from './domain/rulesetAdapter';
+  calculateWithLoadedAdapter,
+  computeLoadedChildBenefitsSummary,
+  isChildBenefitsLoaded,
+  isV2RulesetLoaded,
+  loadChildBenefitsCalculator,
+  loadV2RulesetAdapter,
+} from './domain/rulesetRegistry';
 import {
   buildScopedExportPayload,
   encodeExportScopeKey,
@@ -103,7 +105,7 @@ import {
   type EffectiveTheme,
   type ThemePreference,
 } from './i18n/theme';
-import { UI_CATALOG } from './i18n/uiCatalog';
+import { getUiCatalog, isLocaleLoaded, loadLocaleResources } from './i18n/localeLoader';
 import { clearFxRateCache } from './services/ecbFxRates';
 import {
   createGrossNetStore,
@@ -204,7 +206,23 @@ export function App() {
   const [effectiveTheme, setEffectiveTheme] = useState<EffectiveTheme>(() =>
     resolveEffectiveTheme(readStoredTheme()),
   );
-  const ui = UI_CATALOG[locale];
+  const [localeRevision, setLocaleRevision] = useState(0);
+  const [rulesetRevision, setRulesetRevision] = useState(0);
+  const ui = useMemo(() => {
+    void localeRevision;
+    return getUiCatalog(locale);
+  }, [locale, localeRevision]);
+
+  useEffect(() => {
+    if (isLocaleLoaded(locale)) return;
+    let cancelled = false;
+    loadLocaleResources(locale).then(() => {
+      if (!cancelled) setLocaleRevision((r) => r + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
 
   useEffect(() => {
     applyThemeToDocument(theme);
@@ -269,24 +287,38 @@ export function App() {
 
   const { payload, countryPeriods, localRegion, localLabel } = draft;
 
-  const activeAdapter = useMemo(
-    () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
-    [payload.modelId],
-  );
+  useEffect(() => {
+    const needsAdapter = !isV2RulesetLoaded(payload.modelId);
+    const needsBenefits =
+      (payload.modelId !== 'generic_v1' || payload.childBenefitsPoolMode === true) &&
+      !isChildBenefitsLoaded();
+    if (!needsAdapter && !needsBenefits) return;
+    let cancelled = false;
+    const tasks: Promise<unknown>[] = [];
+    if (needsAdapter) tasks.push(loadV2RulesetAdapter(payload.modelId));
+    if (needsBenefits) tasks.push(loadChildBenefitsCalculator());
+    Promise.all(tasks).then(() => {
+      if (!cancelled) setRulesetRevision((r) => r + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [payload.modelId, payload.childBenefitsPoolMode]);
+
+  const activeModelId = payload.modelId;
   const primaryCountry = countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
   const normalizedLocalRegion = normalizeRegionCode(localRegion);
-  const v2Result = useMemo(
-    () => calculateScenarioWithAdapter(payload, { localRegion: normalizedLocalRegion }),
-    [payload, normalizedLocalRegion],
-  );
+  const v2Result = useMemo(() => {
+    void rulesetRevision;
+    return calculateWithLoadedAdapter(payload, { localRegion: normalizedLocalRegion });
+  }, [payload, normalizedLocalRegion, rulesetRevision]);
   const activeCurrency: CurrencyCode = v2Result.currency;
-  const childBenefits = useMemo(
-    () =>
-      computeChildBenefitsSummary(payload, v2Result, {
-        localRegion: normalizedLocalRegion,
-      }),
-    [payload, v2Result, normalizedLocalRegion],
-  );
+  const childBenefits = useMemo(() => {
+    void rulesetRevision;
+    return computeLoadedChildBenefitsSummary(payload, v2Result, {
+      localRegion: normalizedLocalRegion,
+    });
+  }, [payload, v2Result, normalizedLocalRegion, rulesetRevision]);
   const specialNeeds = useMemo(
     () => computeSpecialNeedsSummary(payload, activeCurrency),
     [payload, activeCurrency],
@@ -308,28 +340,27 @@ export function App() {
     [payload, effectiveExportScope],
   );
   const exportPayload = scopedExport.payload;
-  const exportResult = useMemo(
-    () =>
-      scopedExport.summary.isFiltered
-        ? calculateScenarioWithAdapter(exportPayload, { localRegion: normalizedLocalRegion })
-        : v2Result,
-    [scopedExport.summary.isFiltered, exportPayload, normalizedLocalRegion, v2Result],
-  );
-  const exportChildBenefits = useMemo(
-    () =>
-      scopedExport.summary.isFiltered
-        ? computeChildBenefitsSummary(exportPayload, exportResult, {
-            localRegion: normalizedLocalRegion,
-          })
-        : childBenefits,
-    [
-      scopedExport.summary.isFiltered,
-      exportPayload,
-      exportResult,
-      normalizedLocalRegion,
-      childBenefits,
-    ],
-  );
+  const exportResult = useMemo(() => {
+    void rulesetRevision;
+    return scopedExport.summary.isFiltered
+      ? calculateWithLoadedAdapter(exportPayload, { localRegion: normalizedLocalRegion })
+      : v2Result;
+  }, [scopedExport.summary.isFiltered, exportPayload, normalizedLocalRegion, v2Result, rulesetRevision]);
+  const exportChildBenefits = useMemo(() => {
+    void rulesetRevision;
+    return scopedExport.summary.isFiltered
+      ? computeLoadedChildBenefitsSummary(exportPayload, exportResult, {
+          localRegion: normalizedLocalRegion,
+        })
+      : childBenefits;
+  }, [
+    scopedExport.summary.isFiltered,
+    exportPayload,
+    exportResult,
+    normalizedLocalRegion,
+    childBenefits,
+    rulesetRevision,
+  ]);
   const exportSpecialNeeds = useMemo(
     () =>
       scopedExport.summary.isFiltered
@@ -448,11 +479,11 @@ export function App() {
           applyRecordToEditor(targetRecord, true);
           setSlots(existingSlots.length > 0 ? existingSlots : [targetRecord]);
           upsertSlotInState(targetRecord);
-          setBanner({ tone: 'info', text: UI_CATALOG[locale].statusLoadedFromHash });
+          setBanner({ tone: 'info', text: getUiCatalog(locale).statusLoadedFromHash });
           hydratedRef.current = true;
           return;
         }
-        setBanner({ tone: 'error', text: UI_CATALOG[locale].statusHashInvalid });
+        setBanner({ tone: 'error', text: getUiCatalog(locale).statusHashInvalid });
       }
 
       if (existingSlots.length > 0) {
@@ -461,7 +492,7 @@ export function App() {
         setSlots(existingSlots);
         applyRecordToEditor(primary, true);
       } else if (store.backend === 'memory') {
-        setBanner({ tone: 'warn', text: UI_CATALOG[locale].statusMemoryFallback });
+        setBanner({ tone: 'warn', text: getUiCatalog(locale).statusMemoryFallback });
       }
 
       hydratedRef.current = true;
@@ -1577,7 +1608,7 @@ export function App() {
           <div className="brand-title-row">
             <h1>{ui.appTitle}</h1>
             <span className="badge badge-model">
-              {activeAdapter.modelId} · {primaryCountry}
+              {activeModelId} · {primaryCountry}
             </span>
             {normalizedLocalRegion && (
               <span className="badge badge-local">
@@ -1721,7 +1752,7 @@ export function App() {
 
         <ResultPanel
           result={v2Result}
-          modelId={activeAdapter.modelId}
+          modelId={activeModelId}
           primaryCountry={primaryCountry}
           localRegion={normalizedLocalRegion}
           showMonthly={showMonthly}

@@ -1,5 +1,6 @@
 import { deriveAgeInfoForYear } from './birthDate';
 import type { RulesetContext, V2RulesetCalculationResult } from './rulesetAdapter';
+import { registerChildBenefitsCalculator } from './rulesetRegistry';
 import {
   AT_BASE_PCT,
   AT_LUXUSGRENZE_MULTIPLIER,
@@ -700,3 +701,5 @@ export function computeChildBenefitsSummary(
     },
   };
 }
+
+registerChildBenefitsCalculator(computeChildBenefitsSummary);

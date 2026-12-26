@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { isV2RulesetLoaded, loadV2RulesetAdapter } from '../domain/rulesetRegistry';
 import { compareScenariosV2 } from '../domain/scenarioCompare';
 import type { LocalScenarioRecord, V1ScenarioPayload } from '../domain/types';
 import { migrateV1ToV2 } from '../domain/v2Migration';
@@ -56,6 +57,7 @@ export function ScenarioSlotsBar({
 }: ScenarioSlotsBarProps) {
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareWithId, setCompareWithId] = useState<string>('');
+  const [compareRulesetRev, setCompareRulesetRev] = useState(0);
 
   const displayLabelOf = (slot: LocalScenarioRecord, index: number): string =>
     slot.localMeta.label ?? `${ui.slotDefaultPrefix} ${index + 1}`;
@@ -71,7 +73,25 @@ export function ScenarioSlotsBar({
 
   const activeEntry = sortedSlotsWithLabels.find((e) => e.slot.id === activeSlotId);
   const compareEntry = otherEntries.find((e) => e.slot.id === resolvedCompareId);
+  const compareOtherModelId = compareEntry ? asV2Payload(compareEntry.slot.payload).modelId : null;
+  const compareActiveModelId = activeEntry ? asV2Payload(activeEntry.slot.payload).modelId : null;
 
+  useEffect(() => {
+    if (!compareOpen) return;
+    let cancelled = false;
+    const toLoad = [compareActiveModelId, compareOtherModelId].filter(
+      (id): id is NonNullable<typeof id> => id !== null && !isV2RulesetLoaded(id),
+    );
+    if (toLoad.length === 0) return;
+    Promise.all(toLoad.map((id) => loadV2RulesetAdapter(id))).then(() => {
+      if (!cancelled) setCompareRulesetRev((r) => r + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [compareOpen, compareActiveModelId, compareOtherModelId]);
+
+  void compareRulesetRev;
   const comparison =
     compareOpen && activeEntry && compareEntry
       ? compareScenariosV2(asV2Payload(activeEntry.slot.payload), asV2Payload(compareEntry.slot.payload))

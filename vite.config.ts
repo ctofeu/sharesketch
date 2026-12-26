@@ -17,12 +17,6 @@ export default defineConfig({
           ) {
             return 'vendor';
           }
-          if (id.includes('/src/domain/rulesets/') || id.includes('\\src\\domain\\rulesets\\')) {
-            return 'rulesets';
-          }
-          if (id.includes('/src/i18n/locales/') || id.includes('\\src\\i18n\\locales\\')) {
-            return 'i18n';
-          }
           return undefined;
         },
       },

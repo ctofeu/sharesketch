@@ -5,8 +5,10 @@ import {
   formatBirthDate,
   parseBirthDate,
 } from '../domain/birthDate';
-import { SUPPORTED_CH_CANTON_CODES } from '../domain/rulesets/tables/chTables';
-import { SUPPORTED_US_STATE_CODES } from '../domain/rulesets/tables/usTables';
+import {
+  SUPPORTED_CH_CANTON_CODES,
+  SUPPORTED_US_STATE_CODES,
+} from '../domain/regionCodes';
 import { AGE_BRACKETS, type AgeBracket, type CountryPeriod } from '../domain/types';
 import {
   addParentToChildShares,

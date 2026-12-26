@@ -14,10 +14,10 @@ import {
   formatParentName,
   getChildSingularWord,
 } from '../i18n/entityLabels';
-import { LEGAL_CATALOG, resolveJurisdictionKey } from '../i18n/legalCatalog';
+import { resolveJurisdictionKey } from '../i18n/coreLegalCatalog';
 import { formatCurrency, formatPercent, getIntlLocaleTag, type Locale } from '../i18n/locale';
+import { formatRuntimeRulesetWarning, getLegalCatalog } from '../i18n/localeLoader';
 import type { UiCatalog } from '../i18n/uiCatalog';
-import { formatRulesetWarning } from '../i18n/warningCatalog';
 
 interface PrintSummarySheetProps {
   payload: V2ScenarioPayload;
@@ -130,7 +130,7 @@ export function PrintSummarySheet({
   qrDataUrl,
   qrTooLong,
 }: PrintSummarySheetProps) {
-  const legal = LEGAL_CATALOG[locale];
+  const legal = getLegalCatalog(locale);
   const jurisdictionKey =
     payload.modelId === 'generic_v1' ? 'generic' : resolveJurisdictionKey(primaryCountry);
   const jurisdiction = legal.jurisdictions[jurisdictionKey];
@@ -498,7 +498,7 @@ export function PrintSummarySheet({
             {visibleWarnings.map((w, idx) => (
               <li key={`${w.code}-${idx}`}>
                 {w.originalTerm ? <em>[{w.originalTerm}] </em> : null}
-                {formatRulesetWarning(w, locale)}
+                {formatRuntimeRulesetWarning(w, locale)}
               </li>
             ))}
           </ul>

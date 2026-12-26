@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { LEGAL_CATALOG } from '../i18n/legalCatalog';
+import { getLegalCatalog } from '../i18n/localeLoader';
 import type { Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
@@ -16,7 +16,7 @@ export function PrivacyLegalModal({
   onClearAllLocalData,
   onClose,
 }: PrivacyLegalModalProps) {
-  const legal = LEGAL_CATALOG[locale];
+  const legal = getLegalCatalog(locale);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

@@ -2,16 +2,8 @@ import type { AgeBracket } from '../../types';
 
 export type UsAgeTier = '0-5' | '6-11' | '12-17' | '18+';
 
-export const SUPPORTED_US_STATE_CODES = [
-  'US-CA',
-  'US-NY',
-  'US-TX',
-  'US-FL',
-  'US-IL',
-  'US-WA',
-] as const;
-
-export type UsStateCode = (typeof SUPPORTED_US_STATE_CODES)[number];
+export { SUPPORTED_US_STATE_CODES, type UsStateCode } from '../../regionCodes';
+import type { UsStateCode } from '../../regionCodes';
 
 export interface UsStateGuideline {
   code: UsStateCode;

@@ -43,22 +43,7 @@ export function resolveChTable(year: number): { table: ChYearTable; fallbackUsed
   return { table: CH_TABLES[nearest], fallbackUsed: true };
 }
 
-export const SUPPORTED_CH_CANTON_CODES = [
-  'CH-ZH',
-  'CH-GE',
-  'CH-ZG',
-  'CH-VD',
-  'CH-BS',
-  'CH-BE',
-  'CH-AG',
-  'CH-LU',
-  'CH-SG',
-  'CH-TI',
-  'CH-BL',
-  'CH-VS',
-  'CH-TG',
-  'CH-FR',
-] as const;
+export { SUPPORTED_CH_CANTON_CODES, type ChCantonCode } from '../../regionCodes';
 
 export function resolveChFamilienzulageMonthly(
   table: ChYearTable,

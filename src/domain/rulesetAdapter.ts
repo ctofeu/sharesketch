@@ -1,5 +1,6 @@
 import { isValidRegionCode } from './countryPeriods';
 import { calculateGenericV1 } from './engine';
+import { registerV2RulesetAdapters } from './rulesetRegistry';
 import { atV1Adapter } from './rulesets/atRuleset';
 import { auV1Adapter } from './rulesets/auRuleset';
 import { beV1Adapter } from './rulesets/beRuleset';
@@ -529,3 +530,5 @@ export function calculateScenarioWithAdapter(
   const adapter = getV2RulesetAdapter(payload.modelId) ?? genericV2Wrapper;
   return adapter.calculate(payload, context);
 }
+
+registerV2RulesetAdapters(V2_RULESET_ADAPTERS);

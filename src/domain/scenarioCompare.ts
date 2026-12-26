@@ -1,4 +1,4 @@
-import { calculateScenarioWithAdapter } from './rulesetAdapter';
+import { calculateWithLoadedAdapter } from './rulesetRegistry';
 import {
   getAllV2Children,
   type CurrencyCode,
@@ -42,8 +42,8 @@ export function compareScenariosV2(
   basePayload: V2ScenarioPayload,
   otherPayload: V2ScenarioPayload,
 ): ScenarioComparisonResult {
-  const base = calculateScenarioWithAdapter(basePayload);
-  const other = calculateScenarioWithAdapter(otherPayload);
+  const base = calculateWithLoadedAdapter(basePayload);
+  const other = calculateWithLoadedAdapter(otherPayload);
   const currencyMismatch = base.currency !== other.currency;
 
   return {
