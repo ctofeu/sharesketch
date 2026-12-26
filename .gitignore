@@ -3,3 +3,5 @@ dist/
 .vite/
 coverage/
 *.local
+playwright-report/
+test-results/

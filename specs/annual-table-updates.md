@@ -46,6 +46,11 @@ Add a new year entry (e.g. `2027`) for each native engine:
 - `US_GROSS_NET_TABLES` (IRS brackets, Standard Deduction, SS wage base)
 - `CA_GROSS_NET_TABLES` (Federal BPA & brackets, CPP YMPE, EI max insurable)
 - `AU_GROSS_NET_TABLES` (ATO brackets, LITO, Medicare levy threshold)
+- `ES_GROSS_NET_TABLES` (IRPF brackets, *mínimo personal*, employee SS & ceiling)
+- `DK_GROSS_NET_TABLES` (AM-bidrag, personal allowance, bottom/top/middle tax)
+- `SE_GROSS_NET_TABLES` (municipal/national tax, *grundavdrag*, *jobbskatteavdrag*, *brytpunkt*)
+- `NO_GROSS_NET_TABLES` (*trygdeavgift*, *trinnskatt*, *minstefradrag*, *personfradrag*)
+- `FI_GROSS_NET_TABLES` (national progressive tax, municipal average, TyEL/unemployment/health rates)
 
 ## 3. Update & Verification Procedure
 

@@ -53,11 +53,12 @@ Client-only scenario and compensation sketch calculator for income shares, care 
 - **Dark Mode, Keyboard Accessibility & Offline-PWA:**
   - System/manual theme toggle (`Hell` / `Dunkel`, defaults to system `prefers-color-scheme`, stored locally via `src/i18n/theme.ts`), skip-to-main-content link, clear `:focus-visible` outlines, crisp white-backed QR codes in Dark Mode, and forced light styling for `@media print`.
   - Lightweight relative-path Web App Manifest (`public/manifest.webmanifest`, `public/icon.svg`) and production-only static offline Service Worker (`public/sw.js`) that caches strictly same-origin assets and ignores cross-origin requests such as `api.frankfurter.dev`.
-- **Private per-parent Gross-to-Net calculator (`Brutto→Netto`, local-only, 9 native engines):**
-  - Native `2025`/`2026` engines for **`AT` (`EUR`), `DE` (`EUR`), `CH` (`CHF`), `FR` (`EUR`), `NL` (`EUR`), `UK` (`GBP`), `US` (`USD`, editable `Head of Household`), `CA` (`CAD`), and `AU` (`AUD`)**.
+- **Private per-parent Gross-to-Net calculator (`Brutto→Netto`, local-only, 14 native engines):**
+  - Native `2025`/`2026` engines for **`AT` (`EUR`), `DE` (`EUR`), `CH` (`CHF`), `FR` (`EUR`), `NL` (`EUR`), `UK` (`GBP`), `US` (`USD`, editable `Head of Household`), `CA` (`CAD`), `AU` (`AUD`), `ES` (`EUR`), `DK` (`DKK`), `SE` (`SEK`), `NO` (`NOK`), and `FI` (`EUR`)**.
   - Opt-in modal per parent (`IndexedDB` object store `gross_net_private`, `DB_VERSION = 2`) supporting flexible income **positions** (employed, self-employed, childcare benefit, unemployment benefit, other taxable/net) with `Brutto`/`Netto` toggle and arbitrary multipliers (`14`, `12`, `6`, `4.5`, `1`, etc.).
   - Clean overview table showing only **Position | Share (%) | Net/Year | Net/Month**, plus dual separation between **Kontonetto** and **unterhaltsrelevantes Jahresnetto**.
   - Dedicated private JSON export/import (`kind: "sharesketch_gross_net_private"`, `localOnly: true`) strictly rejected by share/backup importers and wiped by **„Alle lokalen Daten löschen“**.
+- **Next age-tier transition preview (`src/domain/ageTransitions.ts`):** When a child has a birth date (`birth`) and the active national model uses age-tiered need/benefit brackets, both the result panel and A4 print sheet display the upcoming age tier (age & effective date/year).
 - **1-page A4 print / PDF summary view with Share QR (`src/components/PrintSummarySheet.tsx`):**
   - Clean `@media print` A4 layout showing inputs, results, CH `Barunterhalt`/`Betreuungsunterhalt` breakdown, child-benefits/Child-Pool summary, spousal sketch labels, localized warnings, and legal disclaimers.
   - Generates a scannable pseudonymized Share QR code (`#s=z.…`, lazy-loaded via dynamic `import('./codec/qrExport')`) in the header, excluding `lang`, local `region`/`label`, and private Gross-to-Net data (with > 2500-char JSON fallback notice).
@@ -88,7 +89,7 @@ Client-only scenario and compensation sketch calculator for income shares, care 
 
 ## Roadmap Status
 
-- **Done:** V1 core, V2 multi-child / multi-parent / multi-spousal / birth-date / folder-tab UI, neutral defaults + opt-in example scenarios (`exampleScenarios.ts`), **29 registered ruleset adapters** (27 national models + `generic_v1` + `at_stub`, `2025`/`2026` tables, lazy-loaded per country via `rulesetRegistry.ts`), **17 official UI languages** (`de`/`en` core + 15 lazy-loaded locales via `localeLoader.ts`), optional privacy-scoped export (`child`/`parent` focus), national → `generic_v1` value carry-over, child-benefit breakdown & opt-in Child-Pool mode, optional per-child `Sonderbedarf / Mehrbedarf` split, private position-based Gross-to-Net calculator with **9 native engines (`AT`, `DE`, `CH`, `FR`, `NL`, `UK`, `US`, `CA`, `AU`)**, clean **13-currency** separation (`EUR`/`CHF`/`GBP`/`USD`/`CAD`/`AUD`/`NZD`/`DKK`/`SEK`/`NOK`/`ISK`/`BAM`/`RSD`) + opt-in ECB FX fetcher (`api.frankfurter.dev`), 1-page A4 print/PDF summary view with lazy-loaded Share QR, Dark Mode & accessibility polish, Offline-PWA (`sw.js` `v2`), annual table maintenance guide (`specs/annual-table-updates.md`), privacy/legal modal, official links, prompt library & partial JSON import, and `51` Vitest test files (`240` tests).
+- **Done:** V1 core, V2 multi-child / multi-parent / multi-spousal / birth-date / folder-tab UI, next age-tier transition preview (`ageTransitions.ts`), neutral defaults + opt-in example scenarios (`exampleScenarios.ts`), **29 registered ruleset adapters** (27 national models + `generic_v1` + `at_stub`, `2025`/`2026` tables, lazy-loaded per country via `rulesetRegistry.ts`), **17 official UI languages** (`de`/`en` core + 15 lazy-loaded locales with full native UI/legal/warning translations via `localeLoader.ts`), optional privacy-scoped export (`child`/`parent` focus), national → `generic_v1` value carry-over, child-benefit breakdown & opt-in Child-Pool mode, optional per-child `Sonderbedarf / Mehrbedarf` split, private position-based Gross-to-Net calculator with **14 native engines (`AT`, `DE`, `CH`, `FR`, `NL`, `UK`, `US`, `CA`, `AU`, `ES`, `DK`, `SE`, `NO`, `FI`)**, clean **13-currency** separation (`EUR`/`CHF`/`GBP`/`USD`/`CAD`/`AUD`/`NZD`/`DKK`/`SEK`/`NOK`/`ISK`/`BAM`/`RSD`) + opt-in ECB FX fetcher (`api.frankfurter.dev`), 1-page A4 print/PDF summary view with lazy-loaded Share QR, Dark Mode & accessibility polish, Offline-PWA (`sw.js` `v2`), annual table maintenance guide (`specs/annual-table-updates.md`), privacy/legal modal, official links, prompt library & partial JSON import, `52` Vitest test files (`245` tests), and Playwright browser E2E smoke tests (`e2e/smoke.spec.ts`, integrated in CI).
 - **Next:** Manual live-check on GitHub Pages (desktop, mobile `< 320px`, A4 PDF print & QR scan), plus annual table updates as new tax years publish.
 
 ## Repository Layout
@@ -110,6 +111,7 @@ Client-only scenario and compensation sketch calculator for income shares, care 
 npm install
 npm run dev        # Start local Vite dev server
 npm test           # Run Vitest unit & roundtrip tests
+npm run test:e2e   # Run Playwright Chromium browser E2E smoke tests
 npm run typecheck  # Run TypeScript check (tsc --noEmit)
 npm run build      # Typecheck + build static bundle into dist/ (Vite base: "./")
 ```
