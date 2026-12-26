@@ -382,6 +382,16 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
         return 'Vermerk izredni stroški (SI): Sonderkosten separat.';
       case 'si_spousal_sketch_info':
         return 'SI-Skizze Ehegattenunterhalt: 30 % der Differenz nach Kindesunterhalt.';
+      case 'es_gn_irpf_hint':
+        return 'Spanien-Orientierung: kombinierte IRPF-Tarife + Sozialversicherung / Autónomo-Pauschale.';
+      case 'dk_gn_municipal_hint':
+        return 'Dänemark-Orientierung: 8 % AM-bidrag, durchschnittliche Kommunalsteuer (~37,2 %) + Topskat (15 %).';
+      case 'se_gn_municipal_hint':
+        return 'Schweden-Orientierung: durchschnittliche Kommunalsteuer (~32,4 %), Staatssteuer (20 %) + Jobbskatteavdrag.';
+      case 'no_gn_orientation_hint':
+        return 'Norwegen-Orientierung: Trygdeavgift, Minstefradrag, 22 % Basissteuer + 5-stufige Trinnskatt.';
+      case 'fi_gn_municipal_hint':
+        return 'Finnland-Orientierung: Pension/UI (~7,95 %), Ø Kommunalsteuer (~7,5 %), Staatssteuer + Työtulovähennys.';
       default:
         return warning.message;
     }
@@ -731,6 +741,16 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
       return 'Special expenses note (SI): Split separately.';
     case 'si_spousal_sketch_info':
       return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
+    case 'es_gn_irpf_hint':
+      return 'ES orientation combines national + indicative regional IRPF brackets and employee SS / autónomo flat rate.';
+    case 'dk_gn_municipal_hint':
+      return 'DK orientation uses 8% AM-bidrag, average municipal+base tax (~37.2%), and topskat (15%).';
+    case 'se_gn_municipal_hint':
+      return 'SE orientation uses average municipal tax (~32.4%), state tax (20%), and indicative jobbskatteavdrag.';
+    case 'no_gn_orientation_hint':
+      return 'NO orientation uses trygdeavgift, minstefradrag, 22% base tax, and 5-step trinnskatt.';
+    case 'fi_gn_municipal_hint':
+      return 'FI orientation uses employee pension+UI (~7.95%), average municipal tax (~7.5%), progressive state tax, and työtulovähennys.';
     default:
       return warning.message;
   }

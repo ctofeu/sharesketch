@@ -406,4 +406,31 @@ describe('calculateGrossNet (position-based AT/DE/CH)', () => {
     expect(auEmp.incomeTaxAnnual).toBeGreaterThan(15000);
     expect(auEmp.warnings.some((w) => w.code === 'au_gn_orientation_hint')).toBe(true);
   });
+
+  it('computes ES, DK, SE, NO, and FI native gross-to-net calculations', () => {
+    const es = calculateGrossNet(makeInput({ country: 'ES', year: 2026, positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 3000, multiplier: 14 }] }));
+    expect(es.currency).toBe('EUR');
+    expect(es.warnings.some((w) => w.code === 'es_gn_irpf_hint')).toBe(true);
+    expect(es.maintenanceNetAnnual).toBeGreaterThan(25000);
+
+    const dk = calculateGrossNet(makeInput({ country: 'DK', year: 2026, positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 45000, multiplier: 12 }] }));
+    expect(dk.currency).toBe('DKK');
+    expect(dk.warnings.some((w) => w.code === 'dk_gn_municipal_hint')).toBe(true);
+    expect(dk.socialSecurityAnnual).toBeCloseTo(43200, 2);
+
+    const se = calculateGrossNet(makeInput({ country: 'SE', year: 2026, positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 45000, multiplier: 12 }] }));
+    expect(se.currency).toBe('SEK');
+    expect(se.taxCreditsAppliedAnnual).toBeGreaterThan(20000);
+    expect(se.warnings.some((w) => w.code === 'se_gn_municipal_hint')).toBe(true);
+
+    const no = calculateGrossNet(makeInput({ country: 'NO', year: 2026, positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 55000, multiplier: 12 }] }));
+    expect(no.currency).toBe('NOK');
+    expect(no.socialSecurityAnnual).toBeGreaterThan(40000);
+    expect(no.warnings.some((w) => w.code === 'no_gn_orientation_hint')).toBe(true);
+
+    const fi = calculateGrossNet(makeInput({ country: 'FI', year: 2026, positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 4000, multiplier: 12 }] }));
+    expect(fi.currency).toBe('EUR');
+    expect(fi.warnings.some((w) => w.code === 'fi_gn_municipal_hint')).toBe(true);
+    expect(fi.maintenanceNetAnnual).toBeGreaterThan(28000);
+  });
 });

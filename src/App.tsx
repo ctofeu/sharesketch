@@ -664,14 +664,24 @@ export function App() {
                         ? 'CA'
                         : payload.modelId === 'au_v1'
                           ? 'AU'
-                          : payload.modelId === 'lu_v1' ||
-                              payload.modelId === 'be_v1' ||
-                              payload.modelId === 'ie_v1' ||
-                              payload.modelId === 'mt_v1'
-                            ? 'DE'
-                            : payload.modelId === 'it_v1'
-                              ? 'AT'
-                              : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
+                          : payload.modelId === 'es_v1'
+                            ? 'ES'
+                            : payload.modelId === 'dk_v1'
+                              ? 'DK'
+                              : payload.modelId === 'se_v1'
+                                ? 'SE'
+                                : payload.modelId === 'no_v1'
+                                  ? 'NO'
+                                  : payload.modelId === 'fi_v1'
+                                    ? 'FI'
+                                    : payload.modelId === 'lu_v1' ||
+                                        payload.modelId === 'be_v1' ||
+                                        payload.modelId === 'ie_v1' ||
+                                        payload.modelId === 'mt_v1'
+                                      ? 'DE'
+                                      : payload.modelId === 'it_v1'
+                                        ? 'AT'
+                                        : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
       const country: GrossNetCountry =
         countryRaw === 'DE'
           ? 'DE'
@@ -689,7 +699,17 @@ export function App() {
                       ? 'CA'
                       : countryRaw === 'AU'
                         ? 'AU'
-                        : 'AT';
+                        : countryRaw === 'ES'
+                          ? 'ES'
+                          : countryRaw === 'DK'
+                            ? 'DK'
+                            : countryRaw === 'SE'
+                              ? 'SE'
+                              : countryRaw === 'NO'
+                                ? 'NO'
+                                : countryRaw === 'FI'
+                                  ? 'FI'
+                                  : 'AT';
 
       const children = getAllV2Children(payload);
       let childrenUnder18Count = 0;

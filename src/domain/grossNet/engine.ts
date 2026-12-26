@@ -6,8 +6,13 @@ import {
   resolveCaGrossNetTable,
   resolveChGrossNetTable,
   resolveDeGrossNetTable,
+  resolveDkGrossNetTable,
+  resolveEsGrossNetTable,
+  resolveFiGrossNetTable,
   resolveFrGrossNetTable,
   resolveNlGrossNetTable,
+  resolveNoGrossNetTable,
+  resolveSeGrossNetTable,
   resolveUkGrossNetTable,
   resolveUsGrossNetTable,
   type DeGrossNetTable,
@@ -1334,9 +1339,186 @@ function calculateAuGrossNet(input: GrossNetInput): GrossNetResult {
   };
 }
 
+// ---- ES (EUR) ----
+function calculateEsGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveEsGrossNetTable(input.year);
+  if (fallbackUsed) warnings.push({ code: 'table_year_fallback', severity: 'info', message: `No ES gross-net table for ${input.year}; using ${table.year}.`, params: { year: input.year, tableYear: table.year } });
+  warnings.push({ code: 'es_gn_irpf_hint', severity: 'info', message: 'ES orientation combines national + indicative regional IRPF brackets and employee SS / autónomo flat rate.', originalTerm: 'IRPF / Seguridad Social (ES)' });
+  const calcCurrency = currencyForCountry('ES');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    if (w.pos.kind === 'employed') {
+      w.sv = round2(Math.min(w.rawAnnual, table.ssCapAnnual) * table.employeeSsRate);
+    } else if (w.pos.kind === 'self_employed' && w.rawAnnual > 0) {
+      w.sv = round2(Math.min(w.rawAnnual, table.autonomoFlatAnnual));
+    }
+    w.regularTaxable = Math.max(0, w.rawAnnual - w.sv);
+  }
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawTaxable = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const taxableBaseAnnual = round2(Math.max(0, rawTaxable - clampNonNeg(input.extraTaxDeductibleAnnual)));
+  const grossIrpf = computeAtTariffTax(taxableBaseAnnual, table.brackets);
+  const minPersonalCredit = computeAtTariffTax(table.minimoPersonal, table.brackets);
+  const incomeTaxGross = round2(Math.max(0, grossIrpf - minPersonalCredit));
+  const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, s) => { w.regularTax = s; });
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual) ? input.customMaintenanceAdjustmentAnnual : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customAdj));
+  return { country: 'ES', tableYear: table.year, currency: calcCurrency, grossTotalAnnual, socialSecurityAnnual: socialSecurityTotal, taxableBaseAnnual, incomeTaxAnnual: incomeTaxGross, taxCreditsAppliedAnnual: creditsApplied, actualNetAnnual: sumPosNet, actualNetMonthly: round2(sumPosNet / 12), maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet), maintenanceNetAnnual, maintenanceNetMonthly: round2(maintenanceNetAnnual / 12), positionResults, warnings };
+}
+
+// ---- DK (DKK) ----
+function calculateDkGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveDkGrossNetTable(input.year);
+  if (fallbackUsed) warnings.push({ code: 'table_year_fallback', severity: 'info', message: `No DK gross-net table for ${input.year}; using ${table.year}.`, params: { year: input.year, tableYear: table.year } });
+  warnings.push({ code: 'dk_gn_municipal_hint', severity: 'info', message: 'DK orientation uses 8% AM-bidrag, average municipal+base tax (~37.2%), and topskat (15%).', originalTerm: 'AM-bidrag / Kommuneskat (DK)' });
+  const calcCurrency = currencyForCountry('DK');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    w.sv = round2(w.rawAnnual * table.amBidragRate);
+    w.regularTaxable = Math.max(0, w.rawAnnual - w.sv);
+  }
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const afterAm = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const taxableBaseAnnual = round2(Math.max(0, afterAm - table.personfradrag - clampNonNeg(input.extraTaxDeductibleAnnual)));
+  const topskat = Math.max(0, afterAm - table.topskatThreshold) * table.topskatRate;
+  const incomeTaxGross = round2(taxableBaseAnnual * table.baseAndMunicipalRate + topskat);
+  const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, s) => { w.regularTax = s; });
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual) ? input.customMaintenanceAdjustmentAnnual : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customAdj));
+  return { country: 'DK', tableYear: table.year, currency: calcCurrency, grossTotalAnnual, socialSecurityAnnual: socialSecurityTotal, taxableBaseAnnual, incomeTaxAnnual: incomeTaxGross, taxCreditsAppliedAnnual: creditsApplied, actualNetAnnual: sumPosNet, actualNetMonthly: round2(sumPosNet / 12), maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet), maintenanceNetAnnual, maintenanceNetMonthly: round2(maintenanceNetAnnual / 12), positionResults, warnings };
+}
+
+// ---- SE (SEK) ----
+function calculateSeGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveSeGrossNetTable(input.year);
+  if (fallbackUsed) warnings.push({ code: 'table_year_fallback', severity: 'info', message: `No SE gross-net table for ${input.year}; using ${table.year}.`, params: { year: input.year, tableYear: table.year } });
+  warnings.push({ code: 'se_gn_municipal_hint', severity: 'info', message: 'SE orientation uses average municipal tax (~32.4%), state tax (20%), and indicative jobbskatteavdrag.', originalTerm: 'Kommunalskatt / Jobbskatteavdrag (SE)' });
+  const calcCurrency = currencyForCountry('SE');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+  let hasWork = false;
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    if ((w.pos.kind === 'employed' || w.pos.kind === 'self_employed') && w.rawAnnual > 0) hasWork = true;
+    w.regularTaxable = w.rawAnnual;
+  }
+  const rawIncome = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const taxableBaseAnnual = round2(Math.max(0, rawIncome - table.grundavdrag - clampNonNeg(input.extraTaxDeductibleAnnual)));
+  const municipalTax = taxableBaseAnnual * table.municipalRate;
+  const stateTax = Math.max(0, rawIncome - table.stateThreshold) * table.stateRate;
+  const incomeTaxGross = round2(municipalTax + stateTax);
+  const jobCredit = hasWork ? Math.min(table.jobbskatteavdragMax, rawIncome * 0.08) : 0;
+  const creditsApplied = round2(Math.min(incomeTaxGross, jobCredit + clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, s) => { w.regularTax = s; });
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual) ? input.customMaintenanceAdjustmentAnnual : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customAdj));
+  return { country: 'SE', tableYear: table.year, currency: calcCurrency, grossTotalAnnual, socialSecurityAnnual: 0, taxableBaseAnnual, incomeTaxAnnual: incomeTaxGross, taxCreditsAppliedAnnual: creditsApplied, actualNetAnnual: sumPosNet, actualNetMonthly: round2(sumPosNet / 12), maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet), maintenanceNetAnnual, maintenanceNetMonthly: round2(maintenanceNetAnnual / 12), positionResults, warnings };
+}
+
+// ---- NO (NOK) ----
+function calculateNoGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveNoGrossNetTable(input.year);
+  if (fallbackUsed) warnings.push({ code: 'table_year_fallback', severity: 'info', message: `No NO gross-net table for ${input.year}; using ${table.year}.`, params: { year: input.year, tableYear: table.year } });
+  warnings.push({ code: 'no_gn_orientation_hint', severity: 'info', message: 'NO orientation uses trygdeavgift, minstefradrag, 22% base tax, and 5-step trinnskatt.', originalTerm: 'Trinnskatt / Trygdeavgift (NO)' });
+  const calcCurrency = currencyForCountry('NO');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+  let employedGross = 0;
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    if (w.pos.kind === 'employed') {
+      employedGross += w.rawAnnual;
+      w.sv = round2(w.rawAnnual * table.trygdeavgiftEmployedRate);
+    } else if (w.pos.kind === 'self_employed') {
+      w.sv = round2(w.rawAnnual * table.trygdeavgiftSeRate);
+    }
+    w.regularTaxable = w.rawAnnual;
+  }
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawIncome = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const minstefradrag = Math.min(table.minstefradragCap, employedGross * table.minstefradragRate);
+  const taxableBaseAnnual = round2(Math.max(0, rawIncome - minstefradrag - table.personfradrag - clampNonNeg(input.extraTaxDeductibleAnnual)));
+  let trinn = 0;
+  for (let i = 0; i < table.trinnskatt.length; i++) {
+    const start = table.trinnskatt[i].threshold;
+    const end = table.trinnskatt[i + 1]?.threshold ?? Number.POSITIVE_INFINITY;
+    if (rawIncome > start) trinn += (Math.min(rawIncome, end) - start) * table.trinnskatt[i].rate;
+  }
+  const incomeTaxGross = round2(taxableBaseAnnual * table.baseTaxRate + trinn);
+  const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, s) => { w.regularTax = s; });
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual) ? input.customMaintenanceAdjustmentAnnual : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customAdj));
+  return { country: 'NO', tableYear: table.year, currency: calcCurrency, grossTotalAnnual, socialSecurityAnnual: socialSecurityTotal, taxableBaseAnnual, incomeTaxAnnual: incomeTaxGross, taxCreditsAppliedAnnual: creditsApplied, actualNetAnnual: sumPosNet, actualNetMonthly: round2(sumPosNet / 12), maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet), maintenanceNetAnnual, maintenanceNetMonthly: round2(maintenanceNetAnnual / 12), positionResults, warnings };
+}
+
+// ---- FI (EUR) ----
+function calculateFiGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveFiGrossNetTable(input.year);
+  if (fallbackUsed) warnings.push({ code: 'table_year_fallback', severity: 'info', message: `No FI gross-net table for ${input.year}; using ${table.year}.`, params: { year: input.year, tableYear: table.year } });
+  warnings.push({ code: 'fi_gn_municipal_hint', severity: 'info', message: 'FI orientation uses employee pension+UI (~7.95%), average municipal tax (~7.5%), progressive state tax, and työtulovähennys.', originalTerm: 'Kunnallisvero / Valtionvero (FI)' });
+  const calcCurrency = currencyForCountry('FI');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+  let hasWork = false;
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    if (w.pos.kind === 'employed') {
+      hasWork = true;
+      w.sv = round2(w.rawAnnual * table.employeePensionUiRate);
+    } else if (w.pos.kind === 'self_employed') {
+      hasWork = true;
+    }
+    w.regularTaxable = Math.max(0, w.rawAnnual - w.sv);
+  }
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawTaxable = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const taxableBaseAnnual = round2(Math.max(0, rawTaxable - clampNonNeg(input.extraTaxDeductibleAnnual)));
+  const stateTax = computeAtTariffTax(taxableBaseAnnual, table.stateBrackets);
+  const municipalTax = taxableBaseAnnual * table.municipalRate;
+  const incomeTaxGross = round2(stateTax + municipalTax);
+  const workCredit = hasWork ? Math.min(table.workIncomeCreditMax, rawTaxable * 0.08) : 0;
+  const creditsApplied = round2(Math.min(incomeTaxGross, workCredit + clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, s) => { w.regularTax = s; });
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual) ? input.customMaintenanceAdjustmentAnnual : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customAdj));
+  return { country: 'FI', tableYear: table.year, currency: calcCurrency, grossTotalAnnual, socialSecurityAnnual: socialSecurityTotal, taxableBaseAnnual, incomeTaxAnnual: incomeTaxGross, taxCreditsAppliedAnnual: creditsApplied, actualNetAnnual: sumPosNet, actualNetMonthly: round2(sumPosNet / 12), maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet), maintenanceNetAnnual, maintenanceNetMonthly: round2(maintenanceNetAnnual / 12), positionResults, warnings };
+}
+
 /**
- * Pure, deterministic position-based gross-to-net calculator for AT, DE, CH, UK, US, FR, NL, CA, and AU.
- * Aggregates taxes & social security across all positions and attributes shares back cleanly.
+ * Pure, deterministic position-based gross-to-net calculator for 14 countries:
+ * AT, DE, CH, UK, US, FR, NL, CA, AU, ES, DK, SE, NO, and FI.
  */
 export function calculateGrossNet(
   input: GrossNetInput,
@@ -1350,5 +1532,10 @@ export function calculateGrossNet(
   if (input.country === 'NL') return calculateNlGrossNet(input);
   if (input.country === 'CA') return calculateCaGrossNet(input);
   if (input.country === 'AU') return calculateAuGrossNet(input);
+  if (input.country === 'ES') return calculateEsGrossNet(input);
+  if (input.country === 'DK') return calculateDkGrossNet(input);
+  if (input.country === 'SE') return calculateSeGrossNet(input);
+  if (input.country === 'NO') return calculateNoGrossNet(input);
+  if (input.country === 'FI') return calculateFiGrossNet(input);
   return calculateAtGrossNet(input);
 }

@@ -663,3 +663,211 @@ export const AU_GROSS_NET_TABLES: Readonly<Record<number, AuGrossNetTable>> = {
 export function resolveAuGrossNetTable(year: number) {
   return resolveNearestTable(AU_GROSS_NET_TABLES, year);
 }
+
+// ---- ES (EUR) ----
+export interface EsGrossNetTable {
+  readonly year: number;
+  readonly employeeSsRate: number;
+  readonly ssCapAnnual: number;
+  readonly autonomoFlatAnnual: number;
+  readonly minimoPersonal: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+}
+
+export const ES_GROSS_NET_TABLES: Readonly<Record<number, EsGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    employeeSsRate: 0.0647,
+    ssCapAnnual: 58914,
+    autonomoFlatAnnual: 4200,
+    minimoPersonal: 5550,
+    brackets: [
+      { upperBound: 12450, rate: 0.19 },
+      { upperBound: 20200, rate: 0.24 },
+      { upperBound: 35200, rate: 0.3 },
+      { upperBound: 60000, rate: 0.37 },
+      { upperBound: 300000, rate: 0.45 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.47 },
+    ],
+  },
+  2026: {
+    year: 2026,
+    employeeSsRate: 0.0647,
+    ssCapAnnual: 60500,
+    autonomoFlatAnnual: 4400,
+    minimoPersonal: 5550,
+    brackets: [
+      { upperBound: 12450, rate: 0.19 },
+      { upperBound: 20200, rate: 0.24 },
+      { upperBound: 35200, rate: 0.3 },
+      { upperBound: 60000, rate: 0.37 },
+      { upperBound: 300000, rate: 0.45 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.47 },
+    ],
+  },
+};
+
+export function resolveEsGrossNetTable(year: number) {
+  return resolveNearestTable(ES_GROSS_NET_TABLES, year);
+}
+
+// ---- DK (DKK) ----
+export interface DkGrossNetTable {
+  readonly year: number;
+  readonly amBidragRate: number;
+  readonly personfradrag: number;
+  readonly baseAndMunicipalRate: number;
+  readonly topskatThreshold: number;
+  readonly topskatRate: number;
+}
+
+export const DK_GROSS_NET_TABLES: Readonly<Record<number, DkGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    amBidragRate: 0.08,
+    personfradrag: 51600,
+    baseAndMunicipalRate: 0.372,
+    topskatThreshold: 611800,
+    topskatRate: 0.15,
+  },
+  2026: {
+    year: 2026,
+    amBidragRate: 0.08,
+    personfradrag: 53000,
+    baseAndMunicipalRate: 0.372,
+    topskatThreshold: 641200,
+    topskatRate: 0.15,
+  },
+};
+
+export function resolveDkGrossNetTable(year: number) {
+  return resolveNearestTable(DK_GROSS_NET_TABLES, year);
+}
+
+// ---- SE (SEK) ----
+export interface SeGrossNetTable {
+  readonly year: number;
+  readonly grundavdrag: number;
+  readonly municipalRate: number;
+  readonly stateThreshold: number;
+  readonly stateRate: number;
+  readonly jobbskatteavdragMax: number;
+}
+
+export const SE_GROSS_NET_TABLES: Readonly<Record<number, SeGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    grundavdrag: 24000,
+    municipalRate: 0.324,
+    stateThreshold: 625800,
+    stateRate: 0.2,
+    jobbskatteavdragMax: 38000,
+  },
+  2026: {
+    year: 2026,
+    grundavdrag: 24500,
+    municipalRate: 0.324,
+    stateThreshold: 643100,
+    stateRate: 0.2,
+    jobbskatteavdragMax: 38500,
+  },
+};
+
+export function resolveSeGrossNetTable(year: number) {
+  return resolveNearestTable(SE_GROSS_NET_TABLES, year);
+}
+
+// ---- NO (NOK) ----
+export interface NoGrossNetTable {
+  readonly year: number;
+  readonly trygdeavgiftEmployedRate: number;
+  readonly trygdeavgiftSeRate: number;
+  readonly minstefradragRate: number;
+  readonly minstefradragCap: number;
+  readonly personfradrag: number;
+  readonly baseTaxRate: number;
+  readonly trinnskatt: readonly { readonly threshold: number; readonly rate: number }[];
+}
+
+export const NO_GROSS_NET_TABLES: Readonly<Record<number, NoGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    trygdeavgiftEmployedRate: 0.077,
+    trygdeavgiftSeRate: 0.109,
+    minstefradragRate: 0.46,
+    minstefradragCap: 92000,
+    personfradrag: 108550,
+    baseTaxRate: 0.22,
+    trinnskatt: [
+      { threshold: 217400, rate: 0.017 },
+      { threshold: 306050, rate: 0.04 },
+      { threshold: 697150, rate: 0.137 },
+      { threshold: 942400, rate: 0.167 },
+      { threshold: 1410750, rate: 0.177 },
+    ],
+  },
+  2026: {
+    year: 2026,
+    trygdeavgiftEmployedRate: 0.077,
+    trygdeavgiftSeRate: 0.109,
+    minstefradragRate: 0.46,
+    minstefradragCap: 95000,
+    personfradrag: 112000,
+    baseTaxRate: 0.22,
+    trinnskatt: [
+      { threshold: 224000, rate: 0.017 },
+      { threshold: 315000, rate: 0.04 },
+      { threshold: 718000, rate: 0.137 },
+      { threshold: 970000, rate: 0.167 },
+      { threshold: 1450000, rate: 0.177 },
+    ],
+  },
+};
+
+export function resolveNoGrossNetTable(year: number) {
+  return resolveNearestTable(NO_GROSS_NET_TABLES, year);
+}
+
+// ---- FI (EUR) ----
+export interface FiGrossNetTable {
+  readonly year: number;
+  readonly employeePensionUiRate: number;
+  readonly municipalRate: number;
+  readonly stateBrackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly workIncomeCreditMax: number;
+}
+
+export const FI_GROSS_NET_TABLES: Readonly<Record<number, FiGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    employeePensionUiRate: 0.0795,
+    municipalRate: 0.075,
+    stateBrackets: [
+      { upperBound: 21200, rate: 0.1264 },
+      { upperBound: 31500, rate: 0.19 },
+      { upperBound: 52100, rate: 0.3025 },
+      { upperBound: 88200, rate: 0.34 },
+      { upperBound: 150000, rate: 0.4175 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.44 },
+    ],
+    workIncomeCreditMax: 3225,
+  },
+  2026: {
+    year: 2026,
+    employeePensionUiRate: 0.0795,
+    municipalRate: 0.075,
+    stateBrackets: [
+      { upperBound: 21800, rate: 0.1264 },
+      { upperBound: 32400, rate: 0.19 },
+      { upperBound: 53600, rate: 0.3025 },
+      { upperBound: 90700, rate: 0.34 },
+      { upperBound: 154500, rate: 0.4175 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.44 },
+    ],
+    workIncomeCreditMax: 3225,
+  },
+};
+
+export function resolveFiGrossNetTable(year: number) {
+  return resolveNearestTable(FI_GROSS_NET_TABLES, year);
+}

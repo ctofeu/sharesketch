@@ -101,7 +101,22 @@ const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>([
   'BAM',
   'RSD',
 ]);
-const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH', 'UK', 'US', 'FR', 'NL', 'CA', 'AU']);
+const COUNTRIES = new Set<GrossNetCountry>([
+  'AT',
+  'DE',
+  'CH',
+  'UK',
+  'US',
+  'FR',
+  'NL',
+  'CA',
+  'AU',
+  'ES',
+  'DK',
+  'SE',
+  'NO',
+  'FI',
+]);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
   'employed',
   'self_employed',

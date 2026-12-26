@@ -349,6 +349,16 @@ export function formatExtraLocaleWarning(
         return 'Special expenses note (SI): Split separately.';
       case 'si_spousal_sketch_info':
         return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
+      case 'es_gn_irpf_hint':
+        return 'ES: IRPF + Seguridad Social / autónomo (orientation).';
+      case 'dk_gn_municipal_hint':
+        return 'DK: 8 % AM-bidrag + kommuneskat (~37,2 %) + topskat (15 %).';
+      case 'se_gn_municipal_hint':
+        return 'SE: kommunalskatt (~32,4 %) + state tax (20 %) + jobbskatteavdrag.';
+      case 'no_gn_orientation_hint':
+        return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
+      case 'fi_gn_municipal_hint':
+        return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
       default:
         return warning.message;
     }
@@ -688,6 +698,16 @@ export function formatExtraLocaleWarning(
         return 'Special expenses note (SI): Split separately.';
       case 'si_spousal_sketch_info':
         return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
+      case 'es_gn_irpf_hint':
+        return 'ES: IRPF + Seguridad Social / autónomo (orientation).';
+      case 'dk_gn_municipal_hint':
+        return 'DK: 8 % AM-bidrag + kommuneskat (~37,2 %) + topskat (15 %).';
+      case 'se_gn_municipal_hint':
+        return 'SE: kommunalskatt (~32,4 %) + state tax (20 %) + jobbskatteavdrag.';
+      case 'no_gn_orientation_hint':
+        return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
+      case 'fi_gn_municipal_hint':
+        return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
       default:
         return warning.message;
     }
@@ -1027,6 +1047,16 @@ export function formatExtraLocaleWarning(
         return 'Special expenses note (SI): Split separately.';
       case 'si_spousal_sketch_info':
         return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
+      case 'es_gn_irpf_hint':
+        return 'ES: IRPF + Seguridad Social / autónomo (orientation).';
+      case 'dk_gn_municipal_hint':
+        return 'DK: 8 % AM-bidrag + kommuneskat (~37,2 %) + topskat (15 %).';
+      case 'se_gn_municipal_hint':
+        return 'SE: kommunalskatt (~32,4 %) + state tax (20 %) + jobbskatteavdrag.';
+      case 'no_gn_orientation_hint':
+        return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
+      case 'fi_gn_municipal_hint':
+        return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
       default:
         return warning.message;
     }
@@ -1364,6 +1394,16 @@ export function formatExtraLocaleWarning(
         return 'Special expenses note (SI): Split separately.';
       case 'si_spousal_sketch_info':
         return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
+      case 'es_gn_irpf_hint':
+        return 'ES: IRPF + Seguridad Social / autónomo (orientation).';
+      case 'dk_gn_municipal_hint':
+        return 'DK: 8 % AM-bidrag + kommuneskat (~37,2 %) + topskat (15 %).';
+      case 'se_gn_municipal_hint':
+        return 'SE: kommunalskatt (~32,4 %) + state tax (20 %) + jobbskatteavdrag.';
+      case 'no_gn_orientation_hint':
+        return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
+      case 'fi_gn_municipal_hint':
+        return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
       default:
         return warning.message;
     }
@@ -1701,6 +1741,16 @@ export function formatExtraLocaleWarning(
       return 'Special expenses note (SI): Split separately.';
     case 'si_spousal_sketch_info':
       return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
+    case 'es_gn_irpf_hint':
+      return 'ES: IRPF + Seguridad Social / autónomo (orientation).';
+    case 'dk_gn_municipal_hint':
+      return 'DK: 8 % AM-bidrag + kommuneskat (~37,2 %) + topskat (15 %).';
+    case 'se_gn_municipal_hint':
+      return 'SE: kommunalskatt (~32,4 %) + state tax (20 %) + jobbskatteavdrag.';
+    case 'no_gn_orientation_hint':
+      return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
+    case 'fi_gn_municipal_hint':
+      return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
     default:
       return warning.message;
   }

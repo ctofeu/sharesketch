@@ -92,6 +92,11 @@ describe('private Gross-to-Net codec, share rejection & storage (positions schem
       exportPrivateGrossNetJson({ ...input, country: 'AU' }, false),
     );
     expect(auRoundtrip.ok).toBe(true);
+    for (const c of ['ES', 'DK', 'SE', 'NO', 'FI'] as const) {
+      expect(
+        importPrivateGrossNetJson(exportPrivateGrossNetJson({ ...input, country: c }, false)).ok,
+      ).toBe(true);
+    }
 
     const badFxKey = JSON.stringify({
       kind: 'sharesketch_gross_net_private',

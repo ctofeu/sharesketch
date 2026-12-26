@@ -4,7 +4,16 @@ export const PRIVATE_GROSS_NET_KIND = 'sharesketch_gross_net_private' as const;
 export const MAX_GROSS_NET_POSITIONS = 12;
 export const DEFAULT_CHF_TO_EUR_RATE = 1.06;
 
-export type GrossNetCurrency = 'EUR' | 'CHF' | 'GBP' | 'USD' | 'CAD' | 'AUD';
+export type GrossNetCurrency =
+  | 'EUR'
+  | 'CHF'
+  | 'GBP'
+  | 'USD'
+  | 'CAD'
+  | 'AUD'
+  | 'DKK'
+  | 'SEK'
+  | 'NOK';
 export type GrossNetPositionCurrency =
   | 'EUR'
   | 'CHF'
@@ -49,7 +58,21 @@ export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, n
   BAM: 0.5113,
   RSD: 0.00855,
 };
-export type GrossNetCountry = 'AT' | 'DE' | 'CH' | 'UK' | 'US' | 'FR' | 'NL' | 'CA' | 'AU';
+export type GrossNetCountry =
+  | 'AT'
+  | 'DE'
+  | 'CH'
+  | 'UK'
+  | 'US'
+  | 'FR'
+  | 'NL'
+  | 'CA'
+  | 'AU'
+  | 'ES'
+  | 'DK'
+  | 'SE'
+  | 'NO'
+  | 'FI';
 export type GrossNetPositionKind =
   | 'employed'
   | 'self_employed'
@@ -184,7 +207,7 @@ export interface PrivateGrossNetEnvelope {
 }
 
 export function defaultPaymentsForCountry(country: GrossNetCountry): 12 | 13 | 14 {
-  if (country === 'AT') return 14;
+  if (country === 'AT' || country === 'ES') return 14;
   if (country === 'CH') return 13;
   return 12;
 }
@@ -195,6 +218,9 @@ export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
   if (country === 'US') return 'USD';
   if (country === 'CA') return 'CAD';
   if (country === 'AU') return 'AUD';
+  if (country === 'DK') return 'DKK';
+  if (country === 'SE') return 'SEK';
+  if (country === 'NO') return 'NOK';
   return 'EUR';
 }
 
