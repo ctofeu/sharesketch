@@ -100,4 +100,7 @@ export const UI_ES: UiCatalog = {
   ageTransitionTitle: "Próximo tramo de edad",
   ageTransitionAgeSuffix: "años",
   ageTransitionFromPrefix: "desde",
+  countryHintPrefix: "País detectado (local):",
+  countryHintSwitchButton: "Cambiar a {model}",
+  countryHintRecommendedGroup: "Recomendado (local)",
 };

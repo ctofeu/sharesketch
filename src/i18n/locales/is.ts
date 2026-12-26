@@ -100,4 +100,7 @@ export const UI_IS: UiCatalog = {
   ageTransitionTitle: "Næsta aldursbil",
   ageTransitionAgeSuffix: "ára",
   ageTransitionFromPrefix: "frá",
+  countryHintPrefix: "Skynjað land (staðbundið):",
+  countryHintSwitchButton: "Skipta í {model}",
+  countryHintRecommendedGroup: "Ráðlagt (staðbundið)",
 };

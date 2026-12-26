@@ -100,4 +100,7 @@ export const UI_SL: UiCatalog = {
   ageTransitionTitle: "Naslednji starostni razred",
   ageTransitionAgeSuffix: "let",
   ageTransitionFromPrefix: "od",
+  countryHintPrefix: "Zaznana država (lokalno):",
+  countryHintSwitchButton: "Preklopi na {model}",
+  countryHintRecommendedGroup: "Priporočeno (lokalno)",
 };

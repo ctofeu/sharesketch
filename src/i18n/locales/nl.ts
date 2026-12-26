@@ -508,4 +508,7 @@ export const UI_NL: UiCatalog = {
   ageTransitionTitle: 'Volgende leeftijdsgroep',
   ageTransitionAgeSuffix: 'jaar',
   ageTransitionFromPrefix: 'vanaf',
+  countryHintPrefix: "Gedetecteerd land (lokaal):",
+  countryHintSwitchButton: "Overschakelen naar {model}",
+  countryHintRecommendedGroup: "Aanbevolen (lokaal)",
 };

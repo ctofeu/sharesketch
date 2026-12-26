@@ -508,4 +508,7 @@ export const UI_RM: UiCatalog = {
   ageTransitionTitle: 'Proxima stgalim da vegliadetgna',
   ageTransitionAgeSuffix: 'onns',
   ageTransitionFromPrefix: 'da',
+  countryHintPrefix: "Pajais chattà (local):",
+  countryHintSwitchButton: "Midar sin {model}",
+  countryHintRecommendedGroup: "Recumandà (local)",
 };

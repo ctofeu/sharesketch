@@ -508,4 +508,7 @@ export const UI_FR: UiCatalog = {
   ageTransitionTitle: 'Prochain palier d’âge',
   ageTransitionAgeSuffix: 'ans',
   ageTransitionFromPrefix: 'dès',
+  countryHintPrefix: "Pays détecté (local) :",
+  countryHintSwitchButton: "Passer à {model}",
+  countryHintRecommendedGroup: "Recommandé (local)",
 };

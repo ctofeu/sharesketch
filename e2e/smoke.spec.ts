@@ -408,4 +408,32 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
   });
+
+  test('recommends local country/model from timezone on neutral startup (Variante A)', async ({
+    browser,
+  }) => {
+    const tzContext = await browser.newContext({ timezoneId: 'Europe/Zurich' });
+    const tzPage = await tzContext.newPage();
+    const errors = trackErrors(tzPage);
+
+    await tzPage.goto('/');
+
+    // Startup remains neutral (generic_v1, 0 net income) with CH/CHF pre-selected locally
+    await expect(tzPage.locator('header .badge-model')).toContainText('generic_v1 · CH');
+    await expect(tzPage.locator('#parent-a-net')).toHaveValue('0');
+
+    const hintBanner = tzPage.locator('.country-hint-banner');
+    await expect(hintBanner).toBeVisible();
+    await expect(hintBanner).toContainText('CH');
+    await expect(hintBanner).toContainText('ch_v1');
+
+    // 1-click switch activates ch_v1 and dismisses recommendation banner
+    await hintBanner.locator('button.btn-primary').click();
+    await expect(tzPage.locator('header .badge-model')).toContainText('ch_v1 · CH');
+    await expect(hintBanner).toBeHidden();
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+    await tzContext.close();
+  });
 });

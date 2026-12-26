@@ -508,4 +508,7 @@ export const UI_IT: UiCatalog = {
   ageTransitionTitle: 'Prossima fascia d’età',
   ageTransitionAgeSuffix: 'anni',
   ageTransitionFromPrefix: 'da',
+  countryHintPrefix: "Paese rilevato (locale):",
+  countryHintSwitchButton: "Passa a {model}",
+  countryHintRecommendedGroup: "Consigliato (locale)",
 };

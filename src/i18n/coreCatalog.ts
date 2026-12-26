@@ -507,6 +507,9 @@ export interface UiCatalog {
   ageTransitionTitle: string;
   ageTransitionAgeSuffix: string;
   ageTransitionFromPrefix: string;
+  countryHintPrefix: string;
+  countryHintSwitchButton: string;
+  countryHintRecommendedGroup: string;
 }
 
 export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
@@ -1020,6 +1023,9 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     ageTransitionTitle: 'Nächste Altersstufe',
     ageTransitionAgeSuffix: 'Jahre',
     ageTransitionFromPrefix: 'ab',
+    countryHintPrefix: 'Erkanntes Land (lokal):',
+    countryHintSwitchButton: 'Zu {model} wechseln',
+    countryHintRecommendedGroup: 'Empfohlen (lokal)',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1530,5 +1536,8 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     ageTransitionTitle: 'Next age tier',
     ageTransitionAgeSuffix: 'years',
     ageTransitionFromPrefix: 'from',
+    countryHintPrefix: 'Detected country (local):',
+    countryHintSwitchButton: 'Switch to {model}',
+    countryHintRecommendedGroup: 'Recommended (local)',
   },
 };

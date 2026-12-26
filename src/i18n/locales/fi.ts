@@ -100,4 +100,7 @@ export const UI_FI: UiCatalog = {
   ageTransitionTitle: "Seuraava ikäporras",
   ageTransitionAgeSuffix: "vuotta",
   ageTransitionFromPrefix: "alkaen",
+  countryHintPrefix: "Tunnistettu maa (paikallinen):",
+  countryHintSwitchButton: "Vaihda malliin {model}",
+  countryHintRecommendedGroup: "Suositeltu (paikallinen)",
 };

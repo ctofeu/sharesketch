@@ -508,4 +508,7 @@ export const UI_LB: UiCatalog = {
   ageTransitionTitle: 'Nächst Altersstuf',
   ageTransitionAgeSuffix: 'Joer',
   ageTransitionFromPrefix: 'ab',
+  countryHintPrefix: "Erkanntent Land (lokal):",
+  countryHintSwitchButton: "Op {model} wiesselen",
+  countryHintRecommendedGroup: "Recommandéiert (lokal)",
 };

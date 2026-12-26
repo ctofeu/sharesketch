@@ -100,4 +100,7 @@ export const UI_SV: UiCatalog = {
   ageTransitionTitle: "Nästa åldersgräns",
   ageTransitionAgeSuffix: "år",
   ageTransitionFromPrefix: "från",
+  countryHintPrefix: "Upptäckt land (lokalt):",
+  countryHintSwitchButton: "Byt till {model}",
+  countryHintRecommendedGroup: "Rekommenderat (lokalt)",
 };

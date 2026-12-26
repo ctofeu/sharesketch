@@ -97,6 +97,12 @@ import {
   type DraftSnapshot,
   type SlotHistoryMap,
 } from './hooks/useSlotHistory';
+import {
+  clearCountryHintDismissed,
+  detectLocalCountry,
+  readCountryHintDismissed,
+  writeCountryHintDismissed,
+} from './i18n/detectCountry';
 import { detectInitialLocale, SUPPORTED_LOCALES, writeStoredLocale, type Locale } from './i18n/locale';
 import {
   applyThemeToDocument,
@@ -243,21 +249,40 @@ export function App() {
     return undefined;
   }, [theme]);
 
-  const initialPayload = useMemo(() => createDefaultV2Scenario(), []);
+  const detectedLocal = useMemo(() => detectLocalCountry(), []);
+  const [countryHintDismissed, setCountryHintDismissed] = useState<boolean>(() =>
+    readCountryHintDismissed(),
+  );
+  const [loadedFromHash, setLoadedFromHash] = useState<boolean>(false);
+
+  const initialPayload = useMemo<V2ScenarioPayload>(() => {
+    const base = createDefaultV2Scenario();
+    if (detectedLocal.currency !== 'EUR') {
+      return {
+        ...base,
+        currency: detectedLocal.currency,
+        child: { ...base.child, c: detectedLocal.country },
+      };
+    }
+    return {
+      ...base,
+      child: { ...base.child, c: detectedLocal.country },
+    };
+  }, [detectedLocal]);
   const [activeSlotId, setActiveSlotId] = useState<string>(DEFAULT_SCENARIO_ID);
   const [slots, setSlots] = useState<LocalScenarioRecord[]>(() => [
-    buildLocalRecord(DEFAULT_SCENARIO_ID, initialPayload, [[DEFAULT_COUNTRY]], '', ''),
+    buildLocalRecord(DEFAULT_SCENARIO_ID, initialPayload, [[detectedLocal.country]], '', ''),
   ]);
   const [draft, setDraft] = useState<DraftSnapshot>(() => ({
     payload: initialPayload,
-    countryPeriods: [[DEFAULT_COUNTRY]],
+    countryPeriods: [[detectedLocal.country]],
     localRegion: '',
     localLabel: '',
   }));
   const [historyMap, setHistoryMap] = useState<SlotHistoryMap>(() =>
     initSlotHistory(createHistoryMap(), DEFAULT_SCENARIO_ID, {
       payload: initialPayload,
-      countryPeriods: [[DEFAULT_COUNTRY]],
+      countryPeriods: [[detectedLocal.country]],
       localRegion: '',
       localLabel: '',
     }),
@@ -486,6 +511,7 @@ export function App() {
           applyRecordToEditor(targetRecord, true);
           setSlots(existingSlots.length > 0 ? existingSlots : [targetRecord]);
           upsertSlotInState(targetRecord);
+          setLoadedFromHash(true);
           setBanner({ tone: 'info', text: getUiCatalog(locale).statusLoadedFromHash });
           hydratedRef.current = true;
           return;
@@ -1587,22 +1613,44 @@ export function App() {
     commitDraftChange((prev) => ({ ...prev, localLabel: label }), 'label');
   };
 
-  const handleReset = () => {
-    const fresh = createDefaultV2Scenario();
-    const freshDraft: DraftSnapshot = {
+  const buildFreshLocalDraft = (): DraftSnapshot => {
+    const base = createDefaultV2Scenario();
+    const fresh: V2ScenarioPayload =
+      detectedLocal.currency !== 'EUR'
+        ? {
+            ...base,
+            currency: detectedLocal.currency,
+            child: { ...base.child, c: detectedLocal.country },
+          }
+        : {
+            ...base,
+            child: { ...base.child, c: detectedLocal.country },
+          };
+    return {
       payload: fresh,
-      countryPeriods: [[DEFAULT_COUNTRY]],
+      countryPeriods: [[detectedLocal.country]],
       localRegion: '',
       localLabel: '',
     };
+  };
+
+  const handleReset = () => {
+    const freshDraft = buildFreshLocalDraft();
     commitDraftChange(() => freshDraft);
     setShowMonthly(false);
     setExportScope({ kind: 'all' });
     setBanner(null);
+    setLoadedFromHash(false);
     if (window.location.hash) {
       window.history.replaceState(null, '', getBaseUrlWithoutHash());
     }
-    const freshRecord = buildLocalRecord(activeSlotId, fresh, [[DEFAULT_COUNTRY]], '', '');
+    const freshRecord = buildLocalRecord(
+      activeSlotId,
+      freshDraft.payload,
+      freshDraft.countryPeriods,
+      '',
+      '',
+    );
     upsertSlotInState(freshRecord);
     if (slots.length <= 1) {
       void storeRef.current?.delete(activeSlotId);
@@ -1701,22 +1749,19 @@ export function App() {
     void storeRef.current?.clear();
     void grossNetStoreRef.current?.clear();
     clearFxRateCache();
+    clearCountryHintDismissed();
+    setCountryHintDismissed(false);
+    setLoadedFromHash(false);
     setSavedGrossNetParentIds(new Set());
     setGrossNetModalParentId(null);
     if (window.location.hash) {
       window.history.replaceState(null, '', getBaseUrlWithoutHash());
     }
-    const fresh = createDefaultV2Scenario();
-    const freshDraft: DraftSnapshot = {
-      payload: fresh,
-      countryPeriods: [[DEFAULT_COUNTRY]],
-      localRegion: '',
-      localLabel: '',
-    };
+    const freshDraft = buildFreshLocalDraft();
     const freshRecord = buildLocalRecord(
       DEFAULT_SCENARIO_ID,
-      fresh,
-      [[DEFAULT_COUNTRY]],
+      freshDraft.payload,
+      freshDraft.countryPeriods,
       '',
       '',
     );
@@ -1804,33 +1849,62 @@ export function App() {
             onChange={(e) => handleModelChange(e.target.value as RulesetModelId)}
           >
             <option value="generic_v1">{ui.modelGenericOption}</option>
-            <option value="at_v1">{ui.modelAtV1Option}</option>
-            <option value="de_v1">{ui.modelDeV1Option}</option>
-            <option value="ch_v1">{ui.modelChV1Option}</option>
-            <option value="li_v1">{ui.modelLiV1Option}</option>
-            <option value="lu_v1">{ui.modelLuV1Option}</option>
-            <option value="be_v1">{ui.modelBeV1Option}</option>
-            <option value="it_v1">{ui.modelItV1Option}</option>
-            <option value="fr_v1">{ui.modelFrV1Option}</option>
-            <option value="nl_v1">{ui.modelNlV1Option}</option>
-            <option value="ie_v1">{ui.modelIeV1Option}</option>
-            <option value="mt_v1">{ui.modelMtV1Option}</option>
-            <option value="uk_v1">{ui.modelUkV1Option}</option>
-            <option value="us_v1">{ui.modelUsV1Option}</option>
-            <option value="ca_v1">{ui.modelCaV1Option}</option>
-            <option value="au_v1">{ui.modelAuV1Option}</option>
-            <option value="es_v1">{ui.modelEsV1Option}</option>
-            <option value="nz_v1">{ui.modelNzV1Option}</option>
-            <option value="dk_v1">{ui.modelDkV1Option}</option>
-            <option value="se_v1">{ui.modelSeV1Option}</option>
-            <option value="no_v1">{ui.modelNoV1Option}</option>
-            <option value="fi_v1">{ui.modelFiV1Option}</option>
-            <option value="is_v1">{ui.modelIsV1Option}</option>
-            <option value="hr_v1">{ui.modelHrV1Option}</option>
-            <option value="ba_v1">{ui.modelBaV1Option}</option>
-            <option value="rs_v1">{ui.modelRsV1Option}</option>
-            <option value="me_v1">{ui.modelMeV1Option}</option>
-            <option value="si_v1">{ui.modelSiV1Option}</option>
+            {(() => {
+              const allNational: Array<{ id: RulesetModelId; label: string }> = [
+                { id: 'at_v1', label: ui.modelAtV1Option },
+                { id: 'de_v1', label: ui.modelDeV1Option },
+                { id: 'ch_v1', label: ui.modelChV1Option },
+                { id: 'li_v1', label: ui.modelLiV1Option },
+                { id: 'lu_v1', label: ui.modelLuV1Option },
+                { id: 'be_v1', label: ui.modelBeV1Option },
+                { id: 'it_v1', label: ui.modelItV1Option },
+                { id: 'fr_v1', label: ui.modelFrV1Option },
+                { id: 'nl_v1', label: ui.modelNlV1Option },
+                { id: 'ie_v1', label: ui.modelIeV1Option },
+                { id: 'mt_v1', label: ui.modelMtV1Option },
+                { id: 'uk_v1', label: ui.modelUkV1Option },
+                { id: 'us_v1', label: ui.modelUsV1Option },
+                { id: 'ca_v1', label: ui.modelCaV1Option },
+                { id: 'au_v1', label: ui.modelAuV1Option },
+                { id: 'es_v1', label: ui.modelEsV1Option },
+                { id: 'nz_v1', label: ui.modelNzV1Option },
+                { id: 'dk_v1', label: ui.modelDkV1Option },
+                { id: 'se_v1', label: ui.modelSeV1Option },
+                { id: 'no_v1', label: ui.modelNoV1Option },
+                { id: 'fi_v1', label: ui.modelFiV1Option },
+                { id: 'is_v1', label: ui.modelIsV1Option },
+                { id: 'hr_v1', label: ui.modelHrV1Option },
+                { id: 'ba_v1', label: ui.modelBaV1Option },
+                { id: 'rs_v1', label: ui.modelRsV1Option },
+                { id: 'me_v1', label: ui.modelMeV1Option },
+                { id: 'si_v1', label: ui.modelSiV1Option },
+              ];
+              if (detectedLocal.source === 'fallback') {
+                return allNational.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ));
+              }
+              const rec = allNational.find((opt) => opt.id === detectedLocal.modelId);
+              const rest = allNational.filter((opt) => opt.id !== detectedLocal.modelId);
+              return (
+                <>
+                  {rec && (
+                    <optgroup label={ui.countryHintRecommendedGroup}>
+                      <option value={rec.id}>{rec.label}</option>
+                    </optgroup>
+                  )}
+                  <optgroup label={ui.modelSelectLabel}>
+                    {rest.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                </>
+              );
+            })()}
           </select>
           <select
             className="model-select lang-select"
@@ -1861,6 +1935,42 @@ export function App() {
           </button>
         </div>
       </header>
+
+      {payload.modelId === 'generic_v1' &&
+        detectedLocal.source !== 'fallback' &&
+        !countryHintDismissed &&
+        !loadedFromHash && (
+          <div className="status-banner info country-hint-banner" role="status">
+            <span>
+              {ui.countryHintPrefix} <strong>{detectedLocal.country}</strong> (
+              {detectedLocal.currency})
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  setCountryHintDismissed(true);
+                  writeCountryHintDismissed(true);
+                  handleModelChange(detectedLocal.modelId);
+                }}
+              >
+                {ui.countryHintSwitchButton.replace('{model}', detectedLocal.modelId)}
+              </button>
+              <button
+                type="button"
+                className="banner-dismiss"
+                onClick={() => {
+                  setCountryHintDismissed(true);
+                  writeCountryHintDismissed(true);
+                }}
+                aria-label="Dismiss"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
 
       {banner && (
         <div className={`status-banner ${banner.tone}`} role="status">

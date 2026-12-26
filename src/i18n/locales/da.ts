@@ -100,4 +100,7 @@ export const UI_DA: UiCatalog = {
   ageTransitionTitle: "Næste alderstrin",
   ageTransitionAgeSuffix: "år",
   ageTransitionFromPrefix: "fra",
+  countryHintPrefix: "Registreret land (lokalt):",
+  countryHintSwitchButton: "Skift til {model}",
+  countryHintRecommendedGroup: "Anbefalet (lokalt)",
 };

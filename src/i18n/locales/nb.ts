@@ -100,4 +100,7 @@ export const UI_NB: UiCatalog = {
   ageTransitionTitle: "Neste aldersgrense",
   ageTransitionAgeSuffix: "år",
   ageTransitionFromPrefix: "fra",
+  countryHintPrefix: "Oppdaget land (lokalt):",
+  countryHintSwitchButton: "Bytt til {model}",
+  countryHintRecommendedGroup: "Anbefalt (lokalt)",
 };
