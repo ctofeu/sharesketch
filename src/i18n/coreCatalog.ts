@@ -504,6 +504,9 @@ export interface UiCatalog {
   spousalSketchRs30: string;
   spousalSketchMe30: string;
   spousalSketchSi30: string;
+  ageTransitionTitle: string;
+  ageTransitionAgeSuffix: string;
+  ageTransitionFromPrefix: string;
 }
 
 export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
@@ -1014,6 +1017,9 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     spousalSketchRs30: 'RS-Skizze: 30 % der Differenz (Izdržavanje)',
     spousalSketchMe30: 'ME-Skizze: 30 % der Differenz (Izdržavanje)',
     spousalSketchSi30: 'SI-Skizze: 30 % der Differenz (Preživnina)',
+    ageTransitionTitle: 'Nächste Altersstufe',
+    ageTransitionAgeSuffix: 'Jahre',
+    ageTransitionFromPrefix: 'ab',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1521,5 +1527,8 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     spousalSketchRs30: 'RS sketch: 30% of difference (izdržavanje)',
     spousalSketchMe30: 'ME sketch: 30% of difference (izdržavanje)',
     spousalSketchSi30: 'SI sketch: 30% of difference (preživnina)',
+    ageTransitionTitle: 'Next age tier',
+    ageTransitionAgeSuffix: 'years',
+    ageTransitionFromPrefix: 'from',
   },
 };

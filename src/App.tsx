@@ -23,6 +23,7 @@ const PromptLibraryModal = lazy(() =>
 const QrModal = lazy(() =>
   import('./components/QrModal').then((m) => ({ default: m.QrModal })),
 );
+import { computeNextAgeTransitions } from './domain/ageTransitions';
 import { buildExampleScenario, type ExampleScenarioId } from './domain/exampleScenarios';
 import { computeSpecialNeedsSummary } from './domain/specialNeeds';
 import {
@@ -324,6 +325,7 @@ export function App() {
     () => computeSpecialNeedsSummary(payload, activeCurrency),
     [payload, activeCurrency],
   );
+  const ageTransitions = useMemo(() => computeNextAgeTransitions(payload), [payload]);
 
   const availableExportScopes = useMemo(
     () => listAvailableExportScopes(payload),
@@ -368,6 +370,10 @@ export function App() {
         ? computeSpecialNeedsSummary(exportPayload, exportResult.currency)
         : specialNeeds,
     [scopedExport.summary.isFiltered, exportPayload, exportResult.currency, specialNeeds],
+  );
+  const exportAgeTransitions = useMemo(
+    () => (scopedExport.summary.isFiltered ? computeNextAgeTransitions(exportPayload) : ageTransitions),
+    [scopedExport.summary.isFiltered, exportPayload, ageTransitions],
   );
 
   useEffect(() => {
@@ -1877,6 +1883,7 @@ export function App() {
           onToggleMonthly={setShowMonthly}
           childBenefits={childBenefits}
           specialNeeds={specialNeeds}
+          ageTransitions={ageTransitions}
           onToggleChildBenefitsPool={handleToggleChildBenefitsPool}
           locale={locale}
           ui={ui}
@@ -1982,6 +1989,7 @@ export function App() {
         result={exportResult}
         childBenefits={exportChildBenefits}
         specialNeeds={exportSpecialNeeds}
+        ageTransitions={exportAgeTransitions}
         primaryCountry={primaryCountry}
         localRegion={normalizedLocalRegion}
         localLabel={scopedExport.summary.isFiltered ? undefined : localLabel}

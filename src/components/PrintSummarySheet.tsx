@@ -1,3 +1,4 @@
+import type { NextAgeTransition } from '../domain/ageTransitions';
 import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
 import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
 import type { SpecialNeedsSummary } from '../domain/specialNeeds';
@@ -24,6 +25,7 @@ interface PrintSummarySheetProps {
   result: V2RulesetCalculationResult;
   childBenefits: ChildBenefitsSummary;
   specialNeeds?: SpecialNeedsSummary;
+  ageTransitions?: readonly NextAgeTransition[];
   primaryCountry: string;
   localRegion?: string;
   localLabel?: string;
@@ -170,6 +172,7 @@ export function PrintSummarySheet({
   result,
   childBenefits,
   specialNeeds,
+  ageTransitions,
   primaryCountry,
   localRegion,
   localLabel,
@@ -536,6 +539,23 @@ export function PrintSummarySheet({
               ))}
             </div>
           )}
+        </section>
+      )}
+
+      {ageTransitions && ageTransitions.length > 0 && (
+        <section className="print-box">
+          <h2>{ui.ageTransitionTitle}</h2>
+          <p style={{ margin: 0, fontSize: '0.85rem' }}>
+            {ageTransitions
+              .map((t) => {
+                const when =
+                  t.transitionMonth !== undefined
+                    ? `${String(t.transitionMonth).padStart(2, '0')}/${t.transitionYear}`
+                    : String(t.transitionYear);
+                return `${formatChildName(t.childId, locale)} → ${t.nextAge} ${ui.ageTransitionAgeSuffix} (${ui.ageTransitionFromPrefix} ${when})`;
+              })
+              .join(' · ')}
+          </p>
         </section>
       )}
 

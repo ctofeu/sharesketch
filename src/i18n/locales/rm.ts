@@ -505,4 +505,7 @@ export const UI_RM: UiCatalog = {
   spousalSketchRs30: 'RS sketch: 30% of difference (izdržavanje)',
   spousalSketchMe30: 'ME sketch: 30% of difference (izdržavanje)',
   spousalSketchSi30: 'SI sketch: 30% of difference (preživnina)',
+  ageTransitionTitle: 'Proxima stgalim da vegliadetgna',
+  ageTransitionAgeSuffix: 'onns',
+  ageTransitionFromPrefix: 'da',
 };

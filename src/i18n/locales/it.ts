@@ -505,4 +505,7 @@ export const UI_IT: UiCatalog = {
   spousalSketchRs30: 'RS sketch: 30% of difference (izdržavanje)',
   spousalSketchMe30: 'ME sketch: 30% of difference (izdržavanje)',
   spousalSketchSi30: 'SI sketch: 30% of difference (preživnina)',
+  ageTransitionTitle: 'Prossima fascia d’età',
+  ageTransitionAgeSuffix: 'anni',
+  ageTransitionFromPrefix: 'da',
 };

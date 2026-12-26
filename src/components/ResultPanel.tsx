@@ -1,3 +1,4 @@
+import type { NextAgeTransition } from '../domain/ageTransitions';
 import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
 import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
 import type { SpecialNeedsSummary } from '../domain/specialNeeds';
@@ -23,6 +24,7 @@ interface ResultPanelProps {
   onToggleMonthly: (show: boolean) => void;
   childBenefits: ChildBenefitsSummary;
   specialNeeds?: SpecialNeedsSummary;
+  ageTransitions?: readonly NextAgeTransition[];
   onToggleChildBenefitsPool: (enabled: boolean) => void;
   locale: Locale;
   ui: UiCatalog;
@@ -169,6 +171,7 @@ export function ResultPanel({
   onToggleMonthly,
   childBenefits,
   specialNeeds,
+  ageTransitions,
   onToggleChildBenefitsPool,
   locale,
   ui,
@@ -844,6 +847,21 @@ export function ResultPanel({
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {ageTransitions && ageTransitions.length > 0 && (
+        <div className="direct-child-notice" role="note">
+          <strong>{ui.ageTransitionTitle}:</strong>{' '}
+          {ageTransitions
+            .map((t) => {
+              const when =
+                t.transitionMonth !== undefined
+                  ? `${String(t.transitionMonth).padStart(2, '0')}/${t.transitionYear}`
+                  : String(t.transitionYear);
+              return `${formatChildName(t.childId, locale)} → ${t.nextAge} ${ui.ageTransitionAgeSuffix} (${ui.ageTransitionFromPrefix} ${when})`;
+            })
+            .join(' · ')}
         </div>
       )}
 

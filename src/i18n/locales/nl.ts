@@ -505,4 +505,7 @@ export const UI_NL: UiCatalog = {
   spousalSketchRs30: 'RS sketch: 30% of difference (izdržavanje)',
   spousalSketchMe30: 'ME sketch: 30% of difference (izdržavanje)',
   spousalSketchSi30: 'SI sketch: 30% of difference (preživnina)',
+  ageTransitionTitle: 'Volgende leeftijdsgroep',
+  ageTransitionAgeSuffix: 'jaar',
+  ageTransitionFromPrefix: 'vanaf',
 };
