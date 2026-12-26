@@ -44,5 +44,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Laki lapsen elatuksesta (704/1975)",
   sourceUrl: "https://oikeusministerio.fi/",
   status: 'orientation_estimate',
+  modelDepth: 'guideline_formula',
   asOf: '2026-01',
 };

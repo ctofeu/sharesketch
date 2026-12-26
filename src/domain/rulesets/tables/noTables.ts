@@ -44,5 +44,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Barnelova (NAV Kostnadsmodellen)",
   sourceUrl: "https://www.nav.no/",
   status: 'orientation_estimate',
+  modelDepth: 'guideline_formula',
   asOf: '2026-01',
 };

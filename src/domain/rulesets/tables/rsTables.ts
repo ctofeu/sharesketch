@@ -36,5 +36,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Porodični zakon čl. 160–162",
   sourceUrl: "https://www.minrzs.gov.rs/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

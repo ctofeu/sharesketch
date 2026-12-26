@@ -65,5 +65,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Child Support Act 1991 (Inland Revenue NZ)",
   sourceUrl: "https://www.ird.govt.nz/",
   status: 'orientation_estimate',
+  modelDepth: 'statutory_table',
   asOf: '2026-01',
 };

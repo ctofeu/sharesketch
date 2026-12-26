@@ -45,7 +45,7 @@ export const UI_ES: UiCatalog = {
   modelRsV1Option: "Serbia (rs_v1 · borrador)",
   modelMeV1Option: "Montenegro (me_v1 · borrador)",
   modelSiV1Option: "Eslovenia (si_v1 · borrador)",
-  modelGenericOption: "Genérico (generic_v1)",
+  modelGenericOption: 'Genérico – otros países (generic_v1)',
   modelBadge: "Modelo",
   languageLabel: "Idioma",
   storageBadgeIndexedDb: "Local (IndexedDB)",

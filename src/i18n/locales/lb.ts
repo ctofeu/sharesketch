@@ -182,7 +182,7 @@ export const UI_LB: UiCatalog = {
   btnClearAllLocalData: 'All lokal Donnéeë läschen',
   statusAllLocalDataCleared: 'All lokal gespäichert Donnéeë goufe geläscht.',
   modelSelectLabel: 'Rechemodell',
-  modelGenericOption: 'Generesch (generic_v1)',
+  modelGenericOption: 'Generesch – aner Länner (generic_v1)',
   modelAtV1Option: 'Éisträich (at_v1 · Entworf)',
   modelDeV1Option: 'Däitschland (de_v1 · Entworf)',
   modelChV1Option: 'Schwäiz (ch_v1 · Entworf)',

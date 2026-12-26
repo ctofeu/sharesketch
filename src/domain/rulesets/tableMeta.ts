@@ -1,7 +1,13 @@
+export type RulesetModelDepth =
+  | 'statutory_table'
+  | 'guideline_formula'
+  | 'proportional_heuristic';
+
 export interface TableSourceMeta {
   readonly legalBasis: string;
   readonly sourceUrl: string;
   readonly status: 'official_table' | 'orientation_estimate';
+  readonly modelDepth: RulesetModelDepth;
   readonly asOf: string;
 }
 

@@ -46,5 +46,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Código Civil Art. 142 ff., Tablas orientadoras CGPJ",
   sourceUrl: "https://www.poderjudicial.es/",
   status: 'orientation_estimate',
+  modelDepth: 'guideline_formula',
   asOf: '2026-01',
 };

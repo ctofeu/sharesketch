@@ -15,6 +15,7 @@ export interface DeYearTable {
   selbstbehaltNotEmployedMonthly: number;
   selbstbehaltAngemessenMonthly: number;
   selbstbehaltSpousalMonthly: number;
+  selbstbehaltSpousalNotEmployedMonthly?: number;
   groups: readonly DeIncomeGroupRow[];
 }
 
@@ -26,6 +27,7 @@ export const DE_TABLES: Readonly<Record<number, DeYearTable>> = {
     selbstbehaltNotEmployedMonthly: 1200,
     selbstbehaltAngemessenMonthly: 1750,
     selbstbehaltSpousalMonthly: 1600,
+    selbstbehaltSpousalNotEmployedMonthly: 1475,
     groups: [
       { group: 1, maxNetMonthly: 2100, amountsMonthly: { '0-5': 482, '6-11': 554, '12-17': 649, '18+': 693 }, bedarfskontrollbetragMonthly: 1450 },
       { group: 2, maxNetMonthly: 2500, amountsMonthly: { '0-5': 507, '6-11': 582, '12-17': 682, '18+': 728 }, bedarfskontrollbetragMonthly: 1750 },
@@ -51,6 +53,7 @@ export const DE_TABLES: Readonly<Record<number, DeYearTable>> = {
     selbstbehaltNotEmployedMonthly: 1200,
     selbstbehaltAngemessenMonthly: 1750,
     selbstbehaltSpousalMonthly: 1600,
+    selbstbehaltSpousalNotEmployedMonthly: 1475,
     groups: [
       { group: 1, maxNetMonthly: 2100, amountsMonthly: { '0-5': 486, '6-11': 558, '12-17': 653, '18+': 698 }, bedarfskontrollbetragMonthly: 1450 },
       { group: 2, maxNetMonthly: 2500, amountsMonthly: { '0-5': 511, '6-11': 586, '12-17': 686, '18+': 733 }, bedarfskontrollbetragMonthly: 1750 },
@@ -67,6 +70,32 @@ export const DE_TABLES: Readonly<Record<number, DeYearTable>> = {
       { group: 13, maxNetMonthly: 8200, amountsMonthly: { '0-5': 895, '6-11': 1027, '12-17': 1202, '18+': 1285 }, bedarfskontrollbetragMonthly: 3750 },
       { group: 14, maxNetMonthly: 9700, amountsMonthly: { '0-5': 934, '6-11': 1072, '12-17': 1254, '18+': 1341 }, bedarfskontrollbetragMonthly: 4350 },
       { group: 15, maxNetMonthly: 11200, amountsMonthly: { '0-5': 972, '6-11': 1116, '12-17': 1306, '18+': 1396 }, bedarfskontrollbetragMonthly: 5050 },
+    ],
+  },
+  2027: {
+    year: 2027,
+    kindergeldMonthly: 259,
+    selbstbehaltEmployedMonthly: 1490,
+    selbstbehaltNotEmployedMonthly: 1240,
+    selbstbehaltAngemessenMonthly: 1800,
+    selbstbehaltSpousalMonthly: 1645,
+    selbstbehaltSpousalNotEmployedMonthly: 1520,
+    groups: [
+      { group: 1, maxNetMonthly: 2100, amountsMonthly: { '0-5': 497, '6-11': 571, '12-17': 669, '18+': 714 }, bedarfskontrollbetragMonthly: 1490 },
+      { group: 2, maxNetMonthly: 2500, amountsMonthly: { '0-5': 522, '6-11': 600, '12-17': 703, '18+': 750 }, bedarfskontrollbetragMonthly: 1800 },
+      { group: 3, maxNetMonthly: 2900, amountsMonthly: { '0-5': 547, '6-11': 629, '12-17': 736, '18+': 786 }, bedarfskontrollbetragMonthly: 1900 },
+      { group: 4, maxNetMonthly: 3300, amountsMonthly: { '0-5': 572, '6-11': 657, '12-17': 770, '18+': 822 }, bedarfskontrollbetragMonthly: 2000 },
+      { group: 5, maxNetMonthly: 3700, amountsMonthly: { '0-5': 597, '6-11': 686, '12-17': 803, '18+': 857 }, bedarfskontrollbetragMonthly: 2100 },
+      { group: 6, maxNetMonthly: 4100, amountsMonthly: { '0-5': 637, '6-11': 731, '12-17': 857, '18+': 914 }, bedarfskontrollbetragMonthly: 2200 },
+      { group: 7, maxNetMonthly: 4500, amountsMonthly: { '0-5': 676, '6-11': 777, '12-17': 910, '18+': 972 }, bedarfskontrollbetragMonthly: 2300 },
+      { group: 8, maxNetMonthly: 4900, amountsMonthly: { '0-5': 716, '6-11': 823, '12-17': 964, '18+': 1029 }, bedarfskontrollbetragMonthly: 2400 },
+      { group: 9, maxNetMonthly: 5300, amountsMonthly: { '0-5': 756, '6-11': 868, '12-17': 1017, '18+': 1086 }, bedarfskontrollbetragMonthly: 2500 },
+      { group: 10, maxNetMonthly: 5700, amountsMonthly: { '0-5': 796, '6-11': 914, '12-17': 1071, '18+': 1143 }, bedarfskontrollbetragMonthly: 2600 },
+      { group: 11, maxNetMonthly: 6400, amountsMonthly: { '0-5': 835, '6-11': 960, '12-17': 1124, '18+': 1200 }, bedarfskontrollbetragMonthly: 2900 },
+      { group: 12, maxNetMonthly: 7200, amountsMonthly: { '0-5': 875, '6-11': 1005, '12-17': 1178, '18+': 1257 }, bedarfskontrollbetragMonthly: 3300 },
+      { group: 13, maxNetMonthly: 8200, amountsMonthly: { '0-5': 915, '6-11': 1051, '12-17': 1231, '18+': 1314 }, bedarfskontrollbetragMonthly: 3800 },
+      { group: 14, maxNetMonthly: 9700, amountsMonthly: { '0-5': 955, '6-11': 1097, '12-17': 1285, '18+': 1371 }, bedarfskontrollbetragMonthly: 4400 },
+      { group: 15, maxNetMonthly: 11200, amountsMonthly: { '0-5': 994, '6-11': 1142, '12-17': 1338, '18+': 1428 }, bedarfskontrollbetragMonthly: 5100 },
     ],
   },
 };
@@ -105,5 +134,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "BGB §§ 1601, 1612a, 1612b / Düsseldorfer Tabelle",
   sourceUrl: "https://www.olg-duesseldorf.nrw.de/",
   status: 'orientation_estimate',
-  asOf: '2026-01',
+  modelDepth: 'statutory_table',
+  asOf: '2027-01',
 };

@@ -88,5 +88,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Code civil LU, Loi CAE",
   sourceUrl: "https://legilux.public.lu/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

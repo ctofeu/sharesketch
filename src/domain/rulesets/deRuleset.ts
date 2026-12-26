@@ -377,7 +377,7 @@ export function calculateDeV1(
     });
   }
 
-  // Mangelfall protection (Selbstbehalt scaling per parent across all outgoing child transfers)
+  // Mangelfall protection: official Einsatzbetrag-Methode + § 1609 BGB rank priority (minors before 18+)
   for (const p of allParents) {
     const outgoing = perChild.flatMap((c) => c.transfers.filter((t) => t.from === p.id));
     const totalOut = outgoing.reduce((s, t) => s + t.annualAmount, 0);
@@ -390,35 +390,153 @@ export function calculateDeV1(
     const available = Math.max(0, p.netAnnual - sbMonthly * 12);
 
     if (totalOut > available + RULESET_EPSILON) {
-      const factor = available / totalOut;
+      interface MangelfallItem {
+        idx: number;
+        existingAnnual: number;
+        einsatzAnnual: number;
+      }
+      const minorItems: MangelfallItem[] = [];
+      const adultItems: MangelfallItem[] = [];
+
+      for (let idx = 0; idx < perChild.length; idx++) {
+        const existingAnnual = perChild[idx].transfers
+          .filter((t) => t.from === p.id)
+          .reduce((s, t) => s + t.annualAmount, 0);
+        if (existingAnnual < RULESET_EPSILON) continue;
+
+        if (resolvedAges[idx].representativeAge < 18) {
+          const g1TabMo = resolvedAges[idx].segments.reduce(
+            (sum, seg) => sum + table.groups[0].amountsMonthly[seg.tier] * seg.weight,
+            0,
+          );
+          const kgDeduct =
+            allChildren[idx].benefitRecipient === p.id
+              ? -table.kindergeldMonthly * 0.5
+              : table.kindergeldMonthly * 0.5;
+          const ownIncMo = (allChildren[idx].ownIncomeAnnual ?? 0) / 12;
+          const g1ZahlMo = Math.max(0, g1TabMo - kgDeduct - ownIncMo * 0.5);
+          const g1Annual = normZero(g1ZahlMo * 12);
+          const einsatzAnnual =
+            g1Annual > RULESET_EPSILON ? Math.min(existingAnnual, g1Annual) : existingAnnual;
+          minorItems.push({ idx, existingAnnual, einsatzAnnual });
+        } else {
+          adultItems.push({ idx, existingAnnual, einsatzAnnual: existingAnnual });
+        }
+      }
+
+      const minorExistingSum = minorItems.reduce((s, it) => s + it.existingAnnual, 0);
+      const minorEinsatzSum = minorItems.reduce((s, it) => s + it.einsatzAnnual, 0);
+      const adultExistingSum = adultItems.reduce((s, it) => s + it.existingAnnual, 0);
+      const targetByChildIdx = new Map<number, number>();
+      let remainingForAdults = 0;
+
+      // Rank 1: minor children (§ 1609 Nr. 1 BGB)
+      if (minorItems.length > 0) {
+        if (available <= minorEinsatzSum + RULESET_EPSILON) {
+          const ratio = minorEinsatzSum > 0 ? available / minorEinsatzSum : 0;
+          for (const it of minorItems) {
+            targetByChildIdx.set(it.idx, normZero(it.einsatzAnnual * ratio));
+          }
+          remainingForAdults = 0;
+        } else if (available < minorExistingSum - RULESET_EPSILON) {
+          const extraPool = available - minorEinsatzSum;
+          const extraNeed = minorExistingSum - minorEinsatzSum;
+          for (const it of minorItems) {
+            const extraShare =
+              extraNeed > RULESET_EPSILON
+                ? extraPool * ((it.existingAnnual - it.einsatzAnnual) / extraNeed)
+                : 0;
+            targetByChildIdx.set(it.idx, normZero(it.einsatzAnnual + extraShare));
+          }
+          remainingForAdults = 0;
+        } else {
+          for (const it of minorItems) {
+            targetByChildIdx.set(it.idx, it.existingAnnual);
+          }
+          remainingForAdults = Math.max(0, available - minorExistingSum);
+        }
+      } else {
+        remainingForAdults = available;
+      }
+
+      // Rank 4: adult children (18+, only from remaining mass after Rank 1)
+      if (adultItems.length > 0) {
+        if (remainingForAdults <= RULESET_EPSILON) {
+          for (const it of adultItems) {
+            targetByChildIdx.set(it.idx, 0);
+          }
+        } else if (adultExistingSum > remainingForAdults + RULESET_EPSILON) {
+          const adultRatio = remainingForAdults / adultExistingSum;
+          for (const it of adultItems) {
+            targetByChildIdx.set(it.idx, normZero(it.existingAnnual * adultRatio));
+          }
+        } else {
+          for (const it of adultItems) {
+            targetByChildIdx.set(it.idx, it.existingAnnual);
+          }
+        }
+      }
+
+      const effectiveFactor =
+        minorItems.length > 0 &&
+        available <= minorEinsatzSum + RULESET_EPSILON &&
+        minorEinsatzSum > 0
+          ? available / minorEinsatzSum
+          : available / totalOut;
+
       shortfalls.push({
         parentId: p.id,
         requiredAnnual: normZero(totalOut),
         availableAnnual: normZero(available),
         shortfallAnnual: normZero(totalOut - available),
-        scalingFactor: factor,
+        scalingFactor: effectiveFactor,
       });
       warnings.push({
         code: 'de_mangelfall_scaling',
         severity: 'warning',
-        message: `${p.id}: Mangelfall — claims scaled to ${Math.round(factor * 1000) / 10}% to preserve Selbstbehalt (${sbMonthly} €/mo).`,
+        message: `${p.id}: Mangelfall — claims scaled to ${Math.round(effectiveFactor * 1000) / 10}% to preserve Selbstbehalt (${sbMonthly} €/mo).`,
         originalTerm: 'Mangelfall / Selbstbehalt',
-        params: { parentId: p.id, pct: Math.round(factor * 1000) / 10, sbMonthly },
+        params: { parentId: p.id, pct: Math.round(effectiveFactor * 1000) / 10, sbMonthly },
       });
 
-      // Scale local perChild transfers & contributions proportionally to preserve Selbstbehalt
+      const adultSubordinated =
+        adultItems.length > 0 &&
+        adultExistingSum > remainingForAdults + RULESET_EPSILON;
+      trace.push({
+        code: `de_mangelfall_${p.id}`,
+        label: `${p.id} (Mangelfall / Einsatzbetrag-Methode, § 1609 BGB)`,
+        value: normZero(available),
+        formula:
+          minorItems.length > 0
+            ? `Verfügbar ${Math.round(available)} € / Einsatzbetrag Rang 1: ${Math.round(minorEinsatzSum)} € (${Math.round(effectiveFactor * 1000) / 10}%)${adultSubordinated ? '; Volljährige 18+ nachrangig (prüfe Privilegierung § 1603 Abs. 2 S. 2 BGB)' : ''}`
+            : `Verfügbar ${Math.round(available)} € / Bedarf ${Math.round(totalOut)} € (${Math.round(effectiveFactor * 1000) / 10}%)`,
+      });
+
+      // Apply per-child target allocations cleanly
       let newParentTotal = 0;
       for (let idx = 0; idx < perChild.length; idx++) {
         const c = perChild[idx];
-        const updatedTransfers = c.transfers.map((t) =>
-          t.from === p.id
-            ? makeDirectedTransfer(t.from, t.to, t.category, t.annualAmount * factor, t.childId)
-            : t,
-        );
+        const existingAnnual = c.transfers
+          .filter((t) => t.from === p.id)
+          .reduce((s, t) => s + t.annualAmount, 0);
+        const targetAnnual = targetByChildIdx.has(idx)
+          ? targetByChildIdx.get(idx)!
+          : existingAnnual;
+        const childRatio = existingAnnual > RULESET_EPSILON ? targetAnnual / existingAnnual : 0;
+
+        const updatedTransfers = c.transfers
+          .map((t) =>
+            t.from === p.id
+              ? makeDirectedTransfer(t.from, t.to, t.category, t.annualAmount * childRatio, t.childId)
+              : t,
+          )
+          .filter((t) => t.annualAmount >= RULESET_EPSILON);
         const updatedBreakdown: Record<string, V2ChildParentBreakdown> = {};
         for (const [bid, info] of Object.entries(c.parentBreakdown)) {
           if (bid === p.id) {
-            const scaledContrib = normZero(info.contribution * factor);
+            const scaledContrib = targetByChildIdx.has(idx)
+              ? normZero(info.contribution * childRatio)
+              : normZero(info.contribution);
             newParentTotal += scaledContrib;
             updatedBreakdown[bid] = { ...info, contribution: scaledContrib };
           } else {
@@ -505,13 +623,16 @@ export function calculateDeV1(
           originalTerm: 'Ehegattenunterhalt (45 % / 50 %)',
         });
       }
-      if (highBase - annual < table.selbstbehaltSpousalMonthly * 12) {
+      const spousalSbMonthly = isNotEmployed
+        ? (table.selbstbehaltSpousalNotEmployedMonthly ?? table.selbstbehaltSpousalMonthly)
+        : table.selbstbehaltSpousalMonthly;
+      if (highBase - annual < spousalSbMonthly * 12) {
         warnings.push({
           code: 'de_spousal_selbstbehalt_info',
           severity: 'warning',
-          message: `Spousal support sketch touches Ehegatten-Selbstbehalt (${table.selbstbehaltSpousalMonthly} €/mo).`,
+          message: `Spousal support sketch touches Ehegatten-Selbstbehalt (${spousalSbMonthly} €/mo).`,
           originalTerm: 'Ehegatten-Selbstbehalt',
-          params: { sbMonthly: table.selbstbehaltSpousalMonthly },
+          params: { sbMonthly: spousalSbMonthly },
         });
       }
       trace.push({

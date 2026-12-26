@@ -80,5 +80,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Civil Code (Cap. 16), Social Security Act",
   sourceUrl: "https://legislation.mt/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

@@ -123,5 +123,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "BW Boek 1, Tremanormen (Expertgroep Alimentatie)",
   sourceUrl: "https://www.rechtspraak.nl/",
   status: 'orientation_estimate',
+  modelDepth: 'guideline_formula',
   asOf: '2026-01',
 };

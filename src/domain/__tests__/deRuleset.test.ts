@@ -146,4 +146,82 @@ describe('DE ruleset adapter (de_v1)', () => {
     expect(notEmployed.spousalSupport.transfer?.annualAmount).toBeCloseTo(diffNotEmp * 0.5, 2);
     expect(notEmployed.warnings.some((w) => w.code === 'de_spousal_selbstbehalt_info')).toBe(true);
   });
+
+  it('uses official 2027 Düsseldorfer Tabelle values (Gr. 1, Kindergeld 259, Selbstbehalt 1490)', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'de_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2023-01', careShareA: 0 }, // age 4 -> 0-5 tier
+      children: [
+        { id: 'child_2', birth: '2018-01', careShareA: 0 }, // age 9 -> 6-11 tier
+        { id: 'child_3', birth: '2013-01', careShareA: 0 }, // age 14 -> 12-17 tier
+      ],
+      parents: {
+        a: { netAnnual: 48000, pct: 0, employmentStatus: 'employed' }, // 4000/mo -> Gr. 6 -> -1 = Gr. 5
+        b: { netAnnual: 24000, pct: 0 },
+      },
+    };
+    const res = calculateDeV1(scenario);
+    expect(res.warnings.some((w) => w.code === 'table_year_fallback')).toBe(false);
+    // Gr. 5 in 2027: 597, 686, 803 minus 129.50 each = 467.50, 556.50, 673.50 -> 1,697.50/mo = 20,370/yr
+    expect(res.childSupport.betweenParentsTransfer?.annualAmount).toBeCloseTo(20370, 2);
+
+    // Mangelfall preserves 2027 employed Selbstbehalt of 1,490 €/mo
+    const mf = calculateDeV1({
+      ...scenario,
+      parents: {
+        a: { netAnnual: 24000, pct: 0, employmentStatus: 'employed' }, // 2000/mo -> avail 510/mo
+        b: { netAnnual: 18000, pct: 0 },
+      },
+    });
+    expect(mf.childSupport.betweenParentsTransfer?.monthlyAmount).toBeCloseTo(510, 2);
+    expect(mf.warnings.find((w) => w.code === 'de_mangelfall_scaling')?.params?.sbMonthly).toBe(1490);
+  });
+
+  it('Mangelfall § 1609 BGB prioritizes minor (Rank 1) ahead of adult 18+ (Rank 4)', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'de_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2018-01', careShareA: 0 }, // minor age 9 -> Gr. 1 Zahlbetrag 571 - 129.50 = 441.50/mo
+      children: [
+        { id: 'child_2', birth: '2006-01', careShareA: 0, payoutMode: 'direct_to_child' }, // adult 21 -> Rank 4
+      ],
+      parents: {
+        a: { netAnnual: 24000, pct: 0, employmentStatus: 'employed' }, // 2000/mo -> avail 510/mo
+        b: { netAnnual: 24000, pct: 0 },
+      },
+    };
+    const res = calculateDeV1(scenario);
+    // Minor gets full Gr. 1 claim (441.50/mo), adult gets only remaining mass (510 - 441.50 = 68.50/mo)
+    const minor = res.childSupport.perChild.find((c) => c.childId === 'child_1')!;
+    const adult = res.childSupport.perChild.find((c) => c.childId === 'child_2')!;
+    expect(minor.parentBreakdown.parent_a.contribution).toBeCloseTo(441.5 * 12, 2);
+    expect(adult.parentBreakdown.parent_a.contribution).toBeCloseTo(68.5 * 12, 2);
+    expect(res.trace.some((t) => t.code === 'de_mangelfall_parent_a')).toBe(true);
+  });
+
+  it('Mangelfall Einsatzbetrag-Methode distributes solely by Group-1 Einsatzbeträge for minors', () => {
+    // 2 minors: child_1 (age 4 -> 2027 Gr. 1 = 497 - 129.50 = 367.50) has high childcare cost;
+    // child_2 (age 14 -> 2027 Gr. 1 = 669 - 129.50 = 539.50) has none.
+    // Total Einsatzbetrag = 907/mo; available = 453.50/mo (exact 50% Einsatzbetrag quote).
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'de_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2023-01', careShareA: 0, childcareCostAnnual: 6000 },
+      children: [{ id: 'child_2', birth: '2013-01', careShareA: 0 }],
+      parents: {
+        a: { netAnnual: 23322, pct: 0, employmentStatus: 'employed' }, // 1943.50/mo -> avail 453.50/mo
+        b: { netAnnual: 18000, pct: 0 },
+      },
+    };
+    const res = calculateDeV1(scenario);
+    const c1 = res.childSupport.perChild.find((c) => c.childId === 'child_1')!;
+    const c2 = res.childSupport.perChild.find((c) => c.childId === 'child_2')!;
+    expect(c1.parentBreakdown.parent_a.contribution / 12).toBeCloseTo(367.5 * 0.5, 1);
+    expect(c2.parentBreakdown.parent_a.contribution / 12).toBeCloseTo(539.5 * 0.5, 1);
+    expect(res.shortfalls?.[0].scalingFactor).toBeCloseTo(0.5, 2);
+  });
 });

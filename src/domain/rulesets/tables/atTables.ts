@@ -102,6 +102,36 @@ export const AT_TABLES: Readonly<Record<number, AtYearTable>> = {
     spousalSingleEarnerRate: 0.33,
     spousalDualEarnerCombinedRate: 0.4,
   },
+  2027: {
+    year: 2027,
+    regelbedarfMonthly: {
+      '0-5': 370,
+      '6-9': 470,
+      '10-14': 580,
+      '15-19': 720,
+      '20+': 830,
+    },
+    existenzminimumMonthlyInfo: 1351,
+    unterhaltsabsetzbetragMonthlyInfo: [39, 58, 77],
+    familienbonusPlusAnnual: {
+      under18: 2000.16,
+      age18Plus: 700.08,
+    },
+    familienbeihilfeMonthly: {
+      '0-2': 138.4,
+      '3-9': 148.0,
+      '10-18': 171.8,
+      '19+': 200.4,
+    },
+    geschwisterStaffelMonthly: [0, 8.6, 21.1, 32.1, 38.9, 43.4, 63.1],
+    kinderabsetzbetragMonthly: 70.9,
+    schulstartgeldAnnual: 121.4,
+    extendedContactThresholdCare: 0.15,
+    extendedContactStepPerDay: 0.1,
+    extendedContactMaxReduction: 0.35,
+    spousalSingleEarnerRate: 0.33,
+    spousalDualEarnerCombinedRate: 0.4,
+  },
 };
 
 export function resolveAtTable(year: number): { table: AtYearTable; fallbackUsed: boolean } {
@@ -134,5 +164,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "ABGB § 231 / OGH Prozentmethode, FLAG, EStG",
   sourceUrl: "https://www.ris.bka.gv.at/",
   status: 'orientation_estimate',
-  asOf: '2026-01',
+  modelDepth: 'guideline_formula',
+  asOf: '2027-01',
 };

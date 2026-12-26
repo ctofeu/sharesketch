@@ -80,5 +80,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Family Law (Maintenance of Spouses and Children) Act",
   sourceUrl: "https://www.irishstatutebook.ie/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

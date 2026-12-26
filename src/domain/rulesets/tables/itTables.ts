@@ -84,5 +84,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Codice Civile Art. 337-ter, D.Lgs. 230/2021 (Assegno Unico)",
   sourceUrl: "https://www.normattiva.it/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

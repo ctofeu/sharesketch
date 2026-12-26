@@ -54,5 +54,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Lov om børns forsørgelse (Normalbidrag)",
   sourceUrl: "https://familieretshuset.dk/",
   status: 'orientation_estimate',
+  modelDepth: 'statutory_table',
   asOf: '2026-01',
 };

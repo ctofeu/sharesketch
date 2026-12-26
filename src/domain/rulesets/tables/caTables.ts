@@ -76,5 +76,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Federal Child Support Guidelines (SOR/97-175)",
   sourceUrl: "https://laws-lois.justice.gc.ca/",
   status: 'orientation_estimate',
+  modelDepth: 'statutory_table',
   asOf: '2026-01',
 };

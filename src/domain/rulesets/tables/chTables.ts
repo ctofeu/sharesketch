@@ -14,7 +14,7 @@ export interface ChYearTable {
   };
 }
 
-const CH_BASE_2025_2026 = {
+const CH_BASE_2025_2027 = {
   grundbetragSingleMonthly: 1200,
   grundbetragSingleParentMonthly: 1350,
   grundbetragChildUnder10Monthly: 400,
@@ -29,8 +29,9 @@ const CH_BASE_2025_2026 = {
 };
 
 export const CH_TABLES: Readonly<Record<number, ChYearTable>> = {
-  2025: { year: 2025, ...CH_BASE_2025_2026 },
-  2026: { year: 2026, ...CH_BASE_2025_2026 },
+  2025: { year: 2025, ...CH_BASE_2025_2027 },
+  2026: { year: 2026, ...CH_BASE_2025_2027 },
+  2027: { year: 2027, ...CH_BASE_2025_2027 },
 };
 
 export function resolveChTable(year: number): { table: ChYearTable; fallbackUsed: boolean } {
@@ -102,5 +103,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "ZGB Art. 276 ff. (BGE 147 III 265), FamZG",
   sourceUrl: "https://www.fedlex.admin.ch/",
   status: 'orientation_estimate',
-  asOf: '2026-01',
+  modelDepth: 'guideline_formula',
+  asOf: '2027-01',
 };

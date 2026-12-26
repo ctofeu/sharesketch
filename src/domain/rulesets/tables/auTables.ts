@@ -91,5 +91,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Child Support (Assessment) Act 1989 (Services Australia)",
   sourceUrl: "https://www.servicesaustralia.gov.au/",
   status: 'orientation_estimate',
+  modelDepth: 'statutory_table',
   asOf: '2026-01',
 };

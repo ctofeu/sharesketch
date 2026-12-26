@@ -39,5 +39,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Družinski zakonik (DZ)",
   sourceUrl: "https://www.gov.si/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

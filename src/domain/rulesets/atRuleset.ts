@@ -384,11 +384,13 @@ export function calculateAtV1(
 
   // Informational Familienbonus Plus & Unterhaltsabsetzbetrag note (OGH: maintenance-neutral!)
   let totalFamilienbonusAnnual = 0;
+  let hasSupportedChildAge4Plus = false;
   for (let i = 0; i < allChildren.length; i++) {
     const childResult = perChild[i];
     const hasSupport = childResult.transfers.some((t) => t.annualAmount >= RULESET_EPSILON);
     if (!hasSupport) continue;
     const ageEnd = resolvedAges[i].representativeAge;
+    if (ageEnd >= 4) hasSupportedChildAge4Plus = true;
     totalFamilienbonusAnnual +=
       ageEnd < 18 ? table.familienbonusPlusAnnual.under18 : table.familienbonusPlusAnnual.age18Plus;
   }
@@ -396,6 +398,10 @@ export function calculateAtV1(
     const [uab1, uab2, uab3] = table.unterhaltsabsetzbetragMonthlyInfo;
     const formattedFbp = totalFamilienbonusAnnual.toFixed(2);
     const formattedHalf = (totalFamilienbonusAnnual * 0.5).toFixed(2);
+    const split2027Note =
+      payload.year >= 2027 && hasSupportedChildAge4Plus
+        ? '; ab 2027 (ab 4 J.): i. d. R. 50:50 oder 75:25'
+        : '';
     warnings.push({
       code: 'at_familienbonus_plus_info',
       severity: 'info',
@@ -407,7 +413,7 @@ export function calculateAtV1(
       code: 'at_tax_info',
       label: 'Familienbonus Plus (steuerlich, unterhaltsneutral)',
       value: normZero(totalFamilienbonusAnnual),
-      formula: `50/50 = ${formattedHalf} €/yr je Elternteil; UAB ${uab1}/${uab2}/${uab3} €/mo`,
+      formula: `50/50 = ${formattedHalf} €/yr je Elternteil; UAB ${uab1}/${uab2}/${uab3} €/mo${split2027Note}`,
     });
   }
 

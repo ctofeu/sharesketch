@@ -118,5 +118,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Code civil Art. 203 & Art. 301 / Méthode Renard",
   sourceUrl: "https://www.ejustice.just.fgov.be/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

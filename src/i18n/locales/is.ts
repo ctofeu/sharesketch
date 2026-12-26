@@ -45,7 +45,7 @@ export const UI_IS: UiCatalog = {
   modelRsV1Option: "Serbía (rs_v1 · drög)",
   modelMeV1Option: "Svartfjallaland (me_v1 · drög)",
   modelSiV1Option: "Slóvenía (si_v1 · drög)",
-  modelGenericOption: "Almennt (generic_v1)",
+  modelGenericOption: 'Almennt – önnur lönd (generic_v1)',
   modelBadge: "Líkan",
   languageLabel: "Tungumál",
   storageBadgeIndexedDb: "Staðbundið (IndexedDB)",

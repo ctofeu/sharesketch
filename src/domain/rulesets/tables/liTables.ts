@@ -101,5 +101,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "ABGB FL § 140, EheG FL, FamZG FL",
   sourceUrl: "https://www.gesetze.li/",
   status: 'orientation_estimate',
+  modelDepth: 'guideline_formula',
   asOf: '2026-01',
 };

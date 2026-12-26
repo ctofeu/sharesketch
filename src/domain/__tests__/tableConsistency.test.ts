@@ -83,8 +83,10 @@ function sampleMonthlyAmounts(country: GrossNetCountry): { low: number; high: nu
   }
 }
 
-describe('27-country table consistency suite (2025/2026 & 2027 fallback)', () => {
-  it('verifies all 27 national ruleset adapters have exact 2025/2026 tables and safe 2027 fallback', async () => {
+const MODELS_WITH_2027_TABLES = new Set<RulesetModelId>(['at_v1', 'de_v1', 'ch_v1']);
+
+describe('27-country table consistency suite (2025/2026, DACH 2027 & fallback)', () => {
+  it('verifies all 27 national ruleset adapters have exact 2025/2026 tables, exact 2027 for DACH, and safe fallback', async () => {
     expect(ALL_NATIONAL_MODEL_IDS.length).toBe(27);
 
     for (const modelId of ALL_NATIONAL_MODEL_IDS) {
@@ -115,11 +117,27 @@ describe('27-country table consistency suite (2025/2026 & 2027 fallback)', () =>
         ).toBe(false);
       }
 
-      const fallbackRes = adapter.calculate({ ...baseScenario, year: 2027 });
-      expect(Number.isFinite(fallbackRes.childSupport.totalDemand), `${modelId} 2027 finite`).toBe(
+      const res2027 = adapter.calculate({ ...baseScenario, year: 2027 });
+      expect(Number.isFinite(res2027.childSupport.totalDemand), `${modelId} 2027 finite`).toBe(
         true,
       );
-      expect(fallbackRes.childSupport.totalDemand, `${modelId} 2027 >= 0`).toBeGreaterThanOrEqual(0);
+      expect(res2027.childSupport.totalDemand, `${modelId} 2027 >= 0`).toBeGreaterThanOrEqual(0);
+      if (MODELS_WITH_2027_TABLES.has(modelId)) {
+        expect(
+          res2027.warnings.some((w) => w.code === 'table_year_fallback'),
+          `${modelId} 2027 must not trigger table_year_fallback`,
+        ).toBe(false);
+        const res2028 = adapter.calculate({ ...baseScenario, year: 2028 });
+        expect(
+          res2028.warnings.some((w) => w.code === 'table_year_fallback'),
+          `${modelId} 2028 should trigger table_year_fallback`,
+        ).toBe(true);
+      } else {
+        expect(
+          res2027.warnings.some((w) => w.code === 'table_year_fallback'),
+          `${modelId} 2027 should trigger table_year_fallback`,
+        ).toBe(true);
+      }
     }
   });
 
@@ -176,6 +194,9 @@ describe('27-country table consistency suite (2025/2026 & 2027 fallback)', () =>
         `${key} sourceUrl must be https://`,
       ).toBe(true);
       expect(['official_table', 'orientation_estimate']).toContain(mod.TABLE_META!.status);
+      expect(['statutory_table', 'guideline_formula', 'proportional_heuristic']).toContain(
+        mod.TABLE_META!.modelDepth,
+      );
       expect(mod.TABLE_META!.asOf.length, `${key} asOf`).toBeGreaterThan(3);
     }
   });

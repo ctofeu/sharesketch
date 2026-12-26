@@ -36,5 +36,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Barnalög nr. 76/2003 (Tryggingastofnun)",
   sourceUrl: "https://island.is/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

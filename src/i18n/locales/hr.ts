@@ -45,7 +45,7 @@ export const UI_HR: UiCatalog = {
   modelNoV1Option: "Norveška (no_v1 · nacrt)",
   modelFiV1Option: "Finska (fi_v1 · nacrt)",
   modelIsV1Option: "Island (is_v1 · nacrt)",
-  modelGenericOption: "Generički (generic_v1)",
+  modelGenericOption: 'Generički – ostale zemlje (generic_v1)',
   modelBadge: "Model",
   languageLabel: "Jezik",
   storageBadgeIndexedDb: "Lokalno (IndexedDB)",

@@ -36,5 +36,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Porodični zakon CG čl. 265",
   sourceUrl: "https://www.gov.me/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

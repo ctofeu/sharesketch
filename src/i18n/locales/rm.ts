@@ -182,7 +182,7 @@ export const UI_RM: UiCatalog = {
   btnClearAllLocalData: 'Stizzar tuttas datas localas',
   statusAllLocalDataCleared: 'Tuttas datas localas èn vegnidas stizzadas.',
   modelSelectLabel: 'Model da calcul',
-  modelGenericOption: 'Generic (generic_v1)',
+  modelGenericOption: 'Generic – auters pajais (generic_v1)',
   modelAtV1Option: 'Austria (at_v1 · sboz)',
   modelDeV1Option: 'Germania (de_v1 · sboz)',
   modelChV1Option: 'Svizra (ch_v1 · sboz)',

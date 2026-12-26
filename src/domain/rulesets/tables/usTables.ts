@@ -152,5 +152,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Income Shares Model & IRS Child Tax Credit",
   sourceUrl: "https://www.acf.hhs.gov/css",
   status: 'orientation_estimate',
+  modelDepth: 'guideline_formula',
   asOf: '2026-01',
 };

@@ -182,7 +182,7 @@ export const UI_NL: UiCatalog = {
   btnClearAllLocalData: 'Alle lokale gegevens wissen',
   statusAllLocalDataCleared: 'Alle lokaal opgeslagen gegevens zijn gewist.',
   modelSelectLabel: 'Rekenmodel',
-  modelGenericOption: 'Generiek (generic_v1)',
+  modelGenericOption: 'Generiek – overige landen (generic_v1)',
   modelAtV1Option: 'Oostenrijk (at_v1 · ontwerp)',
   modelDeV1Option: 'Duitsland (de_v1 · ontwerp)',
   modelChV1Option: 'Zwitserland (ch_v1 · ontwerp)',

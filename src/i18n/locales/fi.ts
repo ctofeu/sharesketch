@@ -45,7 +45,7 @@ export const UI_FI: UiCatalog = {
   modelRsV1Option: "Serbia (rs_v1 · luonnos)",
   modelMeV1Option: "Montenegro (me_v1 · luonnos)",
   modelSiV1Option: "Slovenia (si_v1 · luonnos)",
-  modelGenericOption: "Yleinen (generic_v1)",
+  modelGenericOption: 'Yleinen – muut maat (generic_v1)',
   modelBadge: "Malli",
   languageLabel: "Kieli",
   storageBadgeIndexedDb: "Paikallinen (IndexedDB)",

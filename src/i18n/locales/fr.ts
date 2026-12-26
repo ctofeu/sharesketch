@@ -182,7 +182,7 @@ export const UI_FR: UiCatalog = {
   btnClearAllLocalData: 'Effacer toutes les données locales',
   statusAllLocalDataCleared: 'Toutes les données locales ont été effacées.',
   modelSelectLabel: 'Modèle de calcul',
-  modelGenericOption: 'Générique (generic_v1)',
+  modelGenericOption: 'Générique – autres pays (generic_v1)',
   modelAtV1Option: 'Autriche (at_v1 · brouillon)',
   modelDeV1Option: 'Allemagne (de_v1 · brouillon)',
   modelChV1Option: 'Suisse (ch_v1 · brouillon)',

@@ -43,5 +43,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Föräldrabalken kap. 7 (Försäkringskassan)",
   sourceUrl: "https://www.forsakringskassan.se/",
   status: 'orientation_estimate',
+  modelDepth: 'guideline_formula',
   asOf: '2026-01',
 };

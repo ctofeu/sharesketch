@@ -35,5 +35,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Porodični zakon (FBiH/RS/BD)",
   sourceUrl: "https://fmrsp.gov.ba/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

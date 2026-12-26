@@ -42,5 +42,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Obiteljski zakon (NN 103/15, min. iznosi)",
   sourceUrl: "https://mrosp.gov.hr/",
   status: 'orientation_estimate',
+  modelDepth: 'proportional_heuristic',
   asOf: '2026-01',
 };

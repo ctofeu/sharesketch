@@ -136,4 +136,41 @@ describe('core jurisdiction reference calculation cases (AT, DE, CH)', () => {
     const r2 = ch.calculate(manko);
     expect(r2.warnings.some((w) => w.code === 'ch_manko_detected')).toBe(true);
   });
+
+  it('AT 2027 & CH 2027: updated Regelbedarf/Luxusgrenze, UAB 39/58/77, Familienbonus split note, and zero fallback', async () => {
+    const at = await loadV2RulesetAdapter('at_v1');
+    const atHigh: V2ScenarioPayload = {
+      v: 2,
+      modelId: 'at_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0, c: 'AT' }, // age 8 -> 6-9 tier
+      parents: {
+        a: { netAnnual: 240000, pct: 0 },
+        b: { netAnnual: 12000, pct: 0 },
+      },
+    };
+    const rAt = at.calculate(atHigh);
+    expect(rAt.warnings.some((w) => w.code === 'table_year_fallback')).toBe(false);
+    // 2027 Regelbedarf (6–9) = 470 €/mo -> Luxusgrenze 2.0× = 940 €/mo = 11,280 €/yr
+    expect(rAt.childSupport.betweenParentsTransfer?.annualAmount).toBeCloseTo(11280, 2);
+    const fbpWarn = rAt.warnings.find((w) => w.code === 'at_familienbonus_plus_info');
+    expect(fbpWarn?.params?.uab1).toBe(39);
+    expect(fbpWarn?.params?.uab2).toBe(58);
+    expect(fbpWarn?.params?.uab3).toBe(77);
+    const fbpTrace = rAt.trace.find((t) => t.code === 'at_tax_info');
+    expect(fbpTrace?.formula).toContain('ab 2027');
+
+    const ch = await loadV2RulesetAdapter('ch_v1');
+    const rCh = ch.calculate({
+      v: 2,
+      modelId: 'ch_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2022-01', careShareA: 0, c: 'CH' },
+      parents: {
+        a: { netAnnual: 96000, pct: 0 },
+        b: { netAnnual: 24000, pct: 0 },
+      },
+    });
+    expect(rCh.warnings.some((w) => w.code === 'table_year_fallback')).toBe(false);
+  });
 });

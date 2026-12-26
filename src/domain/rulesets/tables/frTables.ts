@@ -86,5 +86,6 @@ export const TABLE_META: TableSourceMeta = {
   legalBasis: "Code civil Art. 371-2, Table de référence Justice",
   sourceUrl: "https://www.service-public.fr/",
   status: 'orientation_estimate',
+  modelDepth: 'statutory_table',
   asOf: '2026-01',
 };
