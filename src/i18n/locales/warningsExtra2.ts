@@ -173,6 +173,29 @@ export function formatExtraLocaleWarning2(
   ctx: WarningFormatterCtx,
 ): string {
   const dict = MESSAGES[locale];
+  const GN_LOCAL_PREFIX: Readonly<Record<ExtraLocale2, string>> = {
+    es: 'orientación fiscal no vinculante',
+    da: 'uforpligtende skatteorientering',
+    sv: 'ej bindande skatteorientering',
+    nb: 'uforpliktende skatteorientering',
+    fi: 'ei-sitova vero-ohjeistus',
+    is: 'óbindandi skattaviðmiðun',
+    hr: 'neobvezujuća porezna orijentacija',
+    bs: 'neobavezujuća porezna orijentacija',
+    sr: 'neobavezujuća poreska orijentacija',
+    sl: 'nezavezujoča davčna orientacija',
+  };
+  const GN_DETAILS: Readonly<Record<string, string>> = {
+    be_gn_municipal_hint: 'BE · RSZ/ONSS + IPP + ~7 %',
+    it_gn_irpef_hint: 'IT · INPS + IRPEF (23/35/43 %) + ~2 %',
+    lu_gn_class1_hint: 'LU · Classe 1 (0–42 %) + 7 %',
+    li_gn_orientation_hint: 'LI · AHV/IV/FAK/ALV + BVG',
+    ie_gn_paye_usc_hint: 'IE · PAYE (20/40 %) + PRSI + USC',
+    nz_gn_paye_acc_hint: 'NZ · PAYE (10,5–39 %) + ACC',
+  };
+  if (warning.code in GN_DETAILS) {
+    return `${GN_DETAILS[warning.code]} — ${GN_LOCAL_PREFIX[locale]}.`;
+  }
   if (warning.code in dict && warning.code !== 'fallbackSuffix') {
     const base = dict[warning.code];
     const who = ctx.parent || (ctx.str('parentIds') ? ctx.fmtParentList(ctx.str('parentIds')) : '');

@@ -871,3 +871,287 @@ export const FI_GROSS_NET_TABLES: Readonly<Record<number, FiGrossNetTable>> = {
 export function resolveFiGrossNetTable(year: number) {
   return resolveNearestTable(FI_GROSS_NET_TABLES, year);
 }
+
+// ---- BE (EUR) ----
+export interface BeGrossNetTable {
+  readonly year: number;
+  readonly rszEmployedRate: number;
+  readonly seRate: number;
+  readonly seCap: number;
+  readonly taxFreeAllowance: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly municipalSurtaxRate: number;
+}
+
+export const BE_GROSS_NET_TABLES: Readonly<Record<number, BeGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    rszEmployedRate: 0.1307,
+    seRate: 0.205,
+    seCap: 108238,
+    taxFreeAllowance: 10570,
+    brackets: [
+      { upperBound: 15820, rate: 0.25 },
+      { upperBound: 27920, rate: 0.4 },
+      { upperBound: 48320, rate: 0.45 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.5 },
+    ],
+    municipalSurtaxRate: 0.07,
+  },
+  2026: {
+    year: 2026,
+    rszEmployedRate: 0.1307,
+    seRate: 0.205,
+    seCap: 111500,
+    taxFreeAllowance: 10910,
+    brackets: [
+      { upperBound: 16320, rate: 0.25 },
+      { upperBound: 28800, rate: 0.4 },
+      { upperBound: 49840, rate: 0.45 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.5 },
+    ],
+    municipalSurtaxRate: 0.07,
+  },
+};
+
+export function resolveBeGrossNetTable(year: number) {
+  return resolveNearestTable(BE_GROSS_NET_TABLES, year);
+}
+
+// ---- IT (EUR) ----
+export interface ItGrossNetTable {
+  readonly year: number;
+  readonly inpsEmployedRate: number;
+  readonly inpsEmployedCap: number;
+  readonly inpsSeRate: number;
+  readonly inpsSeCap: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly workCreditMax: number;
+  readonly addizionaliRate: number;
+}
+
+export const IT_GROSS_NET_TABLES: Readonly<Record<number, ItGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    inpsEmployedRate: 0.0919,
+    inpsEmployedCap: 119650,
+    inpsSeRate: 0.24,
+    inpsSeCap: 119650,
+    brackets: [
+      { upperBound: 28000, rate: 0.23 },
+      { upperBound: 50000, rate: 0.35 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.43 },
+    ],
+    workCreditMax: 1955,
+    addizionaliRate: 0.02,
+  },
+  2026: {
+    year: 2026,
+    inpsEmployedRate: 0.0919,
+    inpsEmployedCap: 122000,
+    inpsSeRate: 0.24,
+    inpsSeCap: 122000,
+    brackets: [
+      { upperBound: 28000, rate: 0.23 },
+      { upperBound: 50000, rate: 0.35 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.43 },
+    ],
+    workCreditMax: 1955,
+    addizionaliRate: 0.02,
+  },
+};
+
+export function resolveItGrossNetTable(year: number) {
+  return resolveNearestTable(IT_GROSS_NET_TABLES, year);
+}
+
+// ---- LU (EUR) ----
+export interface LuGrossNetTable {
+  readonly year: number;
+  readonly ssEmployedRate: number;
+  readonly ssCapAnnual: number;
+  readonly ssSeRate: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly solidaritySurchargeRate: number;
+}
+
+export const LU_GROSS_NET_TABLES: Readonly<Record<number, LuGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    ssEmployedRate: 0.1245,
+    ssCapAnnual: 158268,
+    ssSeRate: 0.245,
+    brackets: [
+      { upperBound: 13230, rate: 0 },
+      { upperBound: 15435, rate: 0.08 },
+      { upperBound: 24255, rate: 0.16 },
+      { upperBound: 37485, rate: 0.26 },
+      { upperBound: 52920, rate: 0.34 },
+      { upperBound: 110403, rate: 0.39 },
+      { upperBound: 165600, rate: 0.4 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.42 },
+    ],
+    solidaritySurchargeRate: 0.07,
+  },
+  2026: {
+    year: 2026,
+    ssEmployedRate: 0.1245,
+    ssCapAnnual: 162200,
+    ssSeRate: 0.245,
+    brackets: [
+      { upperBound: 13560, rate: 0 },
+      { upperBound: 15820, rate: 0.08 },
+      { upperBound: 24860, rate: 0.16 },
+      { upperBound: 38420, rate: 0.26 },
+      { upperBound: 54240, rate: 0.34 },
+      { upperBound: 113160, rate: 0.39 },
+      { upperBound: 169740, rate: 0.4 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.42 },
+    ],
+    solidaritySurchargeRate: 0.07,
+  },
+};
+
+export function resolveLuGrossNetTable(year: number) {
+  return resolveNearestTable(LU_GROSS_NET_TABLES, year);
+}
+
+// ---- LI (CHF) ----
+export interface LiGrossNetTable {
+  readonly year: number;
+  readonly ahvIvFakAlvRate: number;
+  readonly bvgRate: number;
+  readonly bvgCoordinationThreshold: number;
+  readonly seAhvRate: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly municipalMultiplier: number;
+}
+
+export const LI_GROSS_NET_TABLES: Readonly<Record<number, LiGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    ahvIvFakAlvRate: 0.0535,
+    bvgRate: 0.05,
+    bvgCoordinationThreshold: 14760,
+    seAhvRate: 0.096,
+    brackets: [
+      { upperBound: 15000, rate: 0 },
+      { upperBound: 20000, rate: 0.01 },
+      { upperBound: 40000, rate: 0.03 },
+      { upperBound: 70000, rate: 0.045 },
+      { upperBound: 100000, rate: 0.06 },
+      { upperBound: 150000, rate: 0.07 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.08 },
+    ],
+    municipalMultiplier: 1.5, // total effective = state * (1 + 1.5) ≈ up to 20–22%
+  },
+  2026: {
+    year: 2026,
+    ahvIvFakAlvRate: 0.0535,
+    bvgRate: 0.05,
+    bvgCoordinationThreshold: 15120,
+    seAhvRate: 0.096,
+    brackets: [
+      { upperBound: 15000, rate: 0 },
+      { upperBound: 20000, rate: 0.01 },
+      { upperBound: 40000, rate: 0.03 },
+      { upperBound: 70000, rate: 0.045 },
+      { upperBound: 100000, rate: 0.06 },
+      { upperBound: 150000, rate: 0.07 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.08 },
+    ],
+    municipalMultiplier: 1.5,
+  },
+};
+
+export function resolveLiGrossNetTable(year: number) {
+  return resolveNearestTable(LI_GROSS_NET_TABLES, year);
+}
+
+// ---- IE (EUR) ----
+export interface IeGrossNetTable {
+  readonly year: number;
+  readonly standardRateBand: number;
+  readonly baseRate: number;
+  readonly higherRate: number;
+  readonly personalAndEmployeeCredits: number;
+  readonly prsiRate: number;
+  readonly uscExemptThreshold: number;
+  readonly uscBrackets: readonly { readonly upperBound: number; readonly rate: number }[];
+}
+
+export const IE_GROSS_NET_TABLES: Readonly<Record<number, IeGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    standardRateBand: 44000,
+    baseRate: 0.2,
+    higherRate: 0.4,
+    personalAndEmployeeCredits: 4000,
+    prsiRate: 0.041,
+    uscExemptThreshold: 13000,
+    uscBrackets: [
+      { upperBound: 12012, rate: 0.005 },
+      { upperBound: 27382, rate: 0.02 },
+      { upperBound: 70044, rate: 0.03 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.08 },
+    ],
+  },
+  2026: {
+    year: 2026,
+    standardRateBand: 45000,
+    baseRate: 0.2,
+    higherRate: 0.4,
+    personalAndEmployeeCredits: 4000,
+    prsiRate: 0.042,
+    uscExemptThreshold: 13000,
+    uscBrackets: [
+      { upperBound: 12012, rate: 0.005 },
+      { upperBound: 28700, rate: 0.02 },
+      { upperBound: 70044, rate: 0.03 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.08 },
+    ],
+  },
+};
+
+export function resolveIeGrossNetTable(year: number) {
+  return resolveNearestTable(IE_GROSS_NET_TABLES, year);
+}
+
+// ---- NZ (NZD) ----
+export interface NzGrossNetTable {
+  readonly year: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly accLevyRate: number;
+  readonly accCap: number;
+}
+
+export const NZ_GROSS_NET_TABLES: Readonly<Record<number, NzGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    brackets: [
+      { upperBound: 15600, rate: 0.105 },
+      { upperBound: 53500, rate: 0.175 },
+      { upperBound: 78100, rate: 0.3 },
+      { upperBound: 180000, rate: 0.33 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.39 },
+    ],
+    accLevyRate: 0.016,
+    accCap: 142283,
+  },
+  2026: {
+    year: 2026,
+    brackets: [
+      { upperBound: 15600, rate: 0.105 },
+      { upperBound: 53500, rate: 0.175 },
+      { upperBound: 78100, rate: 0.3 },
+      { upperBound: 180000, rate: 0.33 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.39 },
+    ],
+    accLevyRate: 0.0167,
+    accCap: 152790,
+  },
+};
+
+export function resolveNzGrossNetTable(year: number) {
+  return resolveNearestTable(NZ_GROSS_NET_TABLES, year);
+}

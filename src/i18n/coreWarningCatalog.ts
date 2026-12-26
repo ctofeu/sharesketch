@@ -392,6 +392,18 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
         return 'Norwegen-Orientierung: Trygdeavgift, Minstefradrag, 22 % Basissteuer + 5-stufige Trinnskatt.';
       case 'fi_gn_municipal_hint':
         return 'Finnland-Orientierung: Pension/UI (~7,95 %), Ø Kommunalsteuer (~7,5 %), Staatssteuer + Työtulovähennys.';
+      case 'be_gn_municipal_hint':
+        return 'Belgien-Orientierung: RSZ/ONSS (13,07 %) bzw. Selbständige (~20,5 %), Steuerfreibetrag, progressive Stufen + ~7 % Gemeindesteuer.';
+      case 'it_gn_irpef_hint':
+        return 'Italien-Orientierung: INPS (9,19 % / ~24 %), 3-stufige IRPEF (23/35/43 %), Arbeitnehmerabsetzbetrag + ~2 % Addizionali.';
+      case 'lu_gn_class1_hint':
+        return 'Luxemburg-Orientierung: Steuerklasse 1 (0–42 %), 7 % Solidaritätszuschlag + Sozialbeiträge bis Deckel.';
+      case 'li_gn_orientation_hint':
+        return 'Liechtenstein-Orientierung: AHV/IV/FAK/ALV (~5,35 %), BVG (~5 % über Koordinationsabzug) + Landes-/Gemeindesteuer.';
+      case 'ie_gn_paye_usc_hint':
+        return 'Irland-Orientierung: PAYE (20 %/40 %), Personal/Employee Credits (4.000 €), PRSI + USC-Stufen.';
+      case 'nz_gn_paye_acc_hint':
+        return 'Neuseeland-Orientierung: Progressive PAYE-Stufen (10,5–39 %) + ACC Earners’ Levy bis Deckel.';
       default:
         return warning.message;
     }
@@ -751,6 +763,18 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
       return 'NO orientation uses trygdeavgift, minstefradrag, 22% base tax, and 5-step trinnskatt.';
     case 'fi_gn_municipal_hint':
       return 'FI orientation uses employee pension+UI (~7.95%), average municipal tax (~7.5%), progressive state tax, and työtulovähennys.';
+    case 'be_gn_municipal_hint':
+      return 'BE orientation uses RSZ/ONSS (13.07%) or self-employed rate (~20.5%), tax-free allowance, progressive brackets, and ~7% municipal surtax.';
+    case 'it_gn_irpef_hint':
+      return 'IT orientation uses INPS (9.19% employed / ~24% self-employed), 3-tier IRPEF (23/35/43%), employment credit, and ~2% addizionali.';
+    case 'lu_gn_class1_hint':
+      return 'LU orientation uses Class 1 progressive brackets (0%–42%), 7% solidarity surcharge, and social contributions up to cap.';
+    case 'li_gn_orientation_hint':
+      return 'LI orientation uses AHV/IV/FAK/ALV (~5.35%) + indicative BVG (~5% above threshold) and state + municipal surcharge.';
+    case 'ie_gn_paye_usc_hint':
+      return 'IE orientation uses PAYE (20%/40%), Personal + Employee credits (€4,000), PRSI, and USC bands.';
+    case 'nz_gn_paye_acc_hint':
+      return 'NZ orientation uses progressive PAYE brackets (10.5%–39%) and ACC Earners’ Levy up to the annual cap.';
     default:
       return warning.message;
   }

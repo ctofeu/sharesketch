@@ -359,6 +359,18 @@ export function formatExtraLocaleWarning(
         return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
       case 'fi_gn_municipal_hint':
         return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
+      case 'be_gn_municipal_hint':
+        return 'BE: RSZ/ONSS (13,07 % / ~20,5 %) + IRPP + ~7 % taxe communale.';
+      case 'it_gn_irpef_hint':
+        return 'IT: INPS (9,19 % / ~24 %) + IRPEF (23/35/43 %) + ~2 % addizionali.';
+      case 'lu_gn_class1_hint':
+        return 'LU: Classe 1 (0–42 %) + 7 % solidarité + cotisations sociales.';
+      case 'li_gn_orientation_hint':
+        return 'LI: AHV/IV/FAK/ALV (~5,35 %) + BVG (~5 %) + Erwerbssteuer.';
+      case 'ie_gn_paye_usc_hint':
+        return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
+      case 'nz_gn_paye_acc_hint':
+        return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
       default:
         return warning.message;
     }
@@ -708,6 +720,18 @@ export function formatExtraLocaleWarning(
         return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
       case 'fi_gn_municipal_hint':
         return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
+      case 'be_gn_municipal_hint':
+        return 'BE: RSZ/ONSS (13,07 % / ~20,5 %) + IRPP + ~7 % taxe communale.';
+      case 'it_gn_irpef_hint':
+        return 'IT: INPS (9,19 % / ~24 %) + IRPEF (23/35/43 %) + ~2 % addizionali.';
+      case 'lu_gn_class1_hint':
+        return 'LU: Classe 1 (0–42 %) + 7 % solidarité + cotisations sociales.';
+      case 'li_gn_orientation_hint':
+        return 'LI: AHV/IV/FAK/ALV (~5,35 %) + BVG (~5 %) + Erwerbssteuer.';
+      case 'ie_gn_paye_usc_hint':
+        return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
+      case 'nz_gn_paye_acc_hint':
+        return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
       default:
         return warning.message;
     }
@@ -1057,6 +1081,18 @@ export function formatExtraLocaleWarning(
         return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
       case 'fi_gn_municipal_hint':
         return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
+      case 'be_gn_municipal_hint':
+        return 'BE: RSZ/ONSS (13,07 % / ~20,5 %) + IRPP + ~7 % taxe communale.';
+      case 'it_gn_irpef_hint':
+        return 'IT: INPS (9,19 % / ~24 %) + IRPEF (23/35/43 %) + ~2 % addizionali.';
+      case 'lu_gn_class1_hint':
+        return 'LU: Classe 1 (0–42 %) + 7 % solidarité + cotisations sociales.';
+      case 'li_gn_orientation_hint':
+        return 'LI: AHV/IV/FAK/ALV (~5,35 %) + BVG (~5 %) + Erwerbssteuer.';
+      case 'ie_gn_paye_usc_hint':
+        return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
+      case 'nz_gn_paye_acc_hint':
+        return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
       default:
         return warning.message;
     }
@@ -1404,6 +1440,18 @@ export function formatExtraLocaleWarning(
         return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
       case 'fi_gn_municipal_hint':
         return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
+      case 'be_gn_municipal_hint':
+        return 'BE: RSZ/ONSS (13,07 % / ~20,5 %) + IRPP + ~7 % taxe communale.';
+      case 'it_gn_irpef_hint':
+        return 'IT: INPS (9,19 % / ~24 %) + IRPEF (23/35/43 %) + ~2 % addizionali.';
+      case 'lu_gn_class1_hint':
+        return 'LU: Classe 1 (0–42 %) + 7 % solidarité + cotisations sociales.';
+      case 'li_gn_orientation_hint':
+        return 'LI: AHV/IV/FAK/ALV (~5,35 %) + BVG (~5 %) + Erwerbssteuer.';
+      case 'ie_gn_paye_usc_hint':
+        return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
+      case 'nz_gn_paye_acc_hint':
+        return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
       default:
         return warning.message;
     }
@@ -1751,6 +1799,18 @@ export function formatExtraLocaleWarning(
       return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
     case 'fi_gn_municipal_hint':
       return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
+    case 'be_gn_municipal_hint':
+      return 'BE: RSZ/ONSS (13,07 % / ~20,5 %) + IPP + ~7 % taxe communale.';
+    case 'it_gn_irpef_hint':
+      return 'IT: INPS (9,19 % / ~24 %) + IRPEF (23/35/43 %) + ~2 % addizionali.';
+    case 'lu_gn_class1_hint':
+      return 'LU: Classe 1 (0–42 %) + 7 % solidarité + cotisations sociales.';
+    case 'li_gn_orientation_hint':
+      return 'LI: AHV/IV/FAK/ALV (~5,35 %) + BVG (~5 %) + Erwerbssteuer.';
+    case 'ie_gn_paye_usc_hint':
+      return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
+    case 'nz_gn_paye_acc_hint':
+      return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
     default:
       return warning.message;
   }

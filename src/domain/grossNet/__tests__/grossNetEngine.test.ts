@@ -433,4 +433,39 @@ describe('calculateGrossNet (position-based AT/DE/CH)', () => {
     expect(fi.warnings.some((w) => w.code === 'fi_gn_municipal_hint')).toBe(true);
     expect(fi.maintenanceNetAnnual).toBeGreaterThan(28000);
   });
+
+  it('computes BE, IT, LU, LI, IE, and NZ native gross-to-net calculations with progressive monotonicity', () => {
+    const cases = [
+      { country: 'BE' as const, currency: 'EUR', code: 'be_gn_municipal_hint', low: 2500, high: 5500, mult: 13 },
+      { country: 'IT' as const, currency: 'EUR', code: 'it_gn_irpef_hint', low: 2200, high: 5000, mult: 13 },
+      { country: 'LU' as const, currency: 'EUR', code: 'lu_gn_class1_hint', low: 3500, high: 7500, mult: 12 },
+      { country: 'LI' as const, currency: 'CHF', code: 'li_gn_orientation_hint', low: 4500, high: 9000, mult: 13 },
+      { country: 'IE' as const, currency: 'EUR', code: 'ie_gn_paye_usc_hint', low: 3000, high: 6500, mult: 12 },
+      { country: 'NZ' as const, currency: 'NZD', code: 'nz_gn_paye_acc_hint', low: 4000, high: 9000, mult: 12 },
+    ];
+    for (const c of cases) {
+      const lowRes = calculateGrossNet(
+        makeInput({
+          country: c.country,
+          year: 2026,
+          positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: c.low, multiplier: c.mult }],
+        }),
+      );
+      const highRes = calculateGrossNet(
+        makeInput({
+          country: c.country,
+          year: 2026,
+          positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: c.high, multiplier: c.mult }],
+        }),
+      );
+      expect(lowRes.currency).toBe(c.currency);
+      expect(lowRes.warnings.some((w) => w.code === c.code)).toBe(true);
+      expect(lowRes.maintenanceNetAnnual).toBeGreaterThan(0);
+      expect(lowRes.maintenanceNetAnnual).toBeLessThan(lowRes.grossTotalAnnual);
+      expect(highRes.maintenanceNetAnnual).toBeGreaterThan(lowRes.maintenanceNetAnnual);
+      expect(highRes.incomeTaxAnnual / highRes.grossTotalAnnual).toBeGreaterThan(
+        lowRes.incomeTaxAnnual / lowRes.grossTotalAnnual,
+      );
+    }
+  });
 });

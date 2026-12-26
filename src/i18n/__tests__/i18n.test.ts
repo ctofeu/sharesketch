@@ -270,6 +270,12 @@ describe('i18n catalogs & locale separation', () => {
         severity: 'info' as const,
         message: 'fallback',
       },
+      { code: 'be_gn_municipal_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'it_gn_irpef_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'lu_gn_class1_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'li_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'ie_gn_paye_usc_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'nz_gn_paye_acc_hint', severity: 'info' as const, message: 'fallback' },
     ];
 
     for (const w of samples) {

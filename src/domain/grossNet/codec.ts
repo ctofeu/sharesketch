@@ -116,6 +116,12 @@ const COUNTRIES = new Set<GrossNetCountry>([
   'SE',
   'NO',
   'FI',
+  'BE',
+  'IT',
+  'LU',
+  'LI',
+  'IE',
+  'NZ',
 ]);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
   'employed',

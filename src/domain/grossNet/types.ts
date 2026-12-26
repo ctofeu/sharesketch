@@ -11,6 +11,7 @@ export type GrossNetCurrency =
   | 'USD'
   | 'CAD'
   | 'AUD'
+  | 'NZD'
   | 'DKK'
   | 'SEK'
   | 'NOK';
@@ -72,7 +73,13 @@ export type GrossNetCountry =
   | 'DK'
   | 'SE'
   | 'NO'
-  | 'FI';
+  | 'FI'
+  | 'BE'
+  | 'IT'
+  | 'LU'
+  | 'LI'
+  | 'IE'
+  | 'NZ';
 export type GrossNetPositionKind =
   | 'employed'
   | 'self_employed'
@@ -208,16 +215,17 @@ export interface PrivateGrossNetEnvelope {
 
 export function defaultPaymentsForCountry(country: GrossNetCountry): 12 | 13 | 14 {
   if (country === 'AT' || country === 'ES') return 14;
-  if (country === 'CH') return 13;
+  if (country === 'CH' || country === 'LI' || country === 'IT' || country === 'BE') return 13;
   return 12;
 }
 
 export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
-  if (country === 'CH') return 'CHF';
+  if (country === 'CH' || country === 'LI') return 'CHF';
   if (country === 'UK') return 'GBP';
   if (country === 'US') return 'USD';
   if (country === 'CA') return 'CAD';
   if (country === 'AU') return 'AUD';
+  if (country === 'NZ') return 'NZD';
   if (country === 'DK') return 'DKK';
   if (country === 'SE') return 'SEK';
   if (country === 'NO') return 'NOK';
