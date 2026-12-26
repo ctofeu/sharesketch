@@ -323,33 +323,39 @@ export function GrossNetModal({
               value={input.country}
               onChange={(e) => handleCountryChange(e.target.value as GrossNetCountry)}
             >
-              <option value="AT">AT · EUR</option>
-              <option value="DE">DE · EUR</option>
-              <option value="CH">CH · CHF</option>
-              <option value="FR">FR · EUR</option>
-              <option value="NL">NL · EUR</option>
-              <option value="UK">UK · GBP</option>
-              <option value="US">US · USD</option>
-              <option value="CA">CA · CAD</option>
-              <option value="AU">AU · AUD</option>
-              <option value="ES">ES · EUR</option>
-              <option value="DK">DK · DKK</option>
-              <option value="SE">SE · SEK</option>
-              <option value="NO">NO · NOK</option>
-              <option value="FI">FI · EUR</option>
-              <option value="BE">BE · EUR</option>
-              <option value="IT">IT · EUR</option>
-              <option value="LU">LU · EUR</option>
-              <option value="LI">LI · CHF</option>
-              <option value="IE">IE · EUR</option>
-              <option value="NZ">NZ · NZD</option>
-              <option value="MT">MT · EUR</option>
-              <option value="IS">IS · ISK</option>
-              <option value="HR">HR · EUR</option>
-              <option value="BA">BA · BAM</option>
-              <option value="RS">RS · RSD</option>
-              <option value="ME">ME · EUR</option>
-              <option value="SI">SI · EUR</option>
+              <optgroup label={ui.modelGroupDach}>
+                <option value="AT">AT · EUR</option>
+                <option value="DE">DE · EUR</option>
+                <option value="CH">CH · CHF</option>
+                <option value="LI">LI · CHF</option>
+              </optgroup>
+              <optgroup label={ui.modelGroupEurope}>
+                <option value="BE">BE · EUR</option>
+                <option value="DK">DK · DKK</option>
+                <option value="ES">ES · EUR</option>
+                <option value="FI">FI · EUR</option>
+                <option value="FR">FR · EUR</option>
+                <option value="HR">HR · EUR</option>
+                <option value="IE">IE · EUR</option>
+                <option value="IS">IS · ISK</option>
+                <option value="IT">IT · EUR</option>
+                <option value="LU">LU · EUR</option>
+                <option value="ME">ME · EUR</option>
+                <option value="MT">MT · EUR</option>
+                <option value="NL">NL · EUR</option>
+                <option value="NO">NO · NOK</option>
+                <option value="BA">BA · BAM</option>
+                <option value="RS">RS · RSD</option>
+                <option value="SE">SE · SEK</option>
+                <option value="SI">SI · EUR</option>
+                <option value="UK">UK · GBP</option>
+              </optgroup>
+              <optgroup label={ui.modelGroupGlobal}>
+                <option value="AU">AU · AUD</option>
+                <option value="CA">CA · CAD</option>
+                <option value="NZ">NZ · NZD</option>
+                <option value="US">US · USD</option>
+              </optgroup>
             </select>
             <span className="badge badge-model">{result.tableYear}</span>
             {context.localRegion && (

@@ -1,5 +1,6 @@
 import type { NextAgeTransition } from '../domain/ageTransitions';
 import type { ChildBenefitCode, ChildBenefitsSummary } from '../domain/childBenefits';
+import type { ExampleScenarioId } from '../domain/exampleScenarios';
 import type { V2RulesetCalculationResult } from '../domain/rulesetAdapter';
 import type { SpecialNeedsSummary } from '../domain/specialNeeds';
 import type { SpousalSketchCode } from '../domain/v2Types';
@@ -26,6 +27,8 @@ interface ResultPanelProps {
   specialNeeds?: SpecialNeedsSummary;
   ageTransitions?: readonly NextAgeTransition[];
   onToggleChildBenefitsPool: (enabled: boolean) => void;
+  isAllIncomesZero?: boolean;
+  onLoadExample?: (id: ExampleScenarioId) => void;
   locale: Locale;
   ui: UiCatalog;
 }
@@ -173,6 +176,8 @@ export function ResultPanel({
   specialNeeds,
   ageTransitions,
   onToggleChildBenefitsPool,
+  isAllIncomesZero,
+  onLoadExample,
   locale,
   ui,
 }: ResultPanelProps) {
@@ -239,6 +244,28 @@ export function ResultPanel({
       <h2 id="result-heading" className="panel-heading">
         {ui.sectionResult}
       </h2>
+
+      {isAllIncomesZero && childSupport.totalDemand === 0 && onLoadExample && (
+        <div className="direct-child-notice empty-start-hint" role="note">
+          <span>{ui.emptyStartHint}</span>
+          <div className="empty-start-actions">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => onLoadExample('residenz')}
+            >
+              {ui.exampleResidenz}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => onLoadExample('wechselmodell')}
+            >
+              {ui.exampleWechselmodell}
+            </button>
+          </div>
+        </div>
+      )}
 
       {showStandardABCard && (
         <div className={`flow-card ${bpDirection}`} role="status" aria-live="polite">

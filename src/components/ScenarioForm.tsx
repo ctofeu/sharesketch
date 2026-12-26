@@ -177,6 +177,7 @@ export function ScenarioForm({
   const [ageModeByChild, setAgeModeByChild] = useState<Record<string, 'bracket' | 'birth'>>({});
   const [birthYearDraft, setBirthYearDraft] = useState<string>('');
   const [pendingSingleSpouse, setPendingSingleSpouse] = useState<string | null>(null);
+  const [incomeInputPeriod, setIncomeInputPeriod] = useState<'annual' | 'monthly'>('annual');
 
   const allParents = getAllV2Parents(payload);
   const allChildren = getAllV2Children(payload);
@@ -253,7 +254,7 @@ export function ScenarioForm({
   const renderNetFieldHeader = (htmlFor: string, parentId: string) => (
     <div className="net-field-header">
       <label htmlFor={htmlFor}>
-        {ui.netAnnualLabel} ({currency})
+        {incomeInputPeriod === 'monthly' ? ui.netMonthlyLabel : ui.netAnnualLabel} ({currency})
       </label>
       {onOpenGrossNet && (
         <button
@@ -267,6 +268,22 @@ export function ScenarioForm({
       )}
     </div>
   );
+
+  const renderIncomePeriodHint = (netAnnual: number) => {
+    if (netAnnual <= 0) return null;
+    if (incomeInputPeriod === 'monthly') {
+      return (
+        <span className="hint-text income-period-hint">
+          = {fmt(netAnnual)} {ui.grossNetPerYearSuffix}
+        </span>
+      );
+    }
+    return (
+      <span className="hint-text income-period-hint">
+        ≈ {fmt(netAnnual / 12)} {ui.grossNetPerMonthSuffix}
+      </span>
+    );
+  };
 
   const renderNationalParentFields = (pid: string, parentData: V2ParentInput) => {
     if (!isNationalModel) return null;
@@ -701,6 +718,24 @@ export function ScenarioForm({
           <span>)</span>
         </h2>
         <div className="header-actions" style={{ gap: 6 }}>
+          <div className="segmented-toggle" role="group" aria-label={ui.incomeInputModeLabel}>
+            <button
+              type="button"
+              className={incomeInputPeriod === 'annual' ? 'active' : ''}
+              aria-pressed={incomeInputPeriod === 'annual'}
+              onClick={() => setIncomeInputPeriod('annual')}
+            >
+              {ui.incomeInputAnnual}
+            </button>
+            <button
+              type="button"
+              className={incomeInputPeriod === 'monthly' ? 'active' : ''}
+              aria-pressed={incomeInputPeriod === 'monthly'}
+              onClick={() => setIncomeInputPeriod('monthly')}
+            >
+              {ui.incomeInputMonthly}
+            </button>
+          </div>
           {allParents.length < MAX_PARENTS && (
             <button type="button" className="btn btn-sm" onClick={onAddParent}>
               {ui.btnAddParent}
@@ -1067,11 +1102,22 @@ export function ScenarioForm({
                 <WheelNumberInput
                   id="parent-a-net"
                   min={0}
-                  step={100}
-                  shiftStep={1000}
-                  value={payload.parents.a.netAnnual}
-                  onValueChange={(next) => onParentNetChange('parent_a', next)}
+                  step={incomeInputPeriod === 'monthly' ? 50 : 100}
+                  shiftStep={incomeInputPeriod === 'monthly' ? 250 : 1000}
+                  decimals={incomeInputPeriod === 'monthly' ? 2 : 0}
+                  value={
+                    incomeInputPeriod === 'monthly'
+                      ? Math.round((payload.parents.a.netAnnual / 12) * 100) / 100
+                      : payload.parents.a.netAnnual
+                  }
+                  onValueChange={(next) =>
+                    onParentNetChange(
+                      'parent_a',
+                      incomeInputPeriod === 'monthly' ? Math.round(next * 12) : next,
+                    )
+                  }
                 />
+                {renderIncomePeriodHint(payload.parents.a.netAnnual)}
               </div>
               {!isNationalModel && (
                 <div className="field">
@@ -1166,11 +1212,22 @@ export function ScenarioForm({
                 <WheelNumberInput
                   id="parent-b-net"
                   min={0}
-                  step={100}
-                  shiftStep={1000}
-                  value={payload.parents.b.netAnnual}
-                  onValueChange={(next) => onParentNetChange('parent_b', next)}
+                  step={incomeInputPeriod === 'monthly' ? 50 : 100}
+                  shiftStep={incomeInputPeriod === 'monthly' ? 250 : 1000}
+                  decimals={incomeInputPeriod === 'monthly' ? 2 : 0}
+                  value={
+                    incomeInputPeriod === 'monthly'
+                      ? Math.round((payload.parents.b.netAnnual / 12) * 100) / 100
+                      : payload.parents.b.netAnnual
+                  }
+                  onValueChange={(next) =>
+                    onParentNetChange(
+                      'parent_b',
+                      incomeInputPeriod === 'monthly' ? Math.round(next * 12) : next,
+                    )
+                  }
                 />
+                {renderIncomePeriodHint(payload.parents.b.netAnnual)}
               </div>
               {!isNationalModel && (
                 <div className="field">
@@ -1267,11 +1324,22 @@ export function ScenarioForm({
                     <WheelNumberInput
                       id={`${ep.id}-net`}
                       min={0}
-                      step={100}
-                      shiftStep={1000}
-                      value={ep.netAnnual}
-                      onValueChange={(next) => onParentNetChange(ep.id, next)}
+                      step={incomeInputPeriod === 'monthly' ? 50 : 100}
+                      shiftStep={incomeInputPeriod === 'monthly' ? 250 : 1000}
+                      decimals={incomeInputPeriod === 'monthly' ? 2 : 0}
+                      value={
+                        incomeInputPeriod === 'monthly'
+                          ? Math.round((ep.netAnnual / 12) * 100) / 100
+                          : ep.netAnnual
+                      }
+                      onValueChange={(next) =>
+                        onParentNetChange(
+                          ep.id,
+                          incomeInputPeriod === 'monthly' ? Math.round(next * 12) : next,
+                        )
+                      }
                     />
+                    {renderIncomePeriodHint(ep.netAnnual)}
                   </div>
                   {!isNationalModel && (
                     <div className="field">

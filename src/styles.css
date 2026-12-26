@@ -2334,3 +2334,48 @@ textarea:focus-visible {
     gap: 2px;
   }
 }
+
+/* ---- Friction-reduction UX helpers ---- */
+.income-period-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-start-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.empty-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.share-fallback-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px dashed var(--border, #cbd5e1);
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.08));
+}
+
+.share-fallback-input {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  padding: 4px 6px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 4px;
+  background: var(--surface, #ffffff);
+  color: inherit;
+}

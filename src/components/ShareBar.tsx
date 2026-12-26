@@ -20,6 +20,9 @@ interface ShareBarProps {
   onExportJson: () => void;
   onOpenImportJson: () => void;
   onCopyUrl: () => void;
+  onNativeShare?: () => void;
+  fallbackShareUrl?: string | null;
+  onDismissFallbackUrl?: () => void;
   onOpenQr: () => void;
   onPrint: () => void;
   onExportBackup: () => void;
@@ -37,6 +40,9 @@ export function ShareBar({
   onExportJson,
   onOpenImportJson,
   onCopyUrl,
+  onNativeShare,
+  fallbackShareUrl,
+  onDismissFallbackUrl,
   onOpenQr,
   onPrint,
   onExportBackup,
@@ -80,6 +86,11 @@ export function ShareBar({
           <button type="button" className="btn btn-primary" onClick={onCopyUrl}>
             {ui.btnCopyUrl}
           </button>
+          {onNativeShare && (
+            <button type="button" className="btn" onClick={onNativeShare}>
+              {ui.btnNativeShare}
+            </button>
+          )}
           <button type="button" className="btn" onClick={onOpenQr}>
             {ui.btnShowQr}
           </button>
@@ -88,6 +99,32 @@ export function ShareBar({
           </button>
         </div>
       </div>
+
+      {fallbackShareUrl && (
+        <div className="share-fallback-row" role="note">
+          <label htmlFor="share-fallback-input" className="hint-text">
+            {ui.shareFallbackLabel}
+          </label>
+          <input
+            id="share-fallback-input"
+            type="text"
+            className="share-fallback-input"
+            readOnly
+            value={fallbackShareUrl}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+          {onDismissFallbackUrl && (
+            <button
+              type="button"
+              className="banner-dismiss"
+              aria-label="Dismiss"
+              onClick={onDismissFallbackUrl}
+            >
+              ×
+            </button>
+          )}
+        </div>
+      )}
 
       {availableScopes.length > 0 && onChangeScope && (
         <div className="share-scope-row">

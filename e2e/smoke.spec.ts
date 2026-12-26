@@ -436,4 +436,86 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     expect(errors.consoleErrors).toEqual([]);
     await tzContext.close();
   });
+
+  test('supports first-start example hint, reset undo banner, and Year/Month income toggle', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    // Gentle first-start hint appears while all incomes are 0
+    const emptyHint = page.locator('.empty-start-hint');
+    await expect(emptyHint).toBeVisible();
+    await emptyHint.locator('button').first().click();
+
+    const parentANet = page.locator('#parent-a-net');
+    const savedNet = await parentANet.inputValue();
+    expect(Number(savedNet)).toBeGreaterThan(0);
+    await expect(emptyHint).toBeHidden();
+
+    // Reset shows Undo action in status banner; clicking Undo restores the draft
+    await page.locator('header button', { hasText: /Zurücksetzen|Reset/i }).click();
+    await expect(parentANet).toHaveValue('0');
+    const undoBtn = page.locator('.status-banner:not(.country-hint-banner) button.btn-sm').first();
+    await expect(undoBtn).toBeVisible();
+    await undoBtn.click();
+    await expect(parentANet).toHaveValue(savedNet);
+
+    // Switch income input mode to Month, enter 3000, switch back to Year -> 36000
+    const periodToggle = page.locator('.panel-heading .segmented-toggle button');
+    await periodToggle.nth(1).click();
+    await parentANet.fill('3000');
+    await parentANet.blur();
+    await periodToggle.nth(0).click();
+    await expect(parentANet).toHaveValue('36000');
+    await expect(page.locator('.parent-card.parent-a .income-period-hint')).toBeVisible();
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test('shows clipboard fallback input and invokes Web Share API when available', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.addInitScript(() => {
+      const calls: Array<Record<string, unknown>> = [];
+      (window as unknown as { __shareCalls: unknown[] }).__shareCalls = calls;
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: () => Promise.reject(new Error('Clipboard blocked')),
+        },
+      });
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: (data: Record<string, unknown>) => {
+          calls.push(data);
+          return Promise.resolve();
+        },
+      });
+    });
+
+    await page.goto('/');
+    await page.locator('.slots-actions select').selectOption('residenz');
+
+    // Clipboard failure opens read-only fallback input with #s=z. link
+    await page.locator('.share-bar button.btn-primary').click();
+    const fallbackInput = page.locator('#share-fallback-input');
+    await expect(fallbackInput).toBeVisible();
+    const fallbackUrl = await fallbackInput.inputValue();
+    expect(fallbackUrl).toContain('#s=z.');
+
+    // Native share button triggers navigator.share with clean pseudonymized URL
+    await page.locator('.share-bar button', { hasText: /Teilen…|Share…/i }).click();
+    const calls = await page.evaluate(
+      () => (window as unknown as { __shareCalls: Array<{ url?: string }> }).__shareCalls,
+    );
+    expect(calls.length).toBe(1);
+    expect(calls[0].url).toContain('#s=z.');
+    expect(calls[0].url).not.toContain('gross_net');
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
 });

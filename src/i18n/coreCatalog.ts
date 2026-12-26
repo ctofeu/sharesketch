@@ -510,6 +510,18 @@ export interface UiCatalog {
   countryHintPrefix: string;
   countryHintSwitchButton: string;
   countryHintRecommendedGroup: string;
+  incomeInputModeLabel: string;
+  incomeInputAnnual: string;
+  incomeInputMonthly: string;
+  netMonthlyLabel: string;
+  modelGroupDach: string;
+  modelGroupEurope: string;
+  modelGroupGlobal: string;
+  emptyStartHint: string;
+  statusResetWithUndo: string;
+  shareFallbackLabel: string;
+  btnNativeShare: string;
+  nativeShareText: string;
 }
 
 export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
@@ -1026,6 +1038,18 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     countryHintPrefix: 'Erkanntes Land (lokal):',
     countryHintSwitchButton: 'Zu {model} wechseln',
     countryHintRecommendedGroup: 'Empfohlen (lokal)',
+    incomeInputModeLabel: 'Eingabe',
+    incomeInputAnnual: 'Jahr',
+    incomeInputMonthly: 'Monat',
+    netMonthlyLabel: 'Nettoeinkommen / Monat',
+    modelGroupDach: 'DACH & Liechtenstein',
+    modelGroupEurope: 'Europa',
+    modelGroupGlobal: 'International',
+    emptyStartHint: 'Noch keine Einkommen eingetragen — Werte links eingeben oder unverbindliches Beispiel testen:',
+    statusResetWithUndo: 'Entwurf zurückgesetzt.',
+    shareFallbackLabel: 'Link manuell kopieren:',
+    btnNativeShare: 'Teilen…',
+    nativeShareText: 'ShareSketch — anonymisierte Unterhalts- & Ausgleichsskizze (unverbindlich)',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1539,5 +1563,17 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     countryHintPrefix: 'Detected country (local):',
     countryHintSwitchButton: 'Switch to {model}',
     countryHintRecommendedGroup: 'Recommended (local)',
+    incomeInputModeLabel: 'Input',
+    incomeInputAnnual: 'Year',
+    incomeInputMonthly: 'Month',
+    netMonthlyLabel: 'Net income / month',
+    modelGroupDach: 'DACH & Liechtenstein',
+    modelGroupEurope: 'Europe',
+    modelGroupGlobal: 'International',
+    emptyStartHint: 'No income entered yet — enter figures on the left or try a non-binding example:',
+    statusResetWithUndo: 'Draft reset.',
+    shareFallbackLabel: 'Copy link manually:',
+    btnNativeShare: 'Share…',
+    nativeShareText: 'ShareSketch — anonymized maintenance & compensation sketch (non-binding)',
   },
 };

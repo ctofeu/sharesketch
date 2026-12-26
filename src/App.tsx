@@ -133,6 +133,7 @@ import {
 interface StatusBanner {
   tone: 'info' | 'ok' | 'warn' | 'error';
   text: string;
+  actionKind?: 'undo';
 }
 
 function withCompactedCountryV2(
@@ -292,6 +293,7 @@ export function App() {
   const [exportScope, setExportScope] = useState<ExportScope>({ kind: 'all' });
   const [storageBackend, setStorageBackend] = useState<StorageBackend | null>(null);
   const [banner, setBanner] = useState<StatusBanner | null>(null);
+  const [fallbackShareUrl, setFallbackShareUrl] = useState<string | null>(null);
   const [isQrOpen, setIsQrOpen] = useState<boolean>(false);
   const [isImportOpen, setIsImportOpen] = useState<boolean>(false);
   const [isPromptsOpen, setIsPromptsOpen] = useState<boolean>(false);
@@ -1635,11 +1637,21 @@ export function App() {
   };
 
   const handleReset = () => {
+    const hadContent =
+      payload.modelId !== 'generic_v1' ||
+      getAllV2Parents(payload).some((p) => p.netAnnual > 0) ||
+      getAllV2Children(payload).length > 1 ||
+      getAllV2Spousals(payload).length > 0;
     const freshDraft = buildFreshLocalDraft();
     commitDraftChange(() => freshDraft);
     setShowMonthly(false);
     setExportScope({ kind: 'all' });
-    setBanner(null);
+    setFallbackShareUrl(null);
+    setBanner(
+      hadContent
+        ? { tone: 'info', text: ui.statusResetWithUndo, actionKind: 'undo' }
+        : null,
+    );
     setLoadedFromHash(false);
     if (window.location.hash) {
       window.history.replaceState(null, '', getBaseUrlWithoutHash());
@@ -1694,11 +1706,43 @@ export function App() {
     }
     try {
       await navigator.clipboard.writeText(encoded.url);
+      setFallbackShareUrl(null);
       setBanner({
         tone: encoded.compactedCp ? 'warn' : 'ok',
         text: encoded.compactedCp ? ui.statusUrlCompacted : ui.statusUrlCopied,
       });
     } catch {
+      setFallbackShareUrl(encoded.url);
+      setBanner({ tone: 'warn', text: ui.statusClipboardError });
+    }
+  };
+
+  const canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const handleNativeShare = async () => {
+    if (!canNativeShare) return;
+    const base = getBaseUrlWithoutHash();
+    const v1Compat = toV1IfCompatible(exportPayload);
+    const encoded = v1Compat
+      ? encodeShareUrl(v1Compat, base)
+      : encodeShareV2Url(exportPayload, base);
+    if (!encoded.ok) {
+      setBanner({ tone: 'warn', text: ui.statusUrlTooLong });
+      return;
+    }
+    try {
+      await navigator.share({
+        title: ui.appTitle,
+        text: ui.nativeShareText,
+        url: encoded.url,
+      });
+      setFallbackShareUrl(null);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      setFallbackShareUrl(encoded.url);
       setBanner({ tone: 'warn', text: ui.statusClipboardError });
     }
   };
@@ -1850,44 +1894,49 @@ export function App() {
           >
             <option value="generic_v1">{ui.modelGenericOption}</option>
             {(() => {
+              const dachIds = new Set<RulesetModelId>(['at_v1', 'de_v1', 'ch_v1', 'li_v1']);
+              const globalIds = new Set<RulesetModelId>(['us_v1', 'ca_v1', 'au_v1', 'nz_v1']);
               const allNational: Array<{ id: RulesetModelId; label: string }> = [
                 { id: 'at_v1', label: ui.modelAtV1Option },
                 { id: 'de_v1', label: ui.modelDeV1Option },
                 { id: 'ch_v1', label: ui.modelChV1Option },
                 { id: 'li_v1', label: ui.modelLiV1Option },
-                { id: 'lu_v1', label: ui.modelLuV1Option },
                 { id: 'be_v1', label: ui.modelBeV1Option },
-                { id: 'it_v1', label: ui.modelItV1Option },
-                { id: 'fr_v1', label: ui.modelFrV1Option },
-                { id: 'nl_v1', label: ui.modelNlV1Option },
-                { id: 'ie_v1', label: ui.modelIeV1Option },
-                { id: 'mt_v1', label: ui.modelMtV1Option },
-                { id: 'uk_v1', label: ui.modelUkV1Option },
-                { id: 'us_v1', label: ui.modelUsV1Option },
-                { id: 'ca_v1', label: ui.modelCaV1Option },
-                { id: 'au_v1', label: ui.modelAuV1Option },
-                { id: 'es_v1', label: ui.modelEsV1Option },
-                { id: 'nz_v1', label: ui.modelNzV1Option },
                 { id: 'dk_v1', label: ui.modelDkV1Option },
-                { id: 'se_v1', label: ui.modelSeV1Option },
-                { id: 'no_v1', label: ui.modelNoV1Option },
+                { id: 'es_v1', label: ui.modelEsV1Option },
                 { id: 'fi_v1', label: ui.modelFiV1Option },
-                { id: 'is_v1', label: ui.modelIsV1Option },
+                { id: 'fr_v1', label: ui.modelFrV1Option },
                 { id: 'hr_v1', label: ui.modelHrV1Option },
+                { id: 'ie_v1', label: ui.modelIeV1Option },
+                { id: 'is_v1', label: ui.modelIsV1Option },
+                { id: 'it_v1', label: ui.modelItV1Option },
+                { id: 'lu_v1', label: ui.modelLuV1Option },
+                { id: 'me_v1', label: ui.modelMeV1Option },
+                { id: 'mt_v1', label: ui.modelMtV1Option },
+                { id: 'nl_v1', label: ui.modelNlV1Option },
+                { id: 'no_v1', label: ui.modelNoV1Option },
                 { id: 'ba_v1', label: ui.modelBaV1Option },
                 { id: 'rs_v1', label: ui.modelRsV1Option },
-                { id: 'me_v1', label: ui.modelMeV1Option },
+                { id: 'se_v1', label: ui.modelSeV1Option },
                 { id: 'si_v1', label: ui.modelSiV1Option },
+                { id: 'uk_v1', label: ui.modelUkV1Option },
+                { id: 'au_v1', label: ui.modelAuV1Option },
+                { id: 'ca_v1', label: ui.modelCaV1Option },
+                { id: 'nz_v1', label: ui.modelNzV1Option },
+                { id: 'us_v1', label: ui.modelUsV1Option },
               ];
-              if (detectedLocal.source === 'fallback') {
-                return allNational.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ));
-              }
-              const rec = allNational.find((opt) => opt.id === detectedLocal.modelId);
-              const rest = allNational.filter((opt) => opt.id !== detectedLocal.modelId);
+              const rec =
+                detectedLocal.source !== 'fallback'
+                  ? allNational.find((opt) => opt.id === detectedLocal.modelId)
+                  : undefined;
+              const remaining = rec
+                ? allNational.filter((opt) => opt.id !== rec.id)
+                : allNational;
+              const dach = remaining.filter((opt) => dachIds.has(opt.id));
+              const global = remaining.filter((opt) => globalIds.has(opt.id));
+              const europe = remaining.filter(
+                (opt) => !dachIds.has(opt.id) && !globalIds.has(opt.id),
+              );
               return (
                 <>
                   {rec && (
@@ -1895,13 +1944,33 @@ export function App() {
                       <option value={rec.id}>{rec.label}</option>
                     </optgroup>
                   )}
-                  <optgroup label={ui.modelSelectLabel}>
-                    {rest.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </optgroup>
+                  {dach.length > 0 && (
+                    <optgroup label={ui.modelGroupDach}>
+                      {dach.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {europe.length > 0 && (
+                    <optgroup label={ui.modelGroupEurope}>
+                      {europe.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {global.length > 0 && (
+                    <optgroup label={ui.modelGroupGlobal}>
+                      {global.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </>
               );
             })()}
@@ -1975,14 +2044,28 @@ export function App() {
       {banner && (
         <div className={`status-banner ${banner.tone}`} role="status">
           <span>{banner.text}</span>
-          <button
-            type="button"
-            className="banner-dismiss"
-            onClick={() => setBanner(null)}
-            aria-label="Dismiss"
-          >
-            ×
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+            {banner.actionKind === 'undo' && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  handleUndo();
+                  setBanner(null);
+                }}
+              >
+                {ui.btnUndo}
+              </button>
+            )}
+            <button
+              type="button"
+              className="banner-dismiss"
+              onClick={() => setBanner(null)}
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
         </div>
       )}
 
@@ -2060,6 +2143,18 @@ export function App() {
           specialNeeds={specialNeeds}
           ageTransitions={ageTransitions}
           onToggleChildBenefitsPool={handleToggleChildBenefitsPool}
+          isAllIncomesZero={getAllV2Parents(payload).every((p) => p.netAnnual === 0)}
+          onLoadExample={(id: ExampleScenarioId) => {
+            commitDraftChange((prev) => {
+              const built = buildExampleScenario(id, prev.payload.modelId, prev.payload.year);
+              return {
+                ...prev,
+                countryPeriods: built.countryPeriods,
+                payload: built.payload,
+              };
+            });
+            setBanner({ tone: 'info', text: ui.statusExampleLoaded });
+          }}
           locale={locale}
           ui={ui}
         />
@@ -2078,6 +2173,15 @@ export function App() {
         onCopyUrl={() => {
           void handleCopyUrl();
         }}
+        onNativeShare={
+          canNativeShare
+            ? () => {
+                void handleNativeShare();
+              }
+            : undefined
+        }
+        fallbackShareUrl={fallbackShareUrl}
+        onDismissFallbackUrl={() => setFallbackShareUrl(null)}
         onOpenQr={() => setIsQrOpen(true)}
         onPrint={() => {
           void handlePrint();
