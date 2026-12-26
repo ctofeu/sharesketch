@@ -153,6 +153,10 @@ describe('i18n catalogs & locale separation', () => {
     expect(formatParentName('parent_a', 'nl')).toBe('Ouder A');
     expect(formatParentName('parent_a', 'lb')).toBe('Elterendeel A');
     expect(formatParentName('parent_a', 'rm')).toBe('Genitur A');
+    expect(formatParentName('parent_a', 'pl')).toBe('Rodzic A');
+    expect(formatChildName('child_2', 'cs')).toBe('Dítě 2');
+    expect(formatChildName('child_2', 'el')).toBe('Παιδί 2');
+    expect(formatChildName('child_2', 'lt')).toBe('Vaikas 2');
     expect(formatChildName('child_1', 'de')).toBe('Kind 1');
     expect(formatChildName('child_10', 'en')).toBe('Child 10');
     expect(formatChildName('child_2', 'fr')).toBe('Enfant 2');
@@ -300,5 +304,56 @@ describe('i18n catalogs & locale separation', () => {
     expect(formatRulesetWarning(samples[0], 'nl')).toContain('Ouder A');
     expect(formatRulesetWarning(samples[0], 'lb')).toContain('Elterendeel A');
     expect(formatRulesetWarning(samples[0], 'rm')).toContain('Genitur A');
+  });
+
+  it('provides full native UI, legal/privacy, warning, and prompt translations for all 11 eu3 locales', () => {
+    const eu3Locales = ['pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'pt', 'el', 'et', 'lv', 'lt'] as const;
+    const uiKeys = [
+      'shareBarTitle',
+      'exportScopeLabel',
+      'grossNetModalTitle',
+      'benefitsCardTitle',
+      'ageTransitionTitle',
+      'printSheetTitle',
+    ] as const;
+    const legalKeys = [
+      'privacyClientOnly',
+      'privacyFragmentCaveat',
+      'privacyLlmRedaction',
+    ] as const;
+    const sampleWarning: RulesetWarning = {
+      code: 'eu_benefit_non_deductible_info',
+      severity: 'info',
+      message: 'fallback',
+      params: { country: 'PL', benefitName: 'Rodzina 800+' },
+    };
+
+    for (const locale of eu3Locales) {
+      for (const k of uiKeys) {
+        expect(UI_CATALOG[locale][k], `${locale}.${k}`).not.toBe(UI_CATALOG.en[k]);
+      }
+      for (const k of legalKeys) {
+        expect(LEGAL_CATALOG[locale][k], `${locale}.${k}`).not.toBe(LEGAL_CATALOG.en[k]);
+      }
+      const msg = formatRulesetWarning(sampleWarning, locale);
+      expect(msg.startsWith('['), `${locale} warning no [Prefix]: ${msg}`).toBe(false);
+      expect(msg).not.toBe(formatRulesetWarning(sampleWarning, 'en'));
+      expect(msg).toContain('Rodzina 800+');
+
+      const descriptions = PROMPT_TEMPLATES.map((tpl) => tpl.description[locale]);
+      expect(new Set(descriptions).size, `${locale} prompt descriptions distinct`).toBe(5);
+      for (const tpl of PROMPT_TEMPLATES) {
+        expect(tpl.description[locale], `${locale}.${tpl.id}.description`).not.toBe(
+          tpl.description.en,
+        );
+        const rendered = renderPromptTemplate(tpl.id, locale, 'parent_b');
+        expect(rendered.length, `${locale}.${tpl.id}.length`).toBeGreaterThan(200);
+        const jsonStart = rendered.indexOf('{');
+        const jsonEnd = rendered.lastIndexOf('}');
+        expect(jsonStart, `${locale}.${tpl.id} json start`).toBeGreaterThan(-1);
+        expect(jsonEnd, `${locale}.${tpl.id} json end`).toBeGreaterThan(jsonStart);
+        expect(() => JSON.parse(rendered.slice(jsonStart, jsonEnd + 1))).not.toThrow();
+      }
+    }
   });
 });

@@ -648,4 +648,37 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
   });
+
+  test('lazy-loads Wave 1–3 EU models (pl_v1/PLN, cz_v1/CZK, ee_v1/EUR) and new EU locale (#pl/pl) without leaking lang', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/#pl/pl');
+
+    await expect(page.locator('select.model-select').first()).toHaveValue('pl_v1');
+    await expect(page.locator('select.lang-select')).toHaveValue('pl');
+    await expect(page.locator('#parent-a-net')).toBeVisible();
+
+    await page.locator('#parent-a-net').fill('120000');
+    await page.locator('#parent-b-net').fill('60000');
+    await page.locator('#parent-a-net').blur();
+
+    await expect(page.locator('header .badge-model')).toContainText('pl_v1');
+    await expect(page.locator('main')).toContainText('Wynik');
+    await expect(page.locator('main')).toContainText(/PLN|zł/);
+
+    await page.locator('select.model-select').first().selectOption('cz_v1');
+    await expect(page.locator('header .badge-model')).toContainText('cz_v1');
+    await expect(page.locator('main')).toContainText(/CZK|Kč/);
+
+    await page.locator('select.model-select').first().selectOption('ee_v1');
+    await expect(page.locator('header .badge-model')).toContainText('ee_v1');
+    await expect(page.locator('main')).toContainText(/EUR|€/);
+
+    await expect(page.locator('.share-bar, .action-bar').first()).toBeVisible();
+    await expect(page).toHaveURL(/#pl\/pl$/);
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
 });

@@ -98,6 +98,34 @@ describe('parsePresetHash & Variante 1 / /new resolution', () => {
       forceNew: true,
     });
     expect(parsePresetHash('#/new')).toEqual({ forceNew: true });
+    expect(parsePresetHash('#pl/pl')).toEqual({
+      modelId: 'pl_v1',
+      country: 'PL',
+      currency: 'PLN',
+      locale: 'pl',
+      forceNew: false,
+    });
+    expect(parsePresetHash('#cz/cs')).toEqual({
+      modelId: 'cz_v1',
+      country: 'CZ',
+      currency: 'CZK',
+      locale: 'cs',
+      forceNew: false,
+    });
+    expect(parsePresetHash('#bg/bg')).toEqual({
+      modelId: 'bg_v1',
+      country: 'BG',
+      currency: 'EUR',
+      locale: 'bg',
+      forceNew: false,
+    });
+    expect(parsePresetHash('#ee/et')).toEqual({
+      modelId: 'ee_v1',
+      country: 'EE',
+      currency: 'EUR',
+      locale: 'et',
+      forceNew: false,
+    });
     expect(parsePresetHash('#/fr/new')).toEqual({ locale: 'fr', forceNew: true });
     expect(parsePresetHash('#/no')).toEqual({ locale: 'nb', forceNew: false });
 

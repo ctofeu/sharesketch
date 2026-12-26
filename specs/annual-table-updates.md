@@ -33,8 +33,22 @@ ShareSketch keeps all reference parameters in versioned year tables (`2025`, `20
 | RS | `rs_v1` | `rsTables.ts` | Subsistence reserve, *dečiji dodatak* | `minrzs.gov.rs` |
 | ME | `me_v1` | `meTables.ts` | Subsistence reserve, *dodatak za djecu* | `gov.me` |
 | SI | `si_v1` | `siTables.ts` | Needs tiers, subsistence floor, *otroški dodatek* | `gov.si` |
+| PL | `pl_v1` | `plTables.ts` | Min wage, subsistence floor, *Rodzina 800+* (non-deductible) | `isap.sejm.gov.pl`, `gov.pl` |
+| CZ | `cz_v1` | `czTables.ts` | MSp age/count matrix, *kontrolní částka*, *přídavek na dítě* | `vyzivne.justice.cz`, `zakonyprolidi.cz` |
+| SK | `sk_v1` | `skTables.ts` | *Životné minimum* (100% floor from 2027), *prídavok na dieťa* | `slov-lex.sk`, `employment.gov.sk` |
+| HU | `hu_v1` | `huTables.ts` | Ptk. 15–25%, 50% cap, *családi pótlék* | `njt.hu`, `kormany.hu` |
+| PT | `pt_v1` | `ptTables.ts` | Min wage, subsistence floor, *Abono de Família* | `diariodarepublica.pt`, `seg-social.pt` |
+| GR | `gr_v1` | `grTables.ts` | Subsistence floor, *A21* allowance | `gov.gr`, `efka.gov.gr` |
+| CY | `cy_v1` | `cyTables.ts` | Subsistence floor, *Επίδομα Τέκνου* | `cylaw.org`, `gov.cy` |
+| RO | `ro_v1` | `roTables.ts` | Codul Civil 1/4–1/3–1/2 caps, *Alocație de stat* (non-deductible) | `legislatie.just.ro`, `mmuncii.ro` |
+| BG | `bg_v1` | `bgTables.ts` | Min wage (EUR from 2026), 25% statutory floor | `lex.bg`, `mlsp.government.bg` |
+| EE | `ee_v1` | `eeTables.ts` | § 101 base + 3% avg wage, *Lapsetoetus* | `riigiteataja.ee`, `sotsiaalkindlustusamet.ee` |
+| LV | `lv_v1` | `lvTables.ts` | Min wage (25%/30% floor), *Ģimenes valsts pabalsts* | `likumi.lv`, `ugf.gov.lv` |
+| LT | `lt_v1` | `ltTables.ts` | MMA benchmark (½ min wage), *Vaiko pinigai* | `e-tar.lt`, `sodra.lt` |
 
-## 2. Private Gross-to-Net Tables (`src/domain/grossNet/tables.ts`)
+## 2. Private Gross-to-Net Tables (`src/domain/grossNet/tables.ts` & `euStandardTables.ts`)
+
+Also update `EU_STANDARD_GROSS_NET_TABLES` in `src/domain/grossNet/euStandardTables.ts` for Wave 1–3 EU countries (`PL`, `CZ`, `SK`, `HU`, `PT`, `GR`, `CY`, `RO`, `BG`, `EE`, `LV`, `LT`), and keep `src/domain/countryRegistry.ts` synchronized for metadata/timezones/aliases.
 
 Add a new year entry (e.g. `2027`) for each native engine:
 - `AT_GROSS_NET_TABLES` (ESt brackets, ASVG/SVS HBGL, VAB/AVAB, Familienbonus Plus)

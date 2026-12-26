@@ -18,6 +18,17 @@ const PARENT_PREFIX: Readonly<Record<Locale, string>> = {
   bs: 'Roditelj',
   sr: 'Roditelj',
   sl: 'Starš',
+  pl: 'Rodzic',
+  cs: 'Rodič',
+  sk: 'Rodič',
+  hu: 'Szülő',
+  ro: 'Părinte',
+  bg: 'Родител',
+  pt: 'Progenitor',
+  el: 'Γονέας',
+  et: 'Vanem',
+  lv: 'Vecāks',
+  lt: 'Tėvas/Motina',
 };
 
 const CHILD_PREFIX: Readonly<Record<Locale, string>> = {
@@ -38,6 +49,17 @@ const CHILD_PREFIX: Readonly<Record<Locale, string>> = {
   bs: 'Dijete',
   sr: 'Dete',
   sl: 'Otrok',
+  pl: 'Dziecko',
+  cs: 'Dítě',
+  sk: 'Dieťa',
+  hu: 'Gyermek',
+  ro: 'Copil',
+  bg: 'Дете',
+  pt: 'Criança',
+  el: 'Παιδί',
+  et: 'Laps',
+  lv: 'Bērns',
+  lt: 'Vaikas',
 };
 
 /**

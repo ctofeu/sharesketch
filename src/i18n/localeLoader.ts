@@ -7,11 +7,12 @@ import {
   formatWarningParentList,
 } from './coreWarningCatalog';
 import { formatChildName, formatParentName } from './entityLabels';
+import type { Eu3Locale, Eu3LocaleBundle } from './locales/eu3/types';
 import type { Locale } from './locale';
 
 type ExtraLocale1 = 'fr' | 'it' | 'nl' | 'lb' | 'rm';
 export type ExtraLocale2 = 'es' | 'da' | 'sv' | 'nb' | 'fi' | 'is' | 'hr' | 'bs' | 'sr' | 'sl';
-type AnyExtraLocale = ExtraLocale1 | ExtraLocale2;
+type AnyExtraLocale = ExtraLocale1 | ExtraLocale2 | Eu3Locale;
 
 export type WarningFormatterCtx = {
   str: (key: string) => string;
@@ -33,6 +34,7 @@ export type ExtraWarningFormatter2 = (
 ) => string;
 
 const EXTRA1_SET = new Set<string>(['fr', 'it', 'nl', 'lb', 'rm']);
+const EU3_SET = new Set<string>(['pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'pt', 'el', 'et', 'lv', 'lt']);
 
 const uiCache = new Map<Locale, UiCatalog>([
   ['de', UI_CORE.de],
@@ -42,9 +44,20 @@ const legalCache = new Map<Locale, LegalCatalog>([
   ['de', LEGAL_CORE.de],
   ['en', LEGAL_CORE.en],
 ]);
+const eu3BundleCache = new Map<Eu3Locale, Eu3LocaleBundle>();
 let extraWarningFormatter1: ExtraWarningFormatter | null = null;
 let extraWarningFormatter2: ExtraWarningFormatter2 | null = null;
 const inFlightLocales = new Map<Locale, Promise<void>>();
+
+export function registerEu3Bundle(locale: Eu3Locale, bundle: Eu3LocaleBundle): void {
+  eu3BundleCache.set(locale, bundle);
+  uiCache.set(locale, bundle.ui);
+  legalCache.set(locale, bundle.legal);
+}
+
+export function getLoadedEu3PromptRenderer(locale: Locale): Eu3LocaleBundle['renderPrompt'] | null {
+  return EU3_SET.has(locale) ? (eu3BundleCache.get(locale as Eu3Locale)?.renderPrompt ?? null) : null;
+}
 
 export function registerUiCatalogs(catalogs: Partial<Record<Locale, UiCatalog>>): void {
   for (const [locale, cat] of Object.entries(catalogs)) {
@@ -68,6 +81,7 @@ export function registerExtraWarningFormatter2(fn: ExtraWarningFormatter2): void
 
 export function isLocaleLoaded(locale: Locale): boolean {
   if (locale === 'de' || locale === 'en') return true;
+  if (EU3_SET.has(locale)) return eu3BundleCache.has(locale as Eu3Locale);
   const hasWarn = EXTRA1_SET.has(locale)
     ? extraWarningFormatter1 !== null
     : extraWarningFormatter2 !== null;
@@ -102,6 +116,10 @@ export function formatRuntimeRulesetWarning(warning: RulesetWarning, locale: Loc
     return extraWarningFormatter1
       ? extraWarningFormatter1(warning, locale as ExtraLocale1, ctx)
       : formatCoreRulesetWarning(warning, 'en');
+  }
+  if (EU3_SET.has(locale)) {
+    const bundle = eu3BundleCache.get(locale as Eu3Locale);
+    return bundle ? bundle.formatWarning(warning, ctx) : formatCoreRulesetWarning(warning, 'en');
   }
   return extraWarningFormatter2
     ? extraWarningFormatter2(warning, locale as ExtraLocale2, ctx)
@@ -140,6 +158,35 @@ async function importUiForLocale(locale: AnyExtraLocale): Promise<UiCatalog> {
       return (await import('./locales/sr')).UI_SR;
     case 'sl':
       return (await import('./locales/sl')).UI_SL;
+    default:
+      return UI_CORE.en;
+  }
+}
+
+async function importEu3Bundle(locale: Eu3Locale): Promise<Eu3LocaleBundle> {
+  switch (locale) {
+    case 'pl':
+      return (await import('./locales/eu3/pl')).EU3_PL;
+    case 'cs':
+      return (await import('./locales/eu3/cs')).EU3_CS;
+    case 'sk':
+      return (await import('./locales/eu3/sk')).EU3_SK;
+    case 'hu':
+      return (await import('./locales/eu3/hu')).EU3_HU;
+    case 'ro':
+      return (await import('./locales/eu3/ro')).EU3_RO;
+    case 'bg':
+      return (await import('./locales/eu3/bg')).EU3_BG;
+    case 'pt':
+      return (await import('./locales/eu3/pt')).EU3_PT;
+    case 'el':
+      return (await import('./locales/eu3/el')).EU3_EL;
+    case 'et':
+      return (await import('./locales/eu3/et')).EU3_ET;
+    case 'lv':
+      return (await import('./locales/eu3/lv')).EU3_LV;
+    case 'lt':
+      return (await import('./locales/eu3/lt')).EU3_LT;
   }
 }
 
@@ -148,7 +195,20 @@ export function loadLocaleResources(locale: Locale): Promise<void> {
   const inFlight = inFlightLocales.get(locale);
   if (inFlight) return inFlight;
 
-  const extraLocale = locale as AnyExtraLocale;
+  if (EU3_SET.has(locale)) {
+    const eu3Locale = locale as Eu3Locale;
+    const eu3Promise = importEu3Bundle(eu3Locale)
+      .then((bundle) => {
+        registerEu3Bundle(eu3Locale, bundle);
+      })
+      .finally(() => {
+        inFlightLocales.delete(locale);
+      });
+    inFlightLocales.set(locale, eu3Promise);
+    return eu3Promise;
+  }
+
+  const extraLocale = locale as Exclude<AnyExtraLocale, Eu3Locale>;
   const isGroup1 = EXTRA1_SET.has(extraLocale);
 
   const promise = Promise.all([

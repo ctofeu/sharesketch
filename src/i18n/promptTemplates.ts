@@ -1,6 +1,6 @@
 import { renderExtraLocalePrompt } from './locales/promptsExtra';
 import { renderExtraLocalePrompt2 } from './locales/promptsExtra2';
-import type { ExtraLocale2 } from './localeLoader';
+import { getLoadedEu3PromptRenderer, type ExtraLocale2 } from './localeLoader';
 import type { Locale } from './locale';
 
 export type PromptTemplateId =
@@ -41,6 +41,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Porezno rješenje / Prihodi",
       sr: "Poresko rešenje / Prihodi",
       sl: "Davčna odločba / Dohodki",
+      pl: "Zeznanie podatkowe / Dochody",
+      cs: "Daňové přiznání / Příjmy",
+      sk: "Daňové priznanie / Príjmy",
+      hu: "Adóbevallás / Jövedelem",
+      ro: "Declarație fiscală / Venituri",
+      bg: "Данъчна декларация / Доходи",
+      pt: "Declaração fiscal / Rendimentos",
+      el: "Φορολογική δήλωση / Εισοδήματα",
+      et: "Tuludeklaratsioon / Tulud",
+      lv: "Nodokļu deklarācija / Ienākumi",
+      lt: "Mokesčių deklaracija / Pajamos",
     },
     description: {
       de: 'Extrahiert Jahresnetto und Betrachtungsjahr für ein gewähltes Elternteil als Teil-Import.',
@@ -60,6 +71,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Izdvaja godišnji neto prihod i referentnu godinu za jednog roditelja kao djelimični uvoz.",
       sr: "Izdvaja godišnji neto prihod i referentnu godinu za jednog roditelja kao delimični uvoz.",
       sl: "Izlušči letni neto dohodek in referenčno leto za enega starša kot delni uvoz.",
+      pl: "Wyodrębnia roczny dochód netto i rok odniesienia dla jednego rodzica jako import częściowy.",
+      cs: "Extrahuje roční čistý příjem a referenční rok pro jednoho rodiče jako částečný import.",
+      sk: "Extrahuje ročný čistý príjem a referenčný rok pre jedného rodiča ako čiastočný import.",
+      hu: "Kinyeri egy szülő éves nettó jövedelmét és referenciaévét részleges importként.",
+      ro: "Extrage venitul net anual și anul de referință pentru un părinte ca import parțial.",
+      bg: "Извлича годишния нетен доход и референтната година за един родител като частичен импорт.",
+      pt: "Extrai o rendimento líquido anual e ano de referência para um progenitor como importação parcial.",
+      el: "Εξάγει το ετήσιο καθαρό εισόδημα και το έτος αναφοράς για έναν γονέα ως μερική εισαγωγή.",
+      et: "Eraldab ühe vanema aastase netosissetuleku ja võrdlusaasta osaliseks impordiks.",
+      lv: "Izgūst viena vecāka gada neto ienākumus un atsauces gadu daļējai importēšanai.",
+      lt: "Ištraukia vieno iš tėvų metines grynąsias pajamas ir ataskaitinius metus daliniam importui.",
     },
   },
   {
@@ -83,6 +105,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Razvod / Dogovor o brizi",
       sr: "Razvod / Dogovor o brizi",
       sl: "Razveza / Dogovor o varstvu",
+      pl: "Rozwód / Porozumienie",
+      cs: "Rozvod / Dohoda o péči",
+      sk: "Rozvod / Dohoda o starostlivosti",
+      hu: "Válás / Gondozási megállapodás",
+      ro: "Divorț / Acord custodie",
+      bg: "Развод / Споразумение",
+      pt: "Divórcio / Acordo de guarda",
+      el: "Διαζύγιο / Συμφωνία επιμέλειας",
+      et: "Lahutus / Hoolduskokkulepe",
+      lv: "Šķiršanās / Aprūpes vienošanās",
+      lt: "Skyrybos / Globos susitarimas",
     },
     description: {
       de: 'Extrahiert Kinder (anonymisiert), Betreuungsanteile und optionalen Ehegattenunterhalt.',
@@ -102,6 +135,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Izdvaja anonimiziranu djecu, udjele brige i neobavezno izdržavanje bračnog druga.",
       sr: "Izdvaja anonimizovanu decu, udele brige i opciono izdržavanje supružnika.",
       sl: "Izlušči anonimizirane otroke, deleže varstva in neobvezno preživnino za zakonca.",
+      pl: "Wyodrębnia zanonimizowane dzieci, podział opieki i opcjonalne alimenty na małżonka.",
+      cs: "Extrahuje anonymizované děti, podíly péče a volitelné výživné na manžela.",
+      sk: "Extrahuje anonymizované deti, podiely starostlivosti a voliteľné výživné na manžela.",
+      hu: "Kinyeri az anonimizált gyermekeket, gondozási arányokat és opcionális házastársi tartást.",
+      ro: "Extrage copiii anonimizați, cotele de îngrijire și pensia opțională între soți.",
+      bg: "Извлича анонимизираните деца, дяловете на грижа и незадължителната издръжка за съпруг.",
+      pt: "Extrai crianças anonimizadas, quotas de cuidado e pensão opcional ao cônjuge.",
+      el: "Εξάγει ανωνυμοποιημένα τέκνα, μερίδια φροντίδας και προαιρετική διατροφή συζύγου.",
+      et: "Eraldab anonümiseeritud lapsed, hooldusosad ja valikulise abikaasa elatise.",
+      lv: "Izgūst anonimizētus bērnus, aprūpes daļas un izvēles laulātā uzturlīdzekļus.",
+      lt: "Ištraukia anonimizuotus vaikus, priežiūros dalis ir pasirenkamą sutuoktinio išlaikymą.",
     },
   },
   {
@@ -125,6 +169,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Kalendar brige",
       sr: "Kalendar brige",
       sl: "Koledar varstva",
+      pl: "Kalendarz opieki",
+      cs: "Kalendář péče",
+      sk: "Kalendár starostlivosti",
+      hu: "Gondozási naptár",
+      ro: "Calendar îngrijire",
+      bg: "Календар на грижата",
+      pt: "Calendário de cuidados",
+      el: "Ημερολόγιο φροντίδας",
+      et: "Hoolduskalender",
+      lv: "Aprūpes kalendārs",
+      lt: "Priežiūros kalendorius",
     },
     description: {
       de: 'Rechnet Betreuungstage oder -nächte in Anteile (0..1, Summe 1) für den Teil-Import um.',
@@ -144,6 +199,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Preračunava dane ili noći brige u normalizirane udjele (0..1, zbir 1).",
       sr: "Preračunava dane ili noći brige u normalizovane udele (0..1, zbir 1).",
       sl: "Preračuna dneve ali noči varstva v normalizirane deleže (0..1, vsota 1).",
+      pl: "Przelicza dni lub noce opieki na udziały znormalizowane (0..1, suma 1).",
+      cs: "Přepočítává dny nebo noci péče na normalizované podíly (0..1, součet 1).",
+      sk: "Prepočítava dni alebo noci starostlivosti na normalizované podiely (0..1, súčet 1).",
+      hu: "Átszámítja a gondozási napokat vagy éjszakákat normalizált arányokra (0..1, összeg 1).",
+      ro: "Convertește zilele sau nopțile de îngrijire în cote normalizate (0..1, suma 1).",
+      bg: "Преизчислява дните или нощите на грижа в нормализирани дялове (0..1, сума 1).",
+      pt: "Converte dias ou noites de cuidado em quotas normalizadas (0..1, soma 1).",
+      el: "Μετατρέπει ημέρες ή νύχτες φροντίδας σε κανονικοποιημένα μερίδια (0..1, άθροισμα 1).",
+      et: "Teisendab hoolduspäevad või -ööd normaliseeritud osadeks (0..1, summa 1).",
+      lv: "Pārrēķina aprūpes dienas vai naktis normalizētās daļās (0..1, summa 1).",
+      lt: "Perskaičiuoja priežiūros dienas ar naktis į normalizuotas dalis (0..1, suma 1).",
     },
   },
   {
@@ -167,6 +233,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Puni scenarij (v2)",
       sr: "Pun scenario (v2)",
       sl: "Celoten scenarij (v2)",
+      pl: "Pełny scenariusz (v2)",
+      cs: "Kompletní scénář (v2)",
+      sk: "Úplný scenár (v2)",
+      hu: "Teljes forgatókönyv (v2)",
+      ro: "Scenariu complet (v2)",
+      bg: "Пълен сценарий (v2)",
+      pt: "Cenário completo (v2)",
+      el: "Πλήρες σενάριο (v2)",
+      et: "Täisstsenaarium (v2)",
+      lv: "Pilns scenārijs (v2)",
+      lt: "Pilnas scenarijus (v2)",
     },
     description: {
       de: 'Erstellt ein vollständiges, anonymisiertes ShareSketch-v2-JSON aus Freitext oder Unterlagen.',
@@ -186,6 +263,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Stvara potpuni anonimizirani ShareSketch v2 JSON iz slobodnog teksta ili dokumenata.",
       sr: "Pravi kompletan anonimizovani ShareSketch v2 JSON iz slobodnog teksta ili dokumenata.",
       sl: "Ustvari celoten anonimiziran ShareSketch v2 JSON iz prostega besedila ali dokumentov.",
+      pl: "Tworzy kompletny zanonimizowany JSON ShareSketch v2 z tekstu lub dokumentów.",
+      cs: "Vytvoří kompletní anonymizovaný JSON ShareSketch v2 z textu nebo dokumentů.",
+      sk: "Vytvorí úplný anonymizovaný JSON ShareSketch v2 z textu alebo dokumentov.",
+      hu: "Teljes, anonimizált ShareSketch v2 JSON-t készít szabad szövegből vagy iratokból.",
+      ro: "Generează un JSON ShareSketch v2 complet și anonimizat din text liber sau documente.",
+      bg: "Създава пълен анонимизиран JSON ShareSketch v2 от свободен текст или документи.",
+      pt: "Cria um JSON ShareSketch v2 completo e anonimizado a partir de texto ou documentos.",
+      el: "Δημιουργεί πλήρες ανωνυμοποιημένο JSON ShareSketch v2 από κείμενο ή έγγραφα.",
+      et: "Loob täieliku anonümiseeritud ShareSketch v2 JSON-i vabatekstist või dokumentidest.",
+      lv: "Izveido pilnu anonimizētu ShareSketch v2 JSON no teksta vai dokumentiem.",
+      lt: "Sukuria pilną anonimizuotą ShareSketch v2 JSON iš teksto ar dokumentų.",
     },
   },
   {
@@ -209,6 +297,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Privatno: Bruto→Neto (lokalno)",
       sr: "Privatno: Bruto→Neto (lokalno)",
       sl: "Zasebno: Bruto→Neto (lokalno)",
+      pl: "Prywatne: Brutto→Netto (lokalnie)",
+      cs: "Soukromé: Hrubá→Čistá (lokálně)",
+      sk: "Súkromné: Hrubá→Čistá (lokálne)",
+      hu: "Privát: Bruttó→Nettó (helyi)",
+      ro: "Privat: Brut→Net (local)",
+      bg: "Лично: Бруто→Нето (локално)",
+      pt: "Privado: Bruto→Líquido (local)",
+      el: "Ιδιωτικό: Μικτά→Καθαρά (τοπικά)",
+      et: "Privaatne: Bruto→Neto (kohalik)",
+      lv: "Privāts: Bruto→Neto (lokāli)",
+      lt: "Privatu: Bruto→Neto (lokaliai)",
     },
     description: {
       de: 'Extrahiert Brutto, Gewinn, SV und Absetzbeträge für den privaten Brutto-Netto-Rechner eines Elternteils (nicht zum Teilen).',
@@ -228,6 +327,17 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
       bs: "Izdvaja bruto, dobit, doprinose i olakšice za privatni kalkulator Bruto→Neto (ne dijeli se).",
       sr: "Izdvaja bruto, dobit, doprinose i olakšice za privatni kalkulator Bruto→Neto (ne deli se).",
       sl: "Izlušči bruto, dobiček, prispevke in olajšave za zasebni kalkulator Bruto→Neto (ne deli se).",
+      pl: "Wyodrębnia brutto, zysk, składki i ulgi dla prywatnego kalkulatora Brutto→Netto (nieudostępniane).",
+      cs: "Extrahuje hrubou mzdu, zisk, pojistné a slevy pro soukromou kalkulačku Hrubá→Čistá (nesdíleno).",
+      sk: "Extrahuje hrubú mzdu, zisk, odvody a úľavy pre súkromnú kalkulačku Hrubá→Čistá (nezdieľané).",
+      hu: "Kinyeri a bruttót, nyereséget, járulékokat és kedvezményeket a privát Bruttó→Nettó kalkulátorhoz.",
+      ro: "Extrage brut, profit, contribuții și deduceri pentru calculatorul privat Brut→Net (nepartajat).",
+      bg: "Извлича бруто, печалба, осигуровки и облекчения за личния калкулатор Бруто→Нето (не се споделя).",
+      pt: "Extrai bruto, lucro, contribuições e deduções para a calculadora privada Bruto→Líquido (não partilhado).",
+      el: "Εξάγει μικτά, κέρδος, εισφορές και ελαφρύνσεις για τον ιδιωτικό υπολογιστή Μικτά→Καθαρά.",
+      et: "Eraldab bruto, kasumi, maksud ja soodustused privaatsele Bruto→Neto kalkulaatorile (ei jagata).",
+      lv: "Izgūst bruto, peļņu, iemaksas un atvieglojumus privātajam Bruto→Neto kalkulatoram (netiek kopīgots).",
+      lt: "Ištraukia bruto, pelną, įmokas ir lengvatas privačiai Bruto→Neto skaičiuoklei (nedalijama).",
     },
   },
 ];
@@ -242,7 +352,14 @@ export function renderPromptTemplate(
   if (locale === 'fr' || locale === 'it' || locale === 'nl' || locale === 'lb' || locale === 'rm') {
     return renderExtraLocalePrompt(id, locale, safeParent);
   }
+  const eu3Renderer = getLoadedEu3PromptRenderer(locale);
+  if (eu3Renderer) {
+    return eu3Renderer(id, safeParent);
+  }
   if (locale !== 'de' && locale !== 'en') {
+    if (['pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'pt', 'el', 'et', 'lv', 'lt'].includes(locale)) {
+      return renderPromptTemplate(id, 'en', safeParent);
+    }
     return renderExtraLocalePrompt2(id, locale as ExtraLocale2, safeParent);
   }
 

@@ -15,7 +15,18 @@ export type Locale =
   | 'hr'
   | 'bs'
   | 'sr'
-  | 'sl';
+  | 'sl'
+  | 'pl'
+  | 'cs'
+  | 'sk'
+  | 'hu'
+  | 'ro'
+  | 'bg'
+  | 'pt'
+  | 'el'
+  | 'et'
+  | 'lv'
+  | 'lt';
 
 export interface SupportedLocaleMeta {
   code: Locale;
@@ -41,6 +52,17 @@ export const SUPPORTED_LOCALES: readonly SupportedLocaleMeta[] = [
   { code: 'bs', shortCode: 'BS', nativeLabel: 'BS · Bosanski' },
   { code: 'sr', shortCode: 'SR', nativeLabel: 'SR · Srpski' },
   { code: 'sl', shortCode: 'SL', nativeLabel: 'SL · Slovenščina' },
+  { code: 'pl', shortCode: 'PL', nativeLabel: 'PL · Polski' },
+  { code: 'cs', shortCode: 'CS', nativeLabel: 'CS · Čeština' },
+  { code: 'sk', shortCode: 'SK', nativeLabel: 'SK · Slovenčina' },
+  { code: 'hu', shortCode: 'HU', nativeLabel: 'HU · Magyar' },
+  { code: 'ro', shortCode: 'RO', nativeLabel: 'RO · Română' },
+  { code: 'bg', shortCode: 'BG', nativeLabel: 'BG · Български' },
+  { code: 'pt', shortCode: 'PT', nativeLabel: 'PT · Português' },
+  { code: 'el', shortCode: 'EL', nativeLabel: 'EL · Ελληνικά' },
+  { code: 'et', shortCode: 'ET', nativeLabel: 'ET · Eesti' },
+  { code: 'lv', shortCode: 'LV', nativeLabel: 'LV · Latviešu' },
+  { code: 'lt', shortCode: 'LT', nativeLabel: 'LT · Lietuvių' },
 ];
 
 const LOCALE_SET: ReadonlySet<string> = new Set(SUPPORTED_LOCALES.map((l) => l.code));
@@ -80,6 +102,7 @@ export function detectInitialLocale(options: DetectLocaleOptions = {}): Locale {
     for (const prefix of [
       'de', 'en', 'fr', 'it', 'nl', 'lb', 'rm',
       'es', 'da', 'sv', 'nb', 'fi', 'is', 'hr', 'bs', 'sr', 'sl',
+      'pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'pt', 'el', 'et', 'lv', 'lt',
     ] as const) {
       if (normalized === prefix || normalized.startsWith(`${prefix}-`) || normalized.startsWith(`${prefix}_`)) {
         return prefix;
@@ -179,6 +202,28 @@ export function getIntlLocaleTag(
       return 'sr-Latn-RS';
     case 'sl':
       return 'sl-SI';
+    case 'pl':
+      return 'pl-PL';
+    case 'cs':
+      return 'cs-CZ';
+    case 'sk':
+      return 'sk-SK';
+    case 'hu':
+      return 'hu-HU';
+    case 'ro':
+      return 'ro-RO';
+    case 'bg':
+      return 'bg-BG';
+    case 'pt':
+      return 'pt-PT';
+    case 'el':
+      return 'el-GR';
+    case 'et':
+      return 'et-EE';
+    case 'lv':
+      return 'lv-LV';
+    case 'lt':
+      return 'lt-LT';
   }
 }
 

@@ -111,6 +111,17 @@ const LOCALE_SET: ReadonlySet<string> = new Set<Locale>([
   'bs',
   'sr',
   'sl',
+  'pl',
+  'cs',
+  'sk',
+  'hu',
+  'ro',
+  'bg',
+  'pt',
+  'el',
+  'et',
+  'lv',
+  'lt',
 ]);
 
 function parseLocaleToken(token: string): Locale | null {
