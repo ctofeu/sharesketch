@@ -1,7 +1,6 @@
 import { PRIVATE_GROSS_NET_KIND } from './grossNet/types';
 import { parseBirthDate } from './birthDate';
 import { isValidIsoCountry, isValidYearMonth } from './countryPeriods';
-import { getRulesetAdapter, type RulesetModelId } from './rulesetAdapter';
 import {
   AGE_BRACKETS,
   DEFAULT_COUNTRY,
@@ -12,6 +11,7 @@ import {
 } from './types';
 import { validateV1ScenarioPayload, type ValidationIssue } from './validation';
 import {
+  KNOWN_RULESET_MODEL_IDS,
   MAX_CHILDREN,
   MAX_PARENTS,
   MAX_SPOUSALS,
@@ -19,6 +19,7 @@ import {
   type ChildPayoutMode,
   type CurrencyCode,
   type EmploymentStatus,
+  type RulesetModelId,
   type SpousalSupportInput,
   type SpousalSupportMode,
   type V2ChildEntry,
@@ -94,7 +95,7 @@ const EXTRA_PARENT_ALLOWED_KEYS = new Set([
   'livingCostAnnual',
   'otherChildObligations',
 ]);
-const CURRENCIES = new Set<CurrencyCode>(['EUR', 'CHF', 'GBP', 'USD']);
+const CURRENCIES = new Set<CurrencyCode>(['EUR', 'CHF', 'GBP', 'USD', 'CAD', 'AUD']);
 const EMPLOYMENT_STATUSES = new Set<EmploymentStatus>(['employed', 'not_employed']);
 const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'parentIds', 'manualAnnual', 'manualPayer', 'diffPct']);
 const PAYOUT_MODES = new Set<ChildPayoutMode>(['between_parents', 'direct_to_child']);
@@ -233,7 +234,11 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
         ? 'GBP'
         : payload.modelId === 'us_v1'
           ? 'USD'
-          : 'EUR';
+          : payload.modelId === 'ca_v1'
+            ? 'CAD'
+            : payload.modelId === 'au_v1'
+              ? 'AUD'
+              : 'EUR';
 
   const out: V2ScenarioPayload = {
     v: 2,
@@ -1096,8 +1101,10 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
     });
   }
 
-  const adapter = typeof input.modelId === 'string' ? getRulesetAdapter(input.modelId) : undefined;
-  if (!adapter) {
+  const modelValid =
+    typeof input.modelId === 'string' &&
+    KNOWN_RULESET_MODEL_IDS.has(input.modelId as RulesetModelId);
+  if (!modelValid) {
     issues.push({
       path: 'modelId',
       code: 'invalid_model',
@@ -1126,7 +1133,7 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
       issues.push({
         path: 'currency',
         code: 'invalid_currency',
-        message: 'currency must be "EUR" or "CHF".',
+        message: 'currency must be one of EUR, CHF, GBP, USD, CAD, AUD.',
       });
     }
   }
@@ -1238,7 +1245,7 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
     }
   }
 
-  if (issues.length > 0 || !adapter || !validatedChild || !validatedA || !validatedB) {
+  if (issues.length > 0 || !modelValid || !validatedChild || !validatedA || !validatedB) {
     return { ok: false, issues };
   }
 

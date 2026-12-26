@@ -78,7 +78,7 @@ export function writeStoredLocale(locale: Locale): void {
 
 export function getIntlLocaleTag(
   locale: Locale,
-  currency: 'EUR' | 'CHF' | 'USD' | 'GBP' = 'EUR',
+  currency: 'EUR' | 'CHF' | 'USD' | 'GBP' | 'CAD' | 'AUD' = 'EUR',
 ): string {
   switch (locale) {
     case 'de':
@@ -90,9 +90,13 @@ export function getIntlLocaleTag(
           ? 'en-US'
           : currency === 'GBP'
             ? 'en-GB'
-            : 'en-IE';
+            : currency === 'CAD'
+              ? 'en-CA'
+              : currency === 'AUD'
+                ? 'en-AU'
+                : 'en-IE';
     case 'fr':
-      return currency === 'CHF' ? 'fr-CH' : 'fr-FR';
+      return currency === 'CHF' ? 'fr-CH' : currency === 'CAD' ? 'fr-CA' : 'fr-FR';
     case 'it':
       return currency === 'CHF' ? 'it-CH' : 'it-IT';
     case 'nl':
@@ -116,7 +120,7 @@ function safeNumberFormat(tag: string, options: Intl.NumberFormatOptions, value:
 export function formatCurrency(
   amount: number,
   locale: Locale,
-  currency: 'EUR' | 'CHF' | 'USD' | 'GBP' = 'EUR',
+  currency: 'EUR' | 'CHF' | 'USD' | 'GBP' | 'CAD' | 'AUD' = 'EUR',
 ): string {
   const tag = getIntlLocaleTag(locale, currency);
   const safe = Object.is(amount, -0) ? 0 : amount;

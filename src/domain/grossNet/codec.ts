@@ -68,8 +68,15 @@ const CH_ALLOWED_KEYS = new Set([
   'customBvgAnnual',
 ]);
 
-const POSITION_CURRENCIES = new Set<GrossNetPositionCurrency>(['EUR', 'CHF', 'USD', 'GBP']);
-const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>(['CHF', 'USD', 'GBP']);
+const POSITION_CURRENCIES = new Set<GrossNetPositionCurrency>([
+  'EUR',
+  'CHF',
+  'USD',
+  'GBP',
+  'CAD',
+  'AUD',
+]);
+const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>(['CHF', 'USD', 'GBP', 'CAD', 'AUD']);
 const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH']);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
   'employed',

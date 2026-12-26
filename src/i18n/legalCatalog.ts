@@ -15,7 +15,9 @@ export type JurisdictionKey =
   | 'IE'
   | 'MT'
   | 'GB'
-  | 'US';
+  | 'US'
+  | 'CA'
+  | 'AU';
 
 export interface LegalReferenceLink {
   label: string;
@@ -275,6 +277,26 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
           { label: 'IRS: Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
         ],
       },
+      CA: {
+        label: 'Kanada (Federal Child Support Guidelines)',
+        originalTerm: 'Child Support Guidelines (CA)',
+        note: 'Unverbindliche CA-Skizze (Federal Guidelines ab CAD 14.400/Jahr, s. 9 Set-off ab 40 % Betreuung, s. 7 Zusatzkosten, CRA CCB).',
+        officialLinks: [
+          { label: 'Justice Laws: Federal Guidelines', url: 'https://laws-lois.justice.gc.ca/' },
+          { label: 'justice.gc.ca: Child support', url: 'https://www.justice.gc.ca/eng/fl-df/child-enfant/' },
+          { label: 'CRA: Canada Child Benefit', url: 'https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit-overview.html' },
+        ],
+      },
+      AU: {
+        label: 'Australien (Services Australia 8-Step Formula)',
+        originalTerm: 'Child Support Assessment (AU)',
+        note: 'Unverbindliche AU-Skizze (8-Step Formula, Self-Support-Betrag, Care-%→Cost-%-Kurve, FTB Part A Basisrate).',
+        officialLinks: [
+          { label: 'Federal Register of Legislation', url: 'https://www.legislation.gov.au/' },
+          { label: 'Services Australia: Child support', url: 'https://www.servicesaustralia.gov.au/child-support' },
+          { label: 'Services Australia: FTB Part A', url: 'https://www.servicesaustralia.gov.au/family-tax-benefit' },
+        ],
+      },
     },
   },
   en: {
@@ -503,6 +525,26 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
           { label: 'IRS: Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
         ],
       },
+      CA: {
+        label: 'Canada (Federal Child Support Guidelines)',
+        originalTerm: 'Child Support Guidelines (CA)',
+        note: 'Non-binding CA sketch (Federal Guidelines above CAD 14,400/yr, s. 9 set-off at ≥40% care, s. 7 expenses, CRA CCB).',
+        officialLinks: [
+          { label: 'Justice Laws: Federal Guidelines', url: 'https://laws-lois.justice.gc.ca/' },
+          { label: 'justice.gc.ca: Child support', url: 'https://www.justice.gc.ca/eng/fl-df/child-enfant/' },
+          { label: 'CRA: Canada Child Benefit', url: 'https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit-overview.html' },
+        ],
+      },
+      AU: {
+        label: 'Australia (Services Australia 8-Step Formula)',
+        originalTerm: 'Child Support Assessment (AU)',
+        note: 'Non-binding AU sketch (8-step formula, self-support amount, care-% to cost-% curve, FTB Part A base rate).',
+        officialLinks: [
+          { label: 'Federal Register of Legislation', url: 'https://www.legislation.gov.au/' },
+          { label: 'Services Australia: Child support', url: 'https://www.servicesaustralia.gov.au/child-support' },
+          { label: 'Services Australia: FTB Part A', url: 'https://www.servicesaustralia.gov.au/family-tax-benefit' },
+        ],
+      },
     },
   },
   ...LEGAL_EXTRA,
@@ -524,7 +566,9 @@ export function resolveJurisdictionKey(isoCountry: string | undefined): Jurisdic
     upper === 'IE' ||
     upper === 'MT' ||
     upper === 'GB' ||
-    upper === 'US'
+    upper === 'US' ||
+    upper === 'CA' ||
+    upper === 'AU'
   ) {
     return upper;
   }

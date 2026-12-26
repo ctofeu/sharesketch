@@ -1,6 +1,44 @@
 import { deriveAgeInfoForYear } from './birthDate';
-import type { RulesetModelId } from './rulesetAdapter';
 import type { AgeBracket, CountryPeriod, FlowDirection, IsoCountry, ParentInput } from './types';
+
+export type RulesetModelId =
+  | 'generic_v1'
+  | 'at_stub'
+  | 'at_v1'
+  | 'de_v1'
+  | 'ch_v1'
+  | 'li_v1'
+  | 'lu_v1'
+  | 'be_v1'
+  | 'it_v1'
+  | 'fr_v1'
+  | 'nl_v1'
+  | 'ie_v1'
+  | 'mt_v1'
+  | 'uk_v1'
+  | 'us_v1'
+  | 'ca_v1'
+  | 'au_v1';
+
+export const KNOWN_RULESET_MODEL_IDS: ReadonlySet<RulesetModelId> = new Set<RulesetModelId>([
+  'generic_v1',
+  'at_stub',
+  'at_v1',
+  'de_v1',
+  'ch_v1',
+  'li_v1',
+  'lu_v1',
+  'be_v1',
+  'it_v1',
+  'fr_v1',
+  'nl_v1',
+  'ie_v1',
+  'mt_v1',
+  'uk_v1',
+  'us_v1',
+  'ca_v1',
+  'au_v1',
+]);
 
 export type ParentPartyId = string; // pseudonymized: "parent_a", "parent_b", "parent_c", ...
 export type ChildPartyId = string; // pseudonymized: "child_1", "child_2", ...
@@ -8,7 +46,7 @@ export type PartyId = ParentPartyId | ChildPartyId;
 export type TransferCategory = 'child' | 'spousal';
 export type ChildPayoutMode = 'between_parents' | 'direct_to_child';
 export type SpousalSupportMode = 'manual' | 'income_diff_pct';
-export type CurrencyCode = 'EUR' | 'CHF' | 'GBP' | 'USD';
+export type CurrencyCode = 'EUR' | 'CHF' | 'GBP' | 'USD' | 'CAD' | 'AUD';
 export type EmploymentStatus = 'employed' | 'not_employed';
 export type BenefitRecipient = ParentPartyId | 'split' | 'child';
 
@@ -374,7 +412,9 @@ export type SpousalSketchCode =
   | 'ie_30'
   | 'mt_30'
   | 'uk_30'
-  | 'us_30';
+  | 'us_30'
+  | 'ca_30'
+  | 'au_30';
 
 export interface V2SpousalClaimResult {
   id: string;

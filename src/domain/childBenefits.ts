@@ -7,7 +7,9 @@ import {
   classifyAtRegelbedarfTier,
   resolveAtTable,
 } from './rulesets/tables/atTables';
+import { resolveAuFtbPartABaseAnnual, resolveAuTable } from './rulesets/tables/auTables';
 import { resolveBeKindergeldMonthly, resolveBeTable } from './rulesets/tables/beTables';
+import { resolveCaCcbAnnual, resolveCaTable } from './rulesets/tables/caTables';
 import { resolveChFamilienzulageMonthly, resolveChTable } from './rulesets/tables/chTables';
 import { resolveDeTable } from './rulesets/tables/deTables';
 import { resolveFrCafMonthlyPerChild, resolveFrTable } from './rulesets/tables/frTables';
@@ -54,7 +56,9 @@ export type ChildBenefitCode =
   | 'ie_child_benefit'
   | 'mt_childrens_allowance'
   | 'uk_child_benefit'
-  | 'us_child_tax_credit';
+  | 'us_child_tax_credit'
+  | 'ca_canada_child_benefit'
+  | 'au_family_tax_benefit';
 
 export interface ChildBenefitItem {
   code: ChildBenefitCode;
@@ -76,7 +80,22 @@ export interface ChildBenefitPoolChildRow {
 }
 
 export interface ChildBenefitsSummary {
-  country: 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' | 'FR' | 'NL' | 'IE' | 'MT' | 'GB' | 'US';
+  country:
+    | 'AT'
+    | 'DE'
+    | 'CH'
+    | 'LI'
+    | 'LU'
+    | 'BE'
+    | 'IT'
+    | 'FR'
+    | 'NL'
+    | 'IE'
+    | 'MT'
+    | 'GB'
+    | 'US'
+    | 'CA'
+    | 'AU';
   currency: CurrencyCode;
   items: readonly ChildBenefitItem[];
   totalBenefitsAnnual: number;
@@ -102,7 +121,22 @@ function round2(value: number): number {
 
 function resolveCountry(
   payload: V2ScenarioPayload,
-): 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' | 'FR' | 'NL' | 'IE' | 'MT' | 'GB' | 'US' {
+):
+  | 'AT'
+  | 'DE'
+  | 'CH'
+  | 'LI'
+  | 'LU'
+  | 'BE'
+  | 'IT'
+  | 'FR'
+  | 'NL'
+  | 'IE'
+  | 'MT'
+  | 'GB'
+  | 'US'
+  | 'CA'
+  | 'AU' {
   if (payload.modelId === 'at_v1' || payload.modelId === 'at_stub') return 'AT';
   if (payload.modelId === 'de_v1') return 'DE';
   if (payload.modelId === 'ch_v1') return 'CH';
@@ -116,6 +150,8 @@ function resolveCountry(
   if (payload.modelId === 'mt_v1') return 'MT';
   if (payload.modelId === 'uk_v1') return 'GB';
   if (payload.modelId === 'us_v1') return 'US';
+  if (payload.modelId === 'ca_v1') return 'CA';
+  if (payload.modelId === 'au_v1') return 'AU';
   if (payload.child.c === 'DE') return 'DE';
   if (payload.child.c === 'CH') return 'CH';
   if (payload.child.c === 'LI') return 'LI';
@@ -128,6 +164,8 @@ function resolveCountry(
   if (payload.child.c === 'MT') return 'MT';
   if (payload.child.c === 'GB') return 'GB';
   if (payload.child.c === 'US') return 'US';
+  if (payload.child.c === 'CA') return 'CA';
+  if (payload.child.c === 'AU') return 'AU';
   return 'AT';
 }
 
@@ -227,6 +265,8 @@ export function computeChildBenefitsSummary(
   const mtTable = resolveMtTable(payload.year).table;
   const ukTable = resolveUkTable(payload.year).table;
   const usTable = resolveUsTable(payload.year).table;
+  const caTable = resolveCaTable(payload.year).table;
+  const auTable = resolveAuTable(payload.year).table;
   const siblingBonusAt =
     atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
 
@@ -442,6 +482,30 @@ export function computeChildBenefitsSummary(
           originalTerm: 'Child Tax Credit (IRS)',
           amountAnnual: ctcAnnual,
           amountMonthly: round2(ctcAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+    } else if (country === 'CA') {
+      const ccbAnnual = resolveCaCcbAnnual(caTable, age);
+      if (ccbAnnual > 0) {
+        childItems.push({
+          code: 'ca_canada_child_benefit',
+          childId: child.id,
+          originalTerm: 'Canada Child Benefit (CRA)',
+          amountAnnual: ccbAnnual,
+          amountMonthly: round2(ccbAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+    } else if (country === 'AU') {
+      const ftbAnnual = resolveAuFtbPartABaseAnnual(auTable, age);
+      if (ftbAnnual > 0) {
+        childItems.push({
+          code: 'au_family_tax_benefit',
+          childId: child.id,
+          originalTerm: 'Family Tax Benefit Part A (Services Australia)',
+          amountAnnual: ftbAnnual,
+          amountMonthly: round2(ftbAnnual / 12),
           payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
         });
       }

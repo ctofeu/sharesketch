@@ -256,6 +256,22 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
         return 'Vermerk Sonderbedarf (US / add-on expenses): Medizinische Zusatzkosten, Aktivitäten und College-Kosten werden separat aufgeteilt.';
       case 'us_spousal_sketch_info':
         return 'Skizze Ehegattenunterhalt (US / alimony): 30 % der Differenz nach Kindesunterhalt (variiert stark nach Bundesstaat).';
+      case 'ca_guidelines_info':
+        return 'Hinweis Kanada: Orientierung an den Federal Child Support Guidelines (line 15000 Bruttobasis; Provinzen/Québec weichen ab; s. 9 Set-off ab 40 % Betreuung).';
+      case 'ca_subsistence_warning':
+        return 'Hinweis Kanada: Ein Elterneinkommen liegt unter dem Richtwert der Federal Guidelines (CAD 14.400/Jahr).';
+      case 'ca_sonderbedarf_info':
+        return 'Vermerk s. 7 Zusatzkosten (CA): Außerordentliche Kosten (Gesundheit, Studium, Betreuung) werden einkommensproportional geteilt.';
+      case 'ca_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (CA / SSAG): 30 % der Differenz nach Kindesunterhalt (SSAG nutzt individuelle Spannen).';
+      case 'au_services_australia_info':
+        return 'Hinweis Australien: Orientierung an der 8-Step Formula von Services Australia (ATI minus Self-Support-Betrag, Care-%→Cost-%-Kurve).';
+      case 'au_self_support_warning':
+        return 'Hinweis Australien: Ein Elterneinkommen liegt auf oder unter dem Self-Support-Betrag.';
+      case 'au_sonderbedarf_info':
+        return 'Vermerk Zusatzkosten (AU): Schulgebühren und außerordentliche Kosten erfordern eigene Vereinbarungen oder Gerichtsbeschlüsse.';
+      case 'au_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (AU): 30 % der Differenz nach Kindesunterhalt (ohne Bedarfs-/Leistungsfähigkeitsprüfung).';
       default:
         return warning.message;
     }
@@ -481,6 +497,22 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
       return 'Add-on expenses note (US): Uninsured medical, extracurricular, and college costs are allocated separately.';
     case 'us_spousal_sketch_info':
       return 'US alimony sketch: 30% of post-child difference (varies substantially by state and marriage length).';
+    case 'ca_guidelines_info':
+      return 'Canada note: Orientation based on Federal Child Support Guidelines (line 15000 gross income basis; provincial tables & Quebec differ; s. 9 set-off at ≥40% care).';
+    case 'ca_subsistence_warning':
+      return 'Canada note: One parent income is at or below the Federal Guidelines low-income floor (CAD 14,400/yr).';
+    case 'ca_sonderbedarf_info':
+      return 'Section 7 expenses note (CA): Extraordinary expenses (medical, post-secondary, childcare) are shared proportionally to income.';
+    case 'ca_spousal_sketch_info':
+      return 'Canadian spousal support sketch (SSAG): 30% of post-child difference (SSAG uses individualized ranges).';
+    case 'au_services_australia_info':
+      return 'Australia note: Orientation based on Services Australia 8-step Child Support Formula (ATI minus self-support amount, care-% to cost-% curve).';
+    case 'au_self_support_warning':
+      return 'Australia note: One parent income is at or below the AU self-support amount.';
+    case 'au_sonderbedarf_info':
+      return 'Extraordinary expenses note (AU): School fees and major extras require binding agreements or court orders.';
+    case 'au_spousal_sketch_info':
+      return 'Australian spousal maintenance sketch: 30% of post-child difference (need and capacity factors excluded).';
     default:
       return warning.message;
   }

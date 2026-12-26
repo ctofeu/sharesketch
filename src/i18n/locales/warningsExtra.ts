@@ -225,6 +225,22 @@ export function formatExtraLocaleWarning(
         return 'Note frais additionnels (US / add-on expenses) : frais médicaux et scolaires partagés séparément.';
       case 'us_spousal_sketch_info':
         return 'Ébauche pension entre époux (US / alimony) : 30 % de l’écart après entretien des enfants.';
+      case 'ca_guidelines_info':
+        return 'Note Canada : orientation d’après les Federal Child Support Guidelines (seuil CAD 14 400/an, compensation art. 9 dès 40 %).';
+      case 'ca_subsistence_warning':
+        return 'Note Canada : un revenu parental est au niveau ou sous le seuil CAD 14 400/an.';
+      case 'ca_sonderbedarf_info':
+        return 'Note frais art. 7 (CA) : frais extraordinaires partagés proportionnellement aux revenus.';
+      case 'ca_spousal_sketch_info':
+        return 'Ébauche pension entre époux (CA / SSAG) : 30 % de l’écart après entretien des enfants.';
+      case 'au_services_australia_info':
+        return 'Note Australie : orientation d’après la formule en 8 étapes de Services Australia.';
+      case 'au_self_support_warning':
+        return 'Note Australie : un revenu parental est sous le self-support amount.';
+      case 'au_sonderbedarf_info':
+        return 'Note frais extraordinaires (AU) : frais scolaires et majeurs convenus séparément.';
+      case 'au_spousal_sketch_info':
+        return 'Ébauche pension entre époux (AU) : 30 % de l’écart après entretien des enfants.';
       default:
         return warning.message;
     }
@@ -440,6 +456,22 @@ export function formatExtraLocaleWarning(
         return 'Nota spese aggiuntive (US / add-on expenses): spese mediche e scolastiche ripartite a parte.';
       case 'us_spousal_sketch_info':
         return 'Bozza assegno coniugale (US / alimony): 30 % della differenza dopo il mantenimento figli.';
+      case 'ca_guidelines_info':
+        return 'Nota Canada: orientamento secondo le Federal Child Support Guidelines (soglia CAD 14.400/anno, compensazione s. 9 da 40 %).';
+      case 'ca_subsistence_warning':
+        return 'Nota Canada: un reddito genitoriale è pari o inferiore a CAD 14.400/anno.';
+      case 'ca_sonderbedarf_info':
+        return 'Nota spese s. 7 (CA): spese straordinarie ripartite in proporzione ai redditi.';
+      case 'ca_spousal_sketch_info':
+        return 'Bozza assegno coniugale (CA / SSAG): 30 % della differenza dopo il mantenimento figli.';
+      case 'au_services_australia_info':
+        return 'Nota Australia: orientamento secondo la formula in 8 passi di Services Australia.';
+      case 'au_self_support_warning':
+        return 'Nota Australia: un reddito genitoriale è sotto il self-support amount.';
+      case 'au_sonderbedarf_info':
+        return 'Nota spese straordinarie (AU): rette scolastiche e spese extra regolate separatamente.';
+      case 'au_spousal_sketch_info':
+        return 'Bozza assegno coniugale (AU): 30 % della differenza dopo il mantenimento figli.';
       default:
         return warning.message;
     }
@@ -655,6 +687,22 @@ export function formatExtraLocaleWarning(
         return 'Opmerking extra kosten (VS / add-on expenses): medische en schoolkosten apart gedeeld.';
       case 'us_spousal_sketch_info':
         return 'Schets partneralimentatie (VS / alimony): 30 % van het verschil na kinderalimentatie.';
+      case 'ca_guidelines_info':
+        return 'Opmerking Canada: oriëntatie volgens Federal Child Support Guidelines (drempel CAD 14.400/jaar, s. 9 vanaf 40 %).';
+      case 'ca_subsistence_warning':
+        return 'Opmerking Canada: een inkomen ligt op of onder CAD 14.400/jaar.';
+      case 'ca_sonderbedarf_info':
+        return 'Opmerking s. 7 kosten (CA): buitengewone kosten naar inkomen verdeeld.';
+      case 'ca_spousal_sketch_info':
+        return 'Schets partneralimentatie (CA / SSAG): 30 % van het verschil na kinderalimentatie.';
+      case 'au_services_australia_info':
+        return 'Opmerking Australië: oriëntatie volgens de 8-stappenformule van Services Australia.';
+      case 'au_self_support_warning':
+        return 'Opmerking Australië: een inkomen ligt onder het self-support amount.';
+      case 'au_sonderbedarf_info':
+        return 'Opmerking extra kosten (AU): schoolgeld en bijzondere kosten apart geregeld.';
+      case 'au_spousal_sketch_info':
+        return 'Schets partneralimentatie (AU): 30 % van het verschil na kinderalimentatie.';
       default:
         return warning.message;
     }
@@ -868,6 +916,22 @@ export function formatExtraLocaleWarning(
         return 'Hiweis add-on expenses (US): medezinesch a Schoulkäschte gi separat opgedeelt.';
       case 'us_spousal_sketch_info':
         return 'Skizz Ehegattenunterhalt (US / alimony): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'ca_guidelines_info':
+        return 'Hiweis Kanada: Orientéierung un de Federal Child Support Guidelines (CAD 14.400/Joer, s. 9 Set-off ab 40 %).';
+      case 'ca_subsistence_warning':
+        return 'Hiweis Kanada: een Akommes läit ënner CAD 14.400/Joer.';
+      case 'ca_sonderbedarf_info':
+        return 'Hiweis s. 7 Käschten (CA): aussergewéinlech Käschte gi proportional gedeelt.';
+      case 'ca_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (CA / SSAG): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'au_services_australia_info':
+        return 'Hiweis Australien: Orientéierung un der 8-Step Formula vu Services Australia.';
+      case 'au_self_support_warning':
+        return 'Hiweis Australien: een Akommes läit ënner dem Self-Support-Betrag.';
+      case 'au_sonderbedarf_info':
+        return 'Hiweis extra Käschten (AU): Schoulkäschten a speziell Käschte gi separat gereegelt.';
+      case 'au_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (AU): 30 % vun der Differenz no Kanneralimentatioun.';
       default:
         return warning.message;
     }
@@ -1081,6 +1145,22 @@ export function formatExtraLocaleWarning(
       return 'Nota add-on expenses (US): custs medicinals e da scola repartids separadamain.';
     case 'us_spousal_sketch_info':
       return 'Sboz mantegniment conjugal (US / alimony): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'ca_guidelines_info':
+      return 'Nota Canada: orientaziun tenor Federal Child Support Guidelines (CAD 14’400/onn, s. 9 da 40 %).';
+    case 'ca_subsistence_warning':
+      return 'Nota Canada: ina entrada è sin u sut CAD 14’400/onn.';
+    case 'ca_sonderbedarf_info':
+      return 'Nota custs s. 7 (CA): custs extraordinaris repartids tenor entrada.';
+    case 'ca_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (CA / SSAG): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'au_services_australia_info':
+      return 'Nota Australia: orientaziun tenor la formula da 8 pass da Services Australia.';
+    case 'au_self_support_warning':
+      return 'Nota Australia: ina entrada è sut il self-support amount.';
+    case 'au_sonderbedarf_info':
+      return 'Nota custs extraordinaris (AU): custs da scola e specials reglads separadamain.';
+    case 'au_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (AU): 30 % da la differenza suenter il mantegniment d’uffants.';
     default:
       return warning.message;
   }

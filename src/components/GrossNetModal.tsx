@@ -118,7 +118,13 @@ export function GrossNetModal({
   const fxRates = resolveAllFxRatesToEur(input);
   const calcCurrency = currencyForCountry(input.country);
   const needsScenarioConversion = result.currency !== context.currency;
-  const activeFxCurrencies: GrossNetForeignCurrency[] = (['CHF', 'USD', 'GBP'] as const).filter(
+  const activeFxCurrencies: GrossNetForeignCurrency[] = ([
+    'CHF',
+    'USD',
+    'GBP',
+    'CAD',
+    'AUD',
+  ] as const).filter(
     (cur) => {
       if (input.positions.some((p) => (p.currency ?? calcCurrency) === cur && cur !== calcCurrency)) {
         return true;

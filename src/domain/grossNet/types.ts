@@ -5,18 +5,22 @@ export const MAX_GROSS_NET_POSITIONS = 12;
 export const DEFAULT_CHF_TO_EUR_RATE = 1.06;
 
 export type GrossNetCurrency = 'EUR' | 'CHF';
-export type GrossNetPositionCurrency = 'EUR' | 'CHF' | 'USD' | 'GBP';
+export type GrossNetPositionCurrency = 'EUR' | 'CHF' | 'USD' | 'GBP' | 'CAD' | 'AUD';
 export type GrossNetForeignCurrency = Exclude<GrossNetPositionCurrency, 'EUR'>;
 export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] = [
   'EUR',
   'CHF',
   'USD',
   'GBP',
+  'CAD',
+  'AUD',
 ];
 export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, number>> = {
   CHF: DEFAULT_CHF_TO_EUR_RATE,
   USD: 0.92,
   GBP: 1.17,
+  CAD: 0.67,
+  AUD: 0.61,
 };
 export type GrossNetCountry = 'AT' | 'DE' | 'CH';
 export type GrossNetPositionKind =
@@ -180,6 +184,8 @@ export function resolveAllFxRatesToEur(
     CHF: resolveFxRateToEur('CHF', input),
     USD: resolveFxRateToEur('USD', input),
     GBP: resolveFxRateToEur('GBP', input),
+    CAD: resolveFxRateToEur('CAD', input),
+    AUD: resolveFxRateToEur('AUD', input),
   };
 }
 

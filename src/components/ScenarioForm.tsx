@@ -102,6 +102,10 @@ function regionSuggestionsForCountry(code: string): readonly string[] {
       return ['GB-ENG', 'GB-SCT', 'GB-WLS', 'GB-NIR'];
     case 'US':
       return SUPPORTED_US_STATE_CODES;
+    case 'CA':
+      return ['CA-ON', 'CA-QC', 'CA-BC', 'CA-AB'];
+    case 'AU':
+      return ['AU-NSW', 'AU-VIC', 'AU-QLD', 'AU-WA'];
     default:
       return [];
   }
@@ -186,7 +190,9 @@ export function ScenarioForm({
     payload.modelId === 'fr_v1' ||
     payload.modelId === 'nl_v1' ||
     payload.modelId === 'uk_v1' ||
-    payload.modelId === 'us_v1';
+    payload.modelId === 'us_v1' ||
+    payload.modelId === 'ca_v1' ||
+    payload.modelId === 'au_v1';
   const usesChildcareCost =
     payload.modelId === 'de_v1' ||
     payload.modelId === 'ch_v1' ||
@@ -197,7 +203,8 @@ export function ScenarioForm({
     payload.modelId === 'nl_v1' ||
     payload.modelId === 'ie_v1' ||
     payload.modelId === 'mt_v1' ||
-    payload.modelId === 'us_v1';
+    payload.modelId === 'us_v1' ||
+    payload.modelId === 'ca_v1';
   const hasActiveRegionalEffect =
     payload.modelId === 'ch_v1' ||
     payload.modelId === 'be_v1' ||
@@ -549,7 +556,11 @@ export function ScenarioForm({
                                 ? ui.regionHintGb
                                 : period1[0] === 'US'
                                   ? ui.regionHintUs
-                                  : ui.regionHintGeneric}
+                                  : period1[0] === 'CA'
+                                    ? ui.regionHintCa
+                                    : period1[0] === 'AU'
+                                      ? ui.regionHintAu
+                                      : ui.regionHintGeneric}
       </span>
     </div>
   );
@@ -1647,7 +1658,11 @@ export function ScenarioForm({
                                                 ? ui.spousalSketchUk30
                                                 : activeSpousalResult?.sketchCode === 'us_30'
                                                   ? ui.spousalSketchUs30
-                                                  : ui.spousalSketchChTwoStage}
+                                                  : activeSpousalResult?.sketchCode === 'ca_30'
+                                                    ? ui.spousalSketchCa30
+                                                    : activeSpousalResult?.sketchCode === 'au_30'
+                                                      ? ui.spousalSketchAu30
+                                                      : ui.spousalSketchChTwoStage}
                   </strong>
                   <p className="hint-text" style={{ margin: '4px 0 0' }}>
                     {formatParentName(spouseFirst, locale)}:{' '}
@@ -1752,6 +1767,8 @@ export function ScenarioForm({
                       <option value="CHF">CHF</option>
                       <option value="GBP">GBP</option>
                       <option value="USD">USD</option>
+                      <option value="CAD">CAD</option>
+                      <option value="AUD">AUD</option>
                     </select>
                   )}
                 </div>

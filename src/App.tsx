@@ -621,7 +621,9 @@ export function App() {
                   payload.modelId === 'ie_v1' ||
                   payload.modelId === 'mt_v1' ||
                   payload.modelId === 'uk_v1' ||
-                  payload.modelId === 'us_v1'
+                  payload.modelId === 'us_v1' ||
+                  payload.modelId === 'ca_v1' ||
+                  payload.modelId === 'au_v1'
                 ? 'DE'
                 : payload.modelId === 'it_v1'
                   ? 'AT'
@@ -682,7 +684,11 @@ export function App() {
                                   ? 'GB'
                                   : payload.modelId === 'us_v1'
                                     ? 'US'
-                                    : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
+                                    : payload.modelId === 'ca_v1'
+                                      ? 'CA'
+                                      : payload.modelId === 'au_v1'
+                                        ? 'AU'
+                                        : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
         year: payload.year,
         currency: activeCurrency,
         ...(normalizedLocalRegion ? { localRegion: normalizedLocalRegion } : {}),
@@ -754,26 +760,34 @@ export function App() {
           ? 'GBP'
           : modelId === 'us_v1'
             ? 'USD'
-            : modelId === 'at_v1' ||
-                modelId === 'at_stub' ||
-                modelId === 'de_v1' ||
-                modelId === 'lu_v1' ||
-                modelId === 'be_v1' ||
-                modelId === 'it_v1' ||
-                modelId === 'fr_v1' ||
-                modelId === 'nl_v1' ||
-                modelId === 'ie_v1' ||
-                modelId === 'mt_v1'
-              ? 'EUR'
-              : prevIsNational
-                ? prevCurrency
-                : countryPeriods[0]?.[0] === 'CH' || countryPeriods[0]?.[0] === 'LI'
-                  ? 'CHF'
-                  : countryPeriods[0]?.[0] === 'GB'
-                    ? 'GBP'
-                    : countryPeriods[0]?.[0] === 'US'
-                      ? 'USD'
-                      : 'EUR';
+            : modelId === 'ca_v1'
+              ? 'CAD'
+              : modelId === 'au_v1'
+                ? 'AUD'
+                : modelId === 'at_v1' ||
+                    modelId === 'at_stub' ||
+                    modelId === 'de_v1' ||
+                    modelId === 'lu_v1' ||
+                    modelId === 'be_v1' ||
+                    modelId === 'it_v1' ||
+                    modelId === 'fr_v1' ||
+                    modelId === 'nl_v1' ||
+                    modelId === 'ie_v1' ||
+                    modelId === 'mt_v1'
+                  ? 'EUR'
+                  : prevIsNational
+                    ? prevCurrency
+                    : countryPeriods[0]?.[0] === 'CH' || countryPeriods[0]?.[0] === 'LI'
+                      ? 'CHF'
+                      : countryPeriods[0]?.[0] === 'GB'
+                        ? 'GBP'
+                        : countryPeriods[0]?.[0] === 'US'
+                          ? 'USD'
+                          : countryPeriods[0]?.[0] === 'CA'
+                            ? 'CAD'
+                            : countryPeriods[0]?.[0] === 'AU'
+                              ? 'AUD'
+                              : 'EUR';
     const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
 
     commitDraftChange((prev) => {
@@ -818,7 +832,11 @@ export function App() {
                                 ? 'GB'
                                 : modelId === 'us_v1'
                                   ? 'US'
-                                  : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+                                  : modelId === 'ca_v1'
+                                    ? 'CA'
+                                    : modelId === 'au_v1'
+                                      ? 'AU'
+                                      : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
       const nextPeriods: CountryPeriod[] =
         prev.countryPeriods.length >= 2
           ? [[nextCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
@@ -860,7 +878,9 @@ export function App() {
         baseCountry !== 'CH' &&
         baseCountry !== 'LI' &&
         baseCountry !== 'GB' &&
-        baseCountry !== 'US'
+        baseCountry !== 'US' &&
+        baseCountry !== 'CA' &&
+        baseCountry !== 'AU'
       ) {
         delete nextPayload.currency;
       } else {
@@ -1584,6 +1604,8 @@ export function App() {
             <option value="mt_v1">{ui.modelMtV1Option}</option>
             <option value="uk_v1">{ui.modelUkV1Option}</option>
             <option value="us_v1">{ui.modelUsV1Option}</option>
+            <option value="ca_v1">{ui.modelCaV1Option}</option>
+            <option value="au_v1">{ui.modelAuV1Option}</option>
           </select>
           <select
             className="model-select lang-select"
