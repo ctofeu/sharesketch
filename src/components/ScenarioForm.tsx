@@ -745,10 +745,12 @@ export function ScenarioForm({
       </div>
 
       <div className="child-tabs-section">
-        <div className="tab-strip" role="tablist" aria-label={ui.childCountBadge}>
+        <div className="tab-strip">
+          <div className="tab-list-inner" role="tablist" aria-label={ui.childCountBadge}>
           {allChildren.map((child, idx) => (
             <div
               key={child.id}
+              role="presentation"
               className={`tab-item ${activeTabKind === 'child' && idx === safeChildIndex ? 'active' : ''}`}
             >
               <button
@@ -792,6 +794,7 @@ export function ScenarioForm({
             return (
               <div
                 key={sp.id}
+                role="presentation"
                 className={`tab-item tab-spousal ${activeTabKind === 'spousal' && idx === safeSpousalIndex ? 'active' : ''}`}
               >
                 <button
@@ -828,6 +831,7 @@ export function ScenarioForm({
               </div>
             );
           })}
+          </div>
           {allChildren.length < MAX_CHILDREN && (
             <button
               type="button"

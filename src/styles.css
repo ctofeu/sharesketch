@@ -14,6 +14,7 @@
   --primary: #1d4ed8;
   --primary-hover: #1e40af;
   --primary-soft: #eff6ff;
+  --primary-fg: #ffffff;
   --info-border: #93c5fd;
   --info-text: #1e3a8a;
   --badge-model-border: #bfdbfe;
@@ -61,6 +62,7 @@
   --primary: #60a5fa;
   --primary-hover: #93c5fd;
   --primary-soft: #172554;
+  --primary-fg: #0b1120;
   --info-border: #3b82f6;
   --info-text: #dbeafe;
   --badge-model-border: #3b82f6;
@@ -102,6 +104,7 @@
     --primary: #60a5fa;
     --primary-hover: #93c5fd;
     --primary-soft: #172554;
+    --primary-fg: #0b1120;
     --info-border: #3b82f6;
     --info-text: #dbeafe;
     --badge-model-border: #3b82f6;
@@ -135,7 +138,7 @@
   padding: 8px 14px;
   border-radius: var(--radius-sm);
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-fg);
   font-weight: 700;
   text-decoration: none;
   box-shadow: var(--shadow);
@@ -293,7 +296,7 @@ textarea:focus-visible {
 .btn-primary {
   background: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--primary-fg);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -444,7 +447,7 @@ textarea:focus-visible {
 
 .segmented-toggle button.active {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-fg);
 }
 
 .birth-date-grid {
@@ -831,6 +834,14 @@ textarea:focus-visible {
   align-items: flex-end;
   gap: 4px;
   border-bottom: 1px solid var(--border-strong);
+  min-width: 0;
+}
+
+.tab-list-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
   min-width: 0;
 }
 

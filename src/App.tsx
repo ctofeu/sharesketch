@@ -124,6 +124,7 @@ import {
   createGrossNetStore,
   type GrossNetStore,
 } from './storage/grossNetStore';
+import { createTabSyncClient, type TabSyncClient } from './storage/tabSync';
 import {
   createNextSlotId,
   createScenarioStore,
@@ -138,7 +139,7 @@ import {
 interface StatusBanner {
   tone: 'info' | 'ok' | 'warn' | 'error';
   text: string;
-  actionKind?: 'undo';
+  actionKind?: 'undo' | 'reload_store';
 }
 
 function withCompactedCountryV2(
@@ -317,6 +318,7 @@ export function App() {
 
   const storeRef = useRef<ScenarioStore | null>(null);
   const grossNetStoreRef = useRef<GrossNetStore | null>(null);
+  const tabSyncRef = useRef<TabSyncClient | null>(null);
   const hydratedRef = useRef<boolean>(false);
   const slotsRef = useRef<LocalScenarioRecord[]>(slots);
   slotsRef.current = slots;
@@ -652,13 +654,48 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [applyImportedPayload, applyPresetHashToSlots, locale, ui.statusHashInvalid, ui.statusLoadedFromHash]);
 
+  const applyRecordToEditorRef = useRef(applyRecordToEditor);
+  applyRecordToEditorRef.current = applyRecordToEditor;
+  const uiRef = useRef(ui);
+  uiRef.current = ui;
+
+  useEffect(() => {
+    const client = createTabSyncClient(() => {
+      setBanner({
+        tone: 'info',
+        text: uiRef.current.statusUpdatedInOtherTab,
+        actionKind: 'reload_store',
+      });
+    });
+    tabSyncRef.current = client;
+    return () => {
+      client.close();
+      tabSyncRef.current = null;
+    };
+  }, []);
+
+  const handleReloadStoreFromOtherTab = async () => {
+    if (!storeRef.current) return;
+    const latest = await storeRef.current.list();
+    if (latest.length === 0) {
+      setBanner(null);
+      return;
+    }
+    setSlots(latest);
+    const match = latest.find((s) => s.id === activeSlotIdRef.current) ?? latest[0];
+    applyRecordToEditorRef.current(match, true);
+    setBanner(null);
+  };
+
   // Persist active pseudonymized scenario locally after hydration (history stays strictly in RAM)
   useEffect(() => {
     if (!hydratedRef.current || !storeRef.current) return;
     const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
     upsertSlotInState(record);
     const timer = window.setTimeout(() => {
-      void storeRef.current?.save(record);
+      void storeRef.current?.save(record).then(() => {
+        tabSyncRef.current?.notifyUpdated();
+      });
     }, 150);
     return () => window.clearTimeout(timer);
   }, [activeSlotId, payload, countryPeriods, localRegion, localLabel, upsertSlotInState]);
@@ -2150,6 +2187,17 @@ export function App() {
                 }}
               >
                 {ui.btnUndo}
+              </button>
+            )}
+            {banner.actionKind === 'reload_store' && (
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  void handleReloadStoreFromOtherTab();
+                }}
+              >
+                {ui.btnReloadStore}
               </button>
             )}
             <button

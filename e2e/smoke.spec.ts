@@ -1,4 +1,5 @@
 import { inflateRawSync } from 'node:zlib';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 function decodeShareHash(urlOrHash: string): Record<string, unknown> {
@@ -557,6 +558,92 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     });
     await expect(parentANet).toHaveValue('0');
     await expect(page.locator('.slots-tab-strip [role="tab"]')).toHaveCount(2);
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test('keeps per-slot Undo history isolated across hash short-link switches', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto('/#at');
+
+    const parentANet = page.locator('#parent-a-net');
+    await parentANet.fill('45000');
+    await parentANet.blur();
+    await expect(parentANet).toHaveValue('45000');
+
+    // Open a new blank CH draft via #ch/fr/new and verify Ctrl+Z does not affect slot 1
+    await page.evaluate(() => {
+      window.location.hash = '#ch/fr/new';
+    });
+    await expect(page.locator('header .badge-model')).toContainText('ch_v1 · CH');
+    await expect(parentANet).toHaveValue('0');
+    await page.locator('header h1').first().click();
+    await page.keyboard.press('Control+z');
+    await expect(parentANet).toHaveValue('0');
+
+    // Switch back to the first slot tab and verify its Undo returns 45000 -> 0
+    await page.locator('.slots-tab-strip [role="tab"]').first().click();
+    await expect(parentANet).toHaveValue('45000');
+    await page.locator('header h1').first().click();
+    await page.keyboard.press('Control+z');
+    await expect(parentANet).toHaveValue('0');
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test('notifies second open tab via BroadcastChannel when drafts update', async ({ context }) => {
+    const page1 = await context.newPage();
+    const page2 = await context.newPage();
+    const e1 = trackErrors(page1);
+    const e2 = trackErrors(page2);
+
+    await page1.goto('/');
+    await page2.goto('/');
+
+    const net1 = page1.locator('#parent-a-net');
+    await net1.fill('42000');
+    await net1.blur();
+
+    // Wait for debounced save + BroadcastChannel message on page 2
+    const reloadBtn = page2.locator('.status-banner:not(.country-hint-banner) button.btn-primary');
+    await expect(reloadBtn).toBeVisible();
+    await reloadBtn.click();
+    await expect(page2.locator('#parent-a-net')).toHaveValue('42000');
+
+    expect(e1.pageErrors).toEqual([]);
+    expect(e1.consoleErrors).toEqual([]);
+    expect(e2.pageErrors).toEqual([]);
+    expect(e2.consoleErrors).toEqual([]);
+    await page1.close();
+    await page2.close();
+  });
+
+  test('passes automated axe WCAG 2.1 A/AA scan (no critical/serious issues) in Light and Dark Mode', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    const lightScan = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    const lightSerious = lightScan.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious',
+    );
+    expect(lightSerious, JSON.stringify(lightSerious, null, 2)).toEqual([]);
+
+    await page.locator('header button[aria-pressed]').first().click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.waitForTimeout(250);
+    const darkScan = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    const darkSerious = darkScan.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious',
+    );
+    expect(darkSerious, JSON.stringify(darkSerious, null, 2)).toEqual([]);
 
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);

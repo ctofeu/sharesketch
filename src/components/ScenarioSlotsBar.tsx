@@ -108,35 +108,38 @@ export function ScenarioSlotsBar({
   return (
     <section className="slots-bar" aria-label={ui.slotsTitle}>
       <div className="slots-tab-header">
-        <div className="tab-strip slots-tab-strip" role="tablist" aria-label={ui.slotsTitle}>
+        <div className="tab-strip slots-tab-strip">
           <span className="tab-strip-label">{ui.slotsTitle}</span>
-          {sortedSlotsWithLabels.map(({ slot, label }) => (
-            <div
-              key={slot.id}
-              className={`tab-item ${slot.id === activeSlotId ? 'active' : ''}`}
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={slot.id === activeSlotId}
-                className="tab-btn"
-                onClick={() => onSelectSlot(slot.id)}
+          <div className="tab-list-inner" role="tablist" aria-label={ui.slotsTitle}>
+            {sortedSlotsWithLabels.map(({ slot, label }) => (
+              <div
+                key={slot.id}
+                role="presentation"
+                className={`tab-item ${slot.id === activeSlotId ? 'active' : ''}`}
               >
-                {label}
-              </button>
-              {slots.length > 1 && (
                 <button
                   type="button"
-                  className="tab-close"
-                  aria-label={`${ui.btnDeleteSlot} ${label}`}
-                  title={ui.btnDeleteSlot}
-                  onClick={() => onDeleteSlot(slot.id)}
+                  role="tab"
+                  aria-selected={slot.id === activeSlotId}
+                  className="tab-btn"
+                  onClick={() => onSelectSlot(slot.id)}
                 >
-                  ×
+                  {label}
                 </button>
-              )}
-            </div>
-          ))}
+                {slots.length > 1 && (
+                  <button
+                    type="button"
+                    className="tab-close"
+                    aria-label={`${ui.btnDeleteSlot} ${label}`}
+                    title={ui.btnDeleteSlot}
+                    onClick={() => onDeleteSlot(slot.id)}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
           {slots.length < MAX_LOCAL_SLOTS && (
             <button type="button" className="tab-add-btn" onClick={onDuplicateSlot}>
               {ui.btnDuplicateSlot}
