@@ -1,4 +1,22 @@
-export type Locale = 'de' | 'en';
+export type Locale = 'de' | 'en' | 'fr' | 'it' | 'nl' | 'lb' | 'rm';
+
+export interface SupportedLocaleMeta {
+  code: Locale;
+  shortCode: string;
+  nativeLabel: string;
+}
+
+export const SUPPORTED_LOCALES: readonly SupportedLocaleMeta[] = [
+  { code: 'de', shortCode: 'DE', nativeLabel: 'DE · Deutsch' },
+  { code: 'en', shortCode: 'EN', nativeLabel: 'EN · English' },
+  { code: 'fr', shortCode: 'FR', nativeLabel: 'FR · Français' },
+  { code: 'it', shortCode: 'IT', nativeLabel: 'IT · Italiano' },
+  { code: 'nl', shortCode: 'NL', nativeLabel: 'NL · Nederlands' },
+  { code: 'lb', shortCode: 'LB', nativeLabel: 'LB · Lëtzebuergesch' },
+  { code: 'rm', shortCode: 'RM', nativeLabel: 'RM · Rumantsch' },
+];
+
+const LOCALE_SET: ReadonlySet<string> = new Set(SUPPORTED_LOCALES.map((l) => l.code));
 
 export const LOCALE_STORAGE_KEY = 'sharesketch.locale';
 
@@ -7,13 +25,17 @@ export interface DetectLocaleOptions {
   navigatorLanguages?: readonly string[];
 }
 
+function isSupportedLocale(value: string | null | undefined): value is Locale {
+  return typeof value === 'string' && LOCALE_SET.has(value);
+}
+
 /**
  * Resolves the UI locale strictly from local storage / browser language.
  * Never reads `lang` from a share payload (per SPECS.md Section 4).
  */
 export function detectInitialLocale(options: DetectLocaleOptions = {}): Locale {
   const stored = options.stored !== undefined ? options.stored : readStoredLocale();
-  if (stored === 'de' || stored === 'en') return stored;
+  if (isSupportedLocale(stored)) return stored;
 
   const languages =
     options.navigatorLanguages !== undefined
@@ -25,8 +47,11 @@ export function detectInitialLocale(options: DetectLocaleOptions = {}): Locale {
   for (const tag of languages) {
     if (!tag) continue;
     const normalized = tag.toLowerCase();
-    if (normalized.startsWith('de')) return 'de';
-    if (normalized.startsWith('en')) return 'en';
+    for (const prefix of ['de', 'en', 'fr', 'it', 'nl', 'lb', 'rm'] as const) {
+      if (normalized === prefix || normalized.startsWith(`${prefix}-`) || normalized.startsWith(`${prefix}_`)) {
+        return prefix;
+      }
+    }
   }
 
   return 'de';
@@ -36,7 +61,7 @@ export function readStoredLocale(): Locale | null {
   try {
     if (typeof localStorage === 'undefined') return null;
     const val = localStorage.getItem(LOCALE_STORAGE_KEY);
-    return val === 'de' || val === 'en' ? val : null;
+    return isSupportedLocale(val) ? val : null;
   } catch {
     return null;
   }
@@ -51,40 +76,70 @@ export function writeStoredLocale(locale: Locale): void {
   }
 }
 
+export function getIntlLocaleTag(
+  locale: Locale,
+  currency: 'EUR' | 'CHF' | 'USD' | 'GBP' = 'EUR',
+): string {
+  switch (locale) {
+    case 'de':
+      return currency === 'CHF' ? 'de-CH' : 'de-AT';
+    case 'en':
+      return currency === 'CHF'
+        ? 'en-CH'
+        : currency === 'USD'
+          ? 'en-US'
+          : currency === 'GBP'
+            ? 'en-GB'
+            : 'en-IE';
+    case 'fr':
+      return currency === 'CHF' ? 'fr-CH' : 'fr-FR';
+    case 'it':
+      return currency === 'CHF' ? 'it-CH' : 'it-IT';
+    case 'nl':
+      return 'nl-BE';
+    case 'lb':
+      return 'lb-LU';
+    case 'rm':
+      return 'rm-CH';
+  }
+}
+
+function safeNumberFormat(tag: string, options: Intl.NumberFormatOptions, value: number): string {
+  try {
+    return new Intl.NumberFormat(tag, options).format(value);
+  } catch {
+    const fallback = tag.startsWith('rm') || tag.endsWith('-CH') ? 'de-CH' : 'de-AT';
+    return new Intl.NumberFormat(fallback, options).format(value);
+  }
+}
+
 export function formatCurrency(
   amount: number,
   locale: Locale,
   currency: 'EUR' | 'CHF' | 'USD' | 'GBP' = 'EUR',
 ): string {
-  const tag =
-    currency === 'CHF'
-      ? locale === 'de'
-        ? 'de-CH'
-        : 'en-CH'
-      : currency === 'USD'
-        ? locale === 'de'
-          ? 'de-AT'
-          : 'en-US'
-        : currency === 'GBP'
-          ? locale === 'de'
-            ? 'de-AT'
-            : 'en-GB'
-          : locale === 'de'
-            ? 'de-AT'
-            : 'en-IE';
+  const tag = getIntlLocaleTag(locale, currency);
   const safe = Object.is(amount, -0) ? 0 : amount;
-  return new Intl.NumberFormat(tag, {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(safe);
+  return safeNumberFormat(
+    tag,
+    {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
+    safe,
+  );
 }
 
 export function formatPercent(value: number, locale: Locale): string {
-  const tag = locale === 'de' ? 'de-AT' : 'en-IE';
-  return new Intl.NumberFormat(tag, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 1,
-  }).format(value);
+  const tag = getIntlLocaleTag(locale);
+  return safeNumberFormat(
+    tag,
+    {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    },
+    value,
+  );
 }

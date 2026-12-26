@@ -34,7 +34,7 @@ import {
   type EcbFxQuote,
 } from '../services/ecbFxRates';
 import { formatParentName } from '../i18n/entityLabels';
-import { formatCurrency, type Locale } from '../i18n/locale';
+import { formatCurrency, getIntlLocaleTag, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { formatRulesetWarning } from '../i18n/warningCatalog';
 import { WheelNumberInput } from './WheelNumberInput';
@@ -82,7 +82,7 @@ function formatMultiplier(m: number): string {
 }
 
 function formatPct(pct: number, locale: Locale): string {
-  return `${pct.toLocaleString(locale === 'de' ? 'de-AT' : 'en-GB', {
+  return `${pct.toLocaleString(getIntlLocaleTag(locale), {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   })} %`;

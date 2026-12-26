@@ -12,9 +12,10 @@ import {
   formatChildName,
   formatFlowArrow,
   formatParentName,
+  getChildSingularWord,
 } from '../i18n/entityLabels';
 import { LEGAL_CATALOG, resolveJurisdictionKey } from '../i18n/legalCatalog';
-import { formatCurrency, formatPercent, type Locale } from '../i18n/locale';
+import { formatCurrency, formatPercent, getIntlLocaleTag, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { formatRulesetWarning } from '../i18n/warningCatalog';
 
@@ -103,7 +104,7 @@ export function PrintSummarySheet({
   const allParents = getAllV2Parents(payload);
   const allChildren = getAllV2Children(payload);
   const isGeneric = payload.modelId === 'generic_v1' || payload.modelId === 'at_stub';
-  const generatedAt = new Intl.DateTimeFormat(locale === 'de' ? 'de-AT' : 'en-GB', {
+  const generatedAt = new Intl.DateTimeFormat(getIntlLocaleTag(locale), {
     dateStyle: 'medium',
   }).format(new Date());
 
@@ -411,9 +412,7 @@ export function PrintSummarySheet({
               .map(([party, amount]) => {
                 const name =
                   party === 'child'
-                    ? locale === 'de'
-                      ? 'Kind'
-                      : 'Child'
+                    ? getChildSingularWord(locale)
                     : formatParentName(party, locale);
                 return `${name}: ${fmt(amount)}`;
               })

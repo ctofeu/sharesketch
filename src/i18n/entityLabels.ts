@@ -1,5 +1,25 @@
 import type { Locale } from './locale';
 
+const PARENT_PREFIX: Readonly<Record<Locale, string>> = {
+  de: 'Elternteil',
+  en: 'Parent',
+  fr: 'Parent',
+  it: 'Genitore',
+  nl: 'Ouder',
+  lb: 'Elterendeel',
+  rm: 'Genitur',
+};
+
+const CHILD_PREFIX: Readonly<Record<Locale, string>> = {
+  de: 'Kind',
+  en: 'Child',
+  fr: 'Enfant',
+  it: 'Figlio',
+  nl: 'Kind',
+  lb: 'Kand',
+  rm: 'Uffant',
+};
+
 /**
  * Natural alphabetical/numeric comparator so `child_2` sorts before `child_10`,
  * `parent_a` before `parent_b`, and `Variante 2` before `Variante 10`.
@@ -8,13 +28,15 @@ export function compareNaturalId(a: string, b: string): number {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 }
 
+export function getChildSingularWord(locale: Locale): string {
+  return CHILD_PREFIX[locale];
+}
+
 /**
- * Formats a pseudonymized parent ID into a unified display label:
- * - `parent_a` -> `"Elternteil A"` (de) / `"Parent A"` (en)
- * - `parent_c` -> `"Elternteil C"` (de) / `"Parent C"` (en)
+ * Formats a pseudonymized parent ID into a unified display label across all 7 locales.
  */
 export function formatParentName(parentId: string, locale: Locale): string {
-  const prefix = locale === 'de' ? 'Elternteil' : 'Parent';
+  const prefix = PARENT_PREFIX[locale];
   const match = /^parent_([a-z0-9]+)$/i.exec(parentId);
   if (match) {
     return `${prefix} ${match[1].toUpperCase()}`;
@@ -23,12 +45,10 @@ export function formatParentName(parentId: string, locale: Locale): string {
 }
 
 /**
- * Formats a pseudonymized child ID into a unified display label:
- * - `child_1` -> `"Kind 1"` (de) / `"Child 1"` (en)
- * - `child_2` -> `"Kind 2"` (de) / `"Child 2"` (en)
+ * Formats a pseudonymized child ID into a unified display label across all 7 locales.
  */
 export function formatChildName(childId: string, locale: Locale): string {
-  const prefix = locale === 'de' ? 'Kind' : 'Child';
+  const prefix = CHILD_PREFIX[locale];
   const match = /^child_(\d+)$/i.exec(childId);
   if (match) {
     return `${prefix} ${match[1]}`;

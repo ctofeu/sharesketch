@@ -1,3 +1,4 @@
+import { LEGAL_EXTRA } from './locales/legalExtra';
 import type { Locale } from './locale';
 
 export type JurisdictionKey = 'generic' | 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT';
@@ -358,6 +359,7 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
       },
     },
   },
+  ...LEGAL_EXTRA,
 };
 
 export function resolveJurisdictionKey(isoCountry: string | undefined): JurisdictionKey {

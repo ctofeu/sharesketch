@@ -1,3 +1,4 @@
+import { renderExtraLocalePrompt } from './locales/promptsExtra';
 import type { Locale } from './locale';
 
 export type PromptTemplateId =
@@ -23,10 +24,20 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
     title: {
       de: 'Steuerbescheid / Einkommen',
       en: 'Tax / Income statement',
+      fr: 'Avis fiscal / Revenus',
+      it: 'Dichiarazione / Redditi',
+      nl: 'Belastingaangifte / Inkomen',
+      lb: 'Steierbescheed / Akommes',
+      rm: 'Attest da taglia / Entrada',
     },
     description: {
       de: 'Extrahiert Jahresnetto und Betrachtungsjahr für ein gewähltes Elternteil als Teil-Import.',
       en: 'Extracts net annual income and reference year for one target parent as a partial import.',
+      fr: 'Extrait le revenu net annuel et l’année de référence pour un parent cible en import partiel.',
+      it: 'Estrae il reddito netto annuo e l’anno di riferimento per un genitore in import parziale.',
+      nl: 'Extraheert het netto jaarinkomen en referentiejaar voor één ouder als deelimport.',
+      lb: 'Extrahéiert d’Joresnetto an d’Betrachtungsjoer fir een Elterendeel als Deel-Import.',
+      rm: 'Extrahescha il netto annual e l’onn da referenza per in genitur sco import parzial.',
     },
   },
   {
@@ -35,10 +46,20 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
     title: {
       de: 'Scheidungsurkunde / Vergleich',
       en: 'Divorce / Custody agreement',
+      fr: 'Acte de divorce / Accord',
+      it: 'Atto di divorzio / Accordo',
+      nl: 'Echtscheidingsakte / Regeling',
+      lb: 'Scheedungsurkunde / Verglach',
+      rm: 'Convenziun da divorzi / Tgira',
     },
     description: {
       de: 'Extrahiert Kinder (anonymisiert), Betreuungsanteile und optionalen Ehegattenunterhalt.',
       en: 'Extracts anonymized children, care shares, and optional spousal support.',
+      fr: 'Extrait les enfants (anonymisés), les parts de garde et la pension entre époux optionnelle.',
+      it: 'Estrae i figli (anonimizzati), le quote di cura e l’eventuale assegno coniugale.',
+      nl: 'Extraheert geanonimiseerde kinderen, zorgaandelen en optionele partneralimentatie.',
+      lb: 'Extrahéiert Kanner (anonymiséiert), Betreiungsandeeler an optionalen Ehegattenunterhalt.',
+      rm: 'Extrahescha uffants (anonimisads), quotas da tgira e mantegniment conjugal optional.',
     },
   },
   {
@@ -47,10 +68,20 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
     title: {
       de: 'Betreuungskalender',
       en: 'Care calendar',
+      fr: 'Calendrier de garde',
+      it: 'Calendario di cura',
+      nl: 'Zorgkalender',
+      lb: 'Betreiungskalenner',
+      rm: 'Chalender da tgira',
     },
     description: {
       de: 'Rechnet Betreuungstage oder -nächte in Anteile (0..1, Summe 1) für den Teil-Import um.',
       en: 'Converts care days or nights into normalized shares (0..1, summing to 1).',
+      fr: 'Convertit les jours ou nuits de garde en parts normalisées (0..1, somme 1).',
+      it: 'Converte giorni o notti di cura in quote normalizzate (0..1, somma 1).',
+      nl: 'Zet zorgdagen of -nachten om in genormaliseerde aandelen (0..1, som 1).',
+      lb: 'Rechne Betreiungsdeeg oder -nuechten an Anteiler (0..1, Zomm 1) ëm.',
+      rm: 'Converta dis u notgs da tgira en quotas normalisadas (0..1, summa 1).',
     },
   },
   {
@@ -59,10 +90,20 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
     title: {
       de: 'Komplettes Szenario (v2)',
       en: 'Full scenario (v2)',
+      fr: 'Scénario complet (v2)',
+      it: 'Scenario completo (v2)',
+      nl: 'Volledig scenario (v2)',
+      lb: 'Komplett Szenario (v2)',
+      rm: 'Scenari cumplet (v2)',
     },
     description: {
       de: 'Erstellt ein vollständiges, anonymisiertes ShareSketch-v2-JSON aus Freitext oder Unterlagen.',
       en: 'Builds a complete anonymized ShareSketch v2 JSON from free text or documents.',
+      fr: 'Crée un JSON ShareSketch v2 complet et anonymisé à partir de texte libre ou de documents.',
+      it: 'Crea un JSON ShareSketch v2 completo e anonimizzato da testo libero o documenti.',
+      nl: 'Maakt een volledige, geanonimiseerde ShareSketch v2-JSON uit vrije tekst of documenten.',
+      lb: 'Erstellt e kompletten, anonymiséierten ShareSketch-v2-JSON aus Fräitext oder Dokumenter.',
+      rm: 'Crea in JSON ShareSketch v2 cumplet ed anonimisà da text liber u documents.',
     },
   },
   {
@@ -71,10 +112,20 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateMeta[] = [
     title: {
       de: 'Privat: Brutto→Netto (lokal)',
       en: 'Private: Gross→Net (local)',
+      fr: 'Privé : Brut→Net (local)',
+      it: 'Privato: Lordo→Netto (locale)',
+      nl: 'Privé: Bruto→Netto (lokaal)',
+      lb: 'Privat: Brutto→Netto (lokal)',
+      rm: 'Privat: Brut→Net (local)',
     },
     description: {
       de: 'Extrahiert Brutto, Gewinn, SV und Absetzbeträge für den privaten Brutto-Netto-Rechner eines Elternteils (nicht zum Teilen).',
       en: 'Extracts gross, profit, social security, and reliefs for one parent’s private Gross-to-Net calculator (not for sharing).',
+      fr: 'Extrait brut, bénéfice, cotisations et déductions pour le calculateur privé Brut→Net d’un parent (non partagé).',
+      it: 'Estrae lordo, utile, contributi e detrazioni per il calcolatore privato Lordo→Netto (non condiviso).',
+      nl: 'Extraheert bruto, winst, sociale bijdragen en aftrekken voor de privé Bruto→Netto-rekenaar (niet gedeeld).',
+      lb: 'Extrahéiert Brutto, Gewënn, SV an Ofsetzbeträg fir de private Brutto-Netto-Rechner (net fir ze deelen).',
+      rm: 'Extrahescha brut, gudogn, segirezza sociala e deducziuns per il calculatur privat Brut→Net (betg cundividì).',
     },
   },
 ];
@@ -85,6 +136,10 @@ export function renderPromptTemplate(
   targetParentId = 'parent_a',
 ): string {
   const safeParent = /^parent_[a-f]$/.test(targetParentId) ? targetParentId : 'parent_a';
+
+  if (locale !== 'de' && locale !== 'en') {
+    return renderExtraLocalePrompt(id, locale, safeParent);
+  }
 
   if (locale === 'de') {
     switch (id) {

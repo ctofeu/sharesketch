@@ -9,28 +9,31 @@ import {
   formatParentName,
 } from '../entityLabels';
 import { LEGAL_CATALOG, resolveJurisdictionKey } from '../legalCatalog';
-import { detectInitialLocale } from '../locale';
+import { detectInitialLocale, SUPPORTED_LOCALES } from '../locale';
 import { PROMPT_TEMPLATES, renderPromptTemplate } from '../promptTemplates';
 import { UI_CATALOG } from '../uiCatalog';
 import { formatRulesetWarning } from '../warningCatalog';
 
 describe('i18n catalogs & locale separation', () => {
-  it('keeps UI_CATALOG keys complete across de and en', () => {
+  it('keeps UI_CATALOG keys complete across all 7 official locales', () => {
     const deKeys = Object.keys(UI_CATALOG.de).sort();
-    const enKeys = Object.keys(UI_CATALOG.en).sort();
-    expect(enKeys).toEqual(deKeys);
-    for (const key of deKeys) {
-      expect(UI_CATALOG.de[key as keyof typeof UI_CATALOG.de].length).toBeGreaterThan(0);
-      expect(UI_CATALOG.en[key as keyof typeof UI_CATALOG.en].length).toBeGreaterThan(0);
+    for (const locale of SUPPORTED_LOCALES) {
+      const keys = Object.keys(UI_CATALOG[locale.code]).sort();
+      expect(keys).toEqual(deKeys);
+      for (const key of deKeys) {
+        expect(UI_CATALOG[locale.code][key as keyof typeof UI_CATALOG.de].length).toBeGreaterThan(0);
+      }
     }
   });
 
-  it('keeps LEGAL_CATALOG separated with jurisdiction original terms and required disclaimer', () => {
+  it('keeps LEGAL_CATALOG separated with jurisdiction original terms and required disclaimer across all 7 locales', () => {
     expect(LEGAL_CATALOG.de.nonBindingDisclaimer).toContain('unverbindlich');
     expect(LEGAL_CATALOG.de.nonBindingDisclaimer).toContain('kein Rechtsrat');
     expect(LEGAL_CATALOG.en.nonBindingDisclaimer.toLowerCase()).toContain('non-binding');
 
-    for (const locale of ['de', 'en'] as const) {
+    for (const { code: locale } of SUPPORTED_LOCALES) {
+      expect(LEGAL_CATALOG[locale].nonBindingDisclaimer.length).toBeGreaterThan(20);
+      expect(LEGAL_CATALOG[locale].privacyTitle.length).toBeGreaterThan(5);
       for (const key of ['generic', 'AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT'] as const) {
         expect(LEGAL_CATALOG[locale].jurisdictions[key].originalTerm.length).toBeGreaterThan(0);
         if (key !== 'generic') {
@@ -41,6 +44,8 @@ describe('i18n catalogs & locale separation', () => {
         }
       }
       for (const tpl of PROMPT_TEMPLATES) {
+        expect(tpl.title[locale].length).toBeGreaterThan(3);
+        expect(tpl.description[locale].length).toBeGreaterThan(10);
         const text = renderPromptTemplate(tpl.id, locale, 'parent_a');
         expect(text.length).toBeGreaterThan(50);
         expect(text).not.toContain('Max Mustermann');
@@ -60,19 +65,35 @@ describe('i18n catalogs & locale separation', () => {
 
   it('detects locale from stored preference or browser language, never share payload', () => {
     expect(detectInitialLocale({ stored: 'en', navigatorLanguages: ['de-AT'] })).toBe('en');
+    expect(detectInitialLocale({ stored: 'fr', navigatorLanguages: ['de-AT'] })).toBe('fr');
     expect(detectInitialLocale({ stored: null, navigatorLanguages: ['en-US'] })).toBe('en');
     expect(detectInitialLocale({ stored: null, navigatorLanguages: ['de-AT'] })).toBe('de');
-    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['fr-FR'] })).toBe('de');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['fr-CH'] })).toBe('fr');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['it-IT'] })).toBe('it');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['nl-BE'] })).toBe('nl');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['lb-LU'] })).toBe('lb');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['rm-CH'] })).toBe('rm');
+    expect(detectInitialLocale({ stored: null, navigatorLanguages: ['ja-JP'] })).toBe('de');
 
     const json = exportScenarioJson(createDefaultScenario());
     expect(json).not.toContain('"lang"');
   });
 
-  it('formats unified parent/child names and sorts naturally', () => {
+  it('formats unified parent/child names and sorts naturally across all 7 locales', () => {
     expect(formatParentName('parent_a', 'de')).toBe('Elternteil A');
     expect(formatParentName('parent_c', 'en')).toBe('Parent C');
+    expect(formatParentName('parent_a', 'fr')).toBe('Parent A');
+    expect(formatParentName('parent_a', 'it')).toBe('Genitore A');
+    expect(formatParentName('parent_a', 'nl')).toBe('Ouder A');
+    expect(formatParentName('parent_a', 'lb')).toBe('Elterendeel A');
+    expect(formatParentName('parent_a', 'rm')).toBe('Genitur A');
     expect(formatChildName('child_1', 'de')).toBe('Kind 1');
     expect(formatChildName('child_10', 'en')).toBe('Child 10');
+    expect(formatChildName('child_2', 'fr')).toBe('Enfant 2');
+    expect(formatChildName('child_2', 'it')).toBe('Figlio 2');
+    expect(formatChildName('child_2', 'nl')).toBe('Kind 2');
+    expect(formatChildName('child_2', 'lb')).toBe('Kand 2');
+    expect(formatChildName('child_2', 'rm')).toBe('Uffant 2');
     expect(formatFlowArrow('parent_a', 'child_2', 'de')).toBe('Elternteil A → Kind 2');
     expect(['child_10', 'child_2', 'child_1'].sort(compareNaturalId)).toEqual([
       'child_1',
@@ -81,7 +102,7 @@ describe('i18n catalogs & locale separation', () => {
     ]);
   });
 
-  it('localizes ruleset and gross-to-net warnings in de and en', () => {
+  it('localizes ruleset and gross-to-net warnings in all 7 locales', () => {
     const samples: RulesetWarning[] = [
       {
         code: 'at_anspannung_info',
@@ -157,15 +178,18 @@ describe('i18n catalogs & locale separation', () => {
     ];
 
     for (const w of samples) {
-      const de = formatRulesetWarning(w, 'de');
-      const en = formatRulesetWarning(w, 'en');
-      expect(de.length).toBeGreaterThan(15);
-      expect(en.length).toBeGreaterThan(15);
-      expect(de).not.toBe('fallback');
-      expect(en).not.toBe('fallback');
-      expect(de).not.toBe(en);
+      for (const { code: locale } of SUPPORTED_LOCALES) {
+        const msg = formatRulesetWarning(w, locale);
+        expect(msg.length).toBeGreaterThan(15);
+        expect(msg).not.toBe('fallback');
+      }
+      expect(formatRulesetWarning(w, 'de')).not.toBe(formatRulesetWarning(w, 'en'));
     }
     expect(formatRulesetWarning(samples[0], 'de')).toContain('Elternteil A');
     expect(formatRulesetWarning(samples[0], 'en')).toContain('Parent A');
+    expect(formatRulesetWarning(samples[0], 'it')).toContain('Genitore A');
+    expect(formatRulesetWarning(samples[0], 'nl')).toContain('Ouder A');
+    expect(formatRulesetWarning(samples[0], 'lb')).toContain('Elterendeel A');
+    expect(formatRulesetWarning(samples[0], 'rm')).toContain('Genitur A');
   });
 });

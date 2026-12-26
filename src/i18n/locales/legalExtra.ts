@@ -1,0 +1,816 @@
+import type { LegalCatalog } from '../legalCatalog';
+
+export type ExtraLocale = 'fr' | 'it' | 'nl' | 'lb' | 'rm';
+
+export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
+  fr: {
+    nonBindingDisclaimer:
+      'Ébauche de scénario (sans engagement) — ne constitue pas un conseil juridique ni un calcul officiel ou judiciaire.',
+    modelScopeNote:
+      'Le modèle generic_v1 sert uniquement à tester les proportions et l’ergonomie ; les écarts liés aux différences de revenus, à la prise en charge en nature, aux prestations publiques ou au droit national ne sont pas modélisés dans generic_v1.',
+    legalScopeNote:
+      'ShareSketch ne fournit aucun conseil juridique ou fiscal (RDG DE / RAO AT / BGFA CH). Toutes les valeurs, notes et liens sont fournis à titre indicatif, sans garantie.',
+    privacyTitle: 'Confidentialité & limites techniques (RGPD / nLPD)',
+    privacyClientOnly:
+      'Tous les calculs et brouillons restent localement dans votre navigateur (IndexedDB / mémoire vive). Aucun cookie, aucun suivi, aucune analyse, aucun script externe à l’exécution.',
+    privacyHostingNote:
+      'Lors du chargement de la page statique via GitHub Pages, l’hébergeur traite des journaux serveur techniques usuels (p. ex. adresse IP, horodatage). La politique de référent est fixée à no-referrer.',
+    privacyFragmentCaveat:
+      'Les liens partagés utilisent le fragment d’URL (#s=...), qui n’est pas transmis au serveur. Toutefois, ils restent dans l’historique du navigateur, les messageries, les e-mails et les captures d’écran et ne peuvent pas être révoqués.',
+    privacyBirthDateNote:
+      'Pour une minimisation maximale des données, privilégiez la tranche d’âge ou l’année de naissance seule (YYYY). Le mois/jour (YYYY-MM / YYYY-MM-DD) sont inclus dans les liens partagés.',
+    privacyLlmRedaction:
+      'ShareSketch ne téléverse jamais vos documents. Si vous utilisez les modèles de prompts avec un service d’IA externe, masquez impérativement les noms, adresses, numéros fiscaux/sécurité sociale et IBAN avant l’envoi.',
+    privacyFxNote:
+      'Récupération optionnelle des taux de change : ce n’est qu’après un clic explicite sur « Charger le taux BCE du jour » que le navigateur interroge api.frankfurter.dev (adresse IP transmise sans référent ; aucune donnée de revenu ou de scénario). Sans clic, aucune requête externe n’est émise.',
+    jurisdictions: {
+      generic: {
+        label: 'Modèle générique',
+        originalTerm: 'generic_v1',
+        note: 'Modèle proportionnel neutre sans règles juridiques nationales.',
+        officialLinks: [],
+      },
+      AT: {
+        label: 'Autriche (ABGB / méthode des pourcentages)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
+        note: 'Ébauche AT sans engagement (méthode des pourcentages, Regelbedarf, Luxusgrenze, pas de déduction des allocations familiales).',
+        officialLinks: [
+          {
+            label: 'RIS : ABGB § 231',
+            url: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622&Paragraf=231',
+          },
+          {
+            label: 'RIS : Ehegesetz',
+            url: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001871',
+          },
+          {
+            label: 'oesterreich.gv.at : Pension alimentaire',
+            url: 'https://www.oesterreich.gv.at/themen/familie_und_partnerschaft/scheidung/Seite.100020.html',
+          },
+        ],
+      },
+      DE: {
+        label: 'Allemagne (Barème de Düsseldorf)',
+        originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
+        note: 'Ébauche DE sans engagement (Düsseldorfer Tabelle, Kindergeld, Selbstbehalt / Mangelfall).',
+        officialLinks: [
+          {
+            label: 'BMJ : BGB § 1601',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1601.html',
+          },
+          {
+            label: 'BMJ : BGB § 1612b (Kindergeld)',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1612b.html',
+          },
+          {
+            label: 'OLG Düsseldorf : Düsseldorfer Tabelle',
+            url: 'https://www.olg-duesseldorf.nrw.de/infos/Duesseldorfer_Tabelle/',
+          },
+        ],
+      },
+      CH: {
+        label: 'Suisse (méthode en deux étapes)',
+        originalTerm: 'Entretien de l’enfant (convenable / prise en charge)',
+        note: 'Ébauche CH sans engagement (ATF 147 III 265, allocations familiales, protection contre le manco).',
+        officialLinks: [
+          {
+            label: 'Fedlex : Code civil (RS 210)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/fr',
+          },
+          {
+            label: 'Fedlex : LAFam (RS 836.2)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/2008/756/fr',
+          },
+          {
+            label: 'OFAS : Allocations familiales',
+            url: 'https://www.bsv.admin.ch/bsv/fr/home/assurances-sociales/famz.html',
+          },
+        ],
+      },
+      LI: {
+        label: 'Liechtenstein (ABGB FL / méthode des pourcentages)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt (FL)',
+        note: 'Ébauche LI sans engagement (§ 140 ABGB FL, méthode des pourcentages, Luxusgrenze, allocations familiales AHV-IV-FAK).',
+        officialLinks: [
+          {
+            label: 'gesetze.li : ABGB FL',
+            url: 'https://www.gesetze.li/konso/1003.001',
+          },
+          {
+            label: 'gesetze.li : EheG FL',
+            url: 'https://www.gesetze.li/konso/1974.020',
+          },
+          {
+            label: 'AHV-IV-FAK : Allocations familiales',
+            url: 'https://www.ahv.li/fak/familienzulagen',
+          },
+        ],
+      },
+      LU: {
+        label: 'Luxembourg (Code civil LU)',
+        originalTerm: 'Pension alimentaire (LU)',
+        note: 'Ébauche LU sans engagement (proportionnelle aux besoins et aux ressources, sans barème légal, allocation familiale CAE).',
+        officialLinks: [
+          {
+            label: 'Legilux : Code civil LU',
+            url: 'https://legilux.public.lu/eli/etat/leg/code/civil',
+          },
+          {
+            label: 'guichet.public.lu : Pension alimentaire',
+            url: 'https://guichet.public.lu/fr/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html',
+          },
+          {
+            label: 'CAE : Allocation familiale',
+            url: 'https://cae.public.lu/fr/allocations/allocation-familiale.html',
+          },
+        ],
+      },
+      BE: {
+        label: 'Belgique (Code civil BE / méthode Renard)',
+        originalTerm: 'Contribution alimentaire (Art. 203 CC)',
+        note: 'Ébauche BE sans engagement (orientation proportionnelle méthode Renard, allocation locale Communauté germanophone pour BE-WLG/BE-DG).',
+        officialLinks: [
+          {
+            label: 'eJustice : Code civil (Art. 203)',
+            url: 'https://www.ejustice.just.fgov.be/',
+          },
+          {
+            label: 'Ostbelgien : Kindergeld (DG)',
+            url: 'https://ostbelgienfamilie.be/',
+          },
+          {
+            label: 'Famiwal : Allocations familiales',
+            url: 'https://www.famiwal.be/',
+          },
+        ],
+      },
+      IT: {
+        label: 'Italie (Codice Civile / Tyrol du Sud IT-BZ)',
+        originalTerm: 'Assegno di mantenimento (Art. 337-ter CC)',
+        note: 'Ébauche IT sans engagement (sans barème légal, Assegno Unico INPS & allocation régionale locale IT-BZ).',
+        officialLinks: [
+          {
+            label: 'Normattiva : Codice Civile',
+            url: 'https://www.normattiva.it/',
+          },
+          {
+            label: 'INPS : Assegno Unico',
+            url: 'https://www.inps.it/',
+          },
+          {
+            label: 'Province de Bolzano : Landeskindergeld',
+            url: 'https://familia.provincia.bz.it/',
+          },
+        ],
+      },
+    },
+  },
+  it: {
+    nonBindingDisclaimer:
+      'Bozza di scenario (non vincolante) — non costituisce consulenza legale né un calcolo ufficiale o giudiziario.',
+    modelScopeNote:
+      'Il modello generic_v1 serve esclusivamente a testare proporzioni e usabilità; scostamenti dovuti a divari di reddito, mantenimento in natura, prestazioni pubbliche o diritto nazionale non sono modellati in generic_v1.',
+    legalScopeNote:
+      'ShareSketch non fornisce consulenza legale o fiscale (RDG DE / RAO AT / BGFA CH). Tutti i valori, le note e i link sono indicazioni non vincolanti senza garanzia.',
+    privacyTitle: 'Privacy & limiti tecnici (GDPR / nLPD)',
+    privacyClientOnly:
+      'Tutti i calcoli e le bozze restano localmente nel browser (IndexedDB / memoria). Nessun cookie, nessun tracciamento, nessuna analisi, nessuno script esterno a runtime.',
+    privacyHostingNote:
+      'Caricando la pagina statica tramite GitHub Pages, l’hosting elabora i normali log tecnici del server (es. indirizzo IP, timestamp). La policy referrer è impostata su no-referrer.',
+    privacyFragmentCaveat:
+      'I link condivisi usano il frammento URL (#s=...), che non viene trasmesso al server. Restano però nella cronologia del browser, nelle chat, nelle e-mail e negli screenshot e non possono essere revocati.',
+    privacyBirthDateNote:
+      'Per la massima minimizzazione dei dati, usa la fascia d’età o il solo anno di nascita (YYYY). Mese/giorno (YYYY-MM / YYYY-MM-DD) sono inclusi nei link condivisi.',
+    privacyLlmRedaction:
+      'ShareSketch non carica mai documenti. Se usi i template di prompt con un servizio IA esterno, oscura nomi reali, indirizzi, codici fiscali/previdenziali e IBAN prima del caricamento.',
+    privacyFxNote:
+      'Recupero opzionale dei cambi: solo dopo un clic esplicito su «Carica cambio giornaliero BCE» il browser interroga api.frankfurter.dev (indirizzo IP senza referrer; nessun dato di reddito o scenario). Senza clic non avviene alcuna richiesta esterna.',
+    jurisdictions: {
+      generic: {
+        label: 'Modello generico',
+        originalTerm: 'generic_v1',
+        note: 'Modello proporzionale neutro privo di regole giuridiche nazionali.',
+        officialLinks: [],
+      },
+      AT: {
+        label: 'Austria (ABGB / metodo percentuale)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
+        note: 'Bozza AT non vincolante (metodo percentuale, Regelbedarf, Luxusgrenze, nessuna detrazione degli assegni familiari).',
+        officialLinks: [
+          {
+            label: 'RIS: ABGB § 231',
+            url: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622&Paragraf=231',
+          },
+          {
+            label: 'RIS: Ehegesetz',
+            url: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001871',
+          },
+          {
+            label: 'oesterreich.gv.at: Mantenimento',
+            url: 'https://www.oesterreich.gv.at/themen/familie_und_partnerschaft/scheidung/Seite.100020.html',
+          },
+        ],
+      },
+      DE: {
+        label: 'Germania (Tabella di Düsseldorf)',
+        originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
+        note: 'Bozza DE non vincolante (Düsseldorfer Tabelle, Kindergeld, Selbstbehalt / Mangelfall).',
+        officialLinks: [
+          {
+            label: 'BMJ: BGB § 1601',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1601.html',
+          },
+          {
+            label: 'BMJ: BGB § 1612b (Kindergeld)',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1612b.html',
+          },
+          {
+            label: 'OLG Düsseldorf: Düsseldorfer Tabelle',
+            url: 'https://www.olg-duesseldorf.nrw.de/infos/Duesseldorfer_Tabelle/',
+          },
+        ],
+      },
+      CH: {
+        label: 'Svizzera (metodo in due fasi)',
+        originalTerm: 'Mantenimento dei figli (diretto / di cura)',
+        note: 'Bozza CH non vincolante (DTF 147 III 265, assegni familiari, tutela contro l’ammanco).',
+        officialLinks: [
+          {
+            label: 'Fedlex: Codice civile (RS 210)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/it',
+          },
+          {
+            label: 'Fedlex: LAFam (RS 836.2)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/2008/756/it',
+          },
+          {
+            label: 'UFAS: Assegni familiari',
+            url: 'https://www.bsv.admin.ch/bsv/it/home/assicurazioni-sociali/famz.html',
+          },
+        ],
+      },
+      LI: {
+        label: 'Liechtenstein (ABGB FL / metodo percentuale)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt (FL)',
+        note: 'Bozza LI non vincolante (§ 140 ABGB FL, metodo percentuale, Luxusgrenze, assegni familiari AHV-IV-FAK).',
+        officialLinks: [
+          {
+            label: 'gesetze.li: ABGB FL',
+            url: 'https://www.gesetze.li/konso/1003.001',
+          },
+          {
+            label: 'gesetze.li: EheG FL',
+            url: 'https://www.gesetze.li/konso/1974.020',
+          },
+          {
+            label: 'AHV-IV-FAK: Assegni familiari',
+            url: 'https://www.ahv.li/fak/familienzulagen',
+          },
+        ],
+      },
+      LU: {
+        label: 'Lussemburgo (Code civil LU)',
+        originalTerm: 'Pension alimentaire (LU)',
+        note: 'Bozza LU non vincolante (proporzionale a bisogni e risorse, senza tabella fissa, assegno familiare CAE).',
+        officialLinks: [
+          {
+            label: 'Legilux: Code civil LU',
+            url: 'https://legilux.public.lu/eli/etat/leg/code/civil',
+          },
+          {
+            label: 'guichet.public.lu: Assegno alimentare',
+            url: 'https://guichet.public.lu/fr/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html',
+          },
+          {
+            label: 'CAE: Allocation familiale',
+            url: 'https://cae.public.lu/fr/allocations/allocation-familiale.html',
+          },
+        ],
+      },
+      BE: {
+        label: 'Belgio (Code civil BE / metodo Renard)',
+        originalTerm: 'Contribution alimentaire (Art. 203 CC)',
+        note: 'Bozza BE non vincolante (orientamento proporzionale metodo Renard, assegno locale Ostbelgien DG per BE-WLG/BE-DG).',
+        officialLinks: [
+          {
+            label: 'eJustice: Code civil (Art. 203)',
+            url: 'https://www.ejustice.just.fgov.be/',
+          },
+          {
+            label: 'Ostbelgien: Kindergeld (DG)',
+            url: 'https://ostbelgienfamilie.be/',
+          },
+          {
+            label: 'Famiwal: Assegni familiari',
+            url: 'https://www.famiwal.be/',
+          },
+        ],
+      },
+      IT: {
+        label: 'Italia (Codice Civile / Alto Adige IT-BZ)',
+        originalTerm: 'Assegno di mantenimento (Art. 337-ter CC)',
+        note: 'Bozza IT non vincolante (nessuna tabella vincolante, Assegno Unico INPS & assegno provinciale Alto Adige IT-BZ).',
+        officialLinks: [
+          {
+            label: 'Normattiva: Codice Civile',
+            url: 'https://www.normattiva.it/',
+          },
+          {
+            label: 'INPS: Assegno Unico',
+            url: 'https://www.inps.it/',
+          },
+          {
+            label: 'Provincia di Bolzano: Assegno provinciale',
+            url: 'https://familia.provincia.bz.it/',
+          },
+        ],
+      },
+    },
+  },
+  nl: {
+    nonBindingDisclaimer:
+      'Scenario-ontwerp (vrijblijvend) — geen juridisch advies, geen officiële of gerechtelijke berekening.',
+    modelScopeNote:
+      'Het model generic_v1 dient uitsluitend om verhoudingen en UI/UX te testen; afwijkingen door inkomensverschillen, zorg in natura, overheidsuitkeringen of nationaal recht zijn in generic_v1 niet opgenomen.',
+    legalScopeNote:
+      'ShareSketch geeft geen juridisch of fiscaal advies (RDG DE / RAO AT / BGFA CH). Alle waarden, aanwijzingen en links zijn vrijblijvende richtlijnen zonder garantie.',
+    privacyTitle: 'Privacy & technische grenzen (AVG / revDSG)',
+    privacyClientOnly:
+      'Alle berekeningen en ontwerpen blijven lokaal in uw browser (IndexedDB / geheugen). Geen cookies, geen tracking, geen analytics, geen externe runtime-scripts.',
+    privacyHostingNote:
+      'Bij het laden van de statische pagina via GitHub Pages verwerkt de hostingprovider gangbare technische serverlogs (bv. IP-adres, tijdstip). Referrer-policy staat op no-referrer.',
+    privacyFragmentCaveat:
+      'Gedeelde links gebruiken het URL-fragment (#s=...), dat niet naar de server wordt verzonden. Ze blijven wel achter in browsergeschiedenis, chatapps, e-mails en schermafbeeldingen en kunnen niet worden ingetrokken.',
+    privacyBirthDateNote:
+      'Gebruik voor maximale dataminimalisatie bij voorkeur de leeftijdsgroep of enkel het geboortejaar (YYYY). Maand/dag (YYYY-MM / YYYY-MM-DD) worden meegegeven in de deellink.',
+    privacyLlmRedaction:
+      'ShareSketch uploadt nooit documenten. Gebruikt u de prompt-sjablonen bij een externe AI-dienst, verwijder dan eerst echte namen, adressen, rijksregister-/belastingnummers en IBAN’s.',
+    privacyFxNote:
+      'Optionele wisselkoers: pas na een expliciete klik op „ECB-dagkoers laden” vraagt de browser de publieke koers op via api.frankfurter.dev (IP-adres zonder referrer; geen inkomens- of scenariodata). Zonder klik gebeurt er geen extern verzoek.',
+    jurisdictions: {
+      generic: {
+        label: 'Generiek model',
+        originalTerm: 'generic_v1',
+        note: 'Neutraal proportioneel model zonder nationale rechtsregels.',
+        officialLinks: [],
+      },
+      AT: {
+        label: 'Oostenrijk (ABGB / percentagemethode)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
+        note: 'Vrijblijvende AT-schets (percentagemethode, Regelbedarf, Luxusgrenze, geen aftrek kinderbijslag).',
+        officialLinks: [
+          {
+            label: 'RIS: ABGB § 231',
+            url: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622&Paragraf=231',
+          },
+          {
+            label: 'RIS: Ehegesetz',
+            url: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001871',
+          },
+          {
+            label: 'oesterreich.gv.at: Alimentatie',
+            url: 'https://www.oesterreich.gv.at/themen/familie_und_partnerschaft/scheidung/Seite.100020.html',
+          },
+        ],
+      },
+      DE: {
+        label: 'Duitsland (Düsseldorfer Tabelle)',
+        originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
+        note: 'Vrijblijvende DE-schets (Düsseldorfer Tabelle, Kindergeld, Selbstbehalt / Mangelfall).',
+        officialLinks: [
+          {
+            label: 'BMJ: BGB § 1601',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1601.html',
+          },
+          {
+            label: 'BMJ: BGB § 1612b (Kindergeld)',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1612b.html',
+          },
+          {
+            label: 'OLG Düsseldorf: Düsseldorfer Tabelle',
+            url: 'https://www.olg-duesseldorf.nrw.de/infos/Duesseldorfer_Tabelle/',
+          },
+        ],
+      },
+      CH: {
+        label: 'Zwitserland (tweetrapsmethode)',
+        originalTerm: 'Kindesunterhalt (Bar- & Betreuungsunterhalt)',
+        note: 'Vrijblijvende CH-schets (BGE 147 III 265, gezinstoelagen, Manko-bescherming).',
+        officialLinks: [
+          {
+            label: 'Fedlex: ZGB (SR 210)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/de',
+          },
+          {
+            label: 'Fedlex: FamZG (SR 836.2)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/2008/756/de',
+          },
+          {
+            label: 'BSV: Gezinstoelagen',
+            url: 'https://www.bsv.admin.ch/bsv/de/home/sozialversicherungen/famz.html',
+          },
+        ],
+      },
+      LI: {
+        label: 'Liechtenstein (ABGB FL / percentagemethode)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt (FL)',
+        note: 'Vrijblijvende LI-schets (§ 140 ABGB FL, percentagemethode, Luxusgrenze, AHV-IV-FAK gezinstoelagen).',
+        officialLinks: [
+          {
+            label: 'gesetze.li: ABGB FL',
+            url: 'https://www.gesetze.li/konso/1003.001',
+          },
+          {
+            label: 'gesetze.li: EheG FL',
+            url: 'https://www.gesetze.li/konso/1974.020',
+          },
+          {
+            label: 'AHV-IV-FAK: Gezinstoelagen',
+            url: 'https://www.ahv.li/fak/familienzulagen',
+          },
+        ],
+      },
+      LU: {
+        label: 'Luxemburg (Code civil LU)',
+        originalTerm: 'Pension alimentaire (LU)',
+        note: 'Vrijblijvende LU-schets (proportioneel naar behoefte en draagkracht, geen wettelijke tabel, CAE-kinderbijslag).',
+        officialLinks: [
+          {
+            label: 'Legilux: Code civil LU',
+            url: 'https://legilux.public.lu/eli/etat/leg/code/civil',
+          },
+          {
+            label: 'guichet.public.lu: Alimentatie',
+            url: 'https://guichet.public.lu/fr/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html',
+          },
+          {
+            label: 'CAE: Allocation familiale',
+            url: 'https://cae.public.lu/fr/allocations/allocation-familiale.html',
+          },
+        ],
+      },
+      BE: {
+        label: 'België (Burgerlijk Wetboek BE / methode Renard)',
+        originalTerm: 'Onderhoudsbijdrage / Contribution alimentaire (Art. 203 BW)',
+        note: 'Vrijblijvende BE-schets (proportionele oriëntatie methode Renard, lokaal Kindergeld Ostbelgien DG bij BE-WLG/BE-DG).',
+        officialLinks: [
+          {
+            label: 'eJustice: Burgerlijk Wetboek (Art. 203)',
+            url: 'https://www.ejustice.just.fgov.be/',
+          },
+          {
+            label: 'Ostbelgien: Kindergeld (DG)',
+            url: 'https://ostbelgienfamilie.be/',
+          },
+          {
+            label: 'Famiwal: Kinderbijslag',
+            url: 'https://www.famiwal.be/',
+          },
+        ],
+      },
+      IT: {
+        label: 'Italië (Codice Civile / Zuid-Tirol IT-BZ)',
+        originalTerm: 'Assegno di mantenimento (Art. 337-ter CC)',
+        note: 'Vrijblijvende IT-schets (geen vaste tabel, INPS Assegno Unico & lokale toeslag Zuid-Tirol IT-BZ).',
+        officialLinks: [
+          {
+            label: 'Normattiva: Codice Civile',
+            url: 'https://www.normattiva.it/',
+          },
+          {
+            label: 'INPS: Assegno Unico',
+            url: 'https://www.inps.it/',
+          },
+          {
+            label: 'Provincie Bozen: Landeskindergeld',
+            url: 'https://familia.provincia.bz.it/',
+          },
+        ],
+      },
+    },
+  },
+  lb: {
+    nonBindingDisclaimer:
+      'Szenario-Entworf (onverbindlech) — keng Rechtsberodung, keng offiziell oder geriichtlech Berechnung.',
+    modelScopeNote:
+      'De Modell generic_v1 déngt just fir Proportiounen an UI/UX ze testen; Ënnerscheeder duerch Akommesënnerscheeder, Naturalënnerhalt, Transferleeschtungen oder nationalt Recht sinn an generic_v1 net ofgebilt.',
+    legalScopeNote:
+      'ShareSketch liwwert keng Rechts- oder Steierberodung (RDG DE / RAO AT / BGFA CH). All Wäerter, Hiweiser a Linke sinn onverbindlech Orientéierungshëllefen ouni Garantie.',
+    privacyTitle: 'Dateschutz & technesch Grenzen (RGPD / revDSG)',
+    privacyClientOnly:
+      'All Berechnungen an Entwërf bleiwe lokal am Browser (IndexedDB / Aarbechtsspäicher). Keng Cookien, kee Tracking, keng Analytics, keng extern Lafzäit-Skripten.',
+    privacyHostingNote:
+      'Beim Luede vun der statescher Säit iwwer GitHub Pages verschafft den Hosting-Ubidder technesch üblech Server-Loggen (z. B. IP-Adress, Zäitstempel). Et gëllt no-referrer.',
+    privacyFragmentCaveat:
+      'Gedeelt Linken notzen den URL-Fragment (#s=...), deen technesch net un de Server geschéckt gëtt. Si bleiwen awer am Browser-Verlaf, a Messengeren, E-Mailen a Screenshots a kënnen net zeréckgezunn ginn.',
+    privacyBirthDateNote:
+      'Fir maximal Datespuerkärung gi Altersgrupp oder Gebuertsjoer (YYYY) duer. Mount/Dag (YYYY-MM / YYYY-MM-DD) ginn am Share-Link mat iwwerdroen.',
+    privacyLlmRedaction:
+      'ShareSketch luet selwer keng Dokumenter erop. Wann s de Prompt-Virlage mat engem externe KI-Déngscht benotz, schwäerz onbedéngt Klarnimm, Adressen, Steier-/Matriculenummeren an IBANen.',
+    privacyFxNote:
+      'Optionalen Wiesselkurs-Ofruff: Eréischt no explizitem Klick op „EZB-Dageskurs lueden“ freet de Browser den ëffentlechen EZB-Referenzkurs iwwer api.frankfurter.dev of (IP-Adress ouni Referrer; keng Akommes- oder Szenariodaten). Ouni Klick geschitt keen externen Ofruff.',
+    jurisdictions: {
+      generic: {
+        label: 'Generesche Modell',
+        originalTerm: 'generic_v1',
+        note: 'Neutrale Proportiounsmodell ouni national Rechtsreegelen.',
+        officialLinks: [],
+      },
+      AT: {
+        label: 'Éisträich (ABGB / Prozentmethod)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
+        note: 'Onverbindlech AT-Skizz (Prozentmethod, Regelbedarf, Luxusgrenze, keng Urechnung vun der Familljebäihëllef).',
+        officialLinks: [
+          {
+            label: 'RIS: ABGB § 231',
+            url: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622&Paragraf=231',
+          },
+          {
+            label: 'RIS: Ehegesetz',
+            url: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001871',
+          },
+          {
+            label: 'oesterreich.gv.at: Unterhalt',
+            url: 'https://www.oesterreich.gv.at/themen/familie_und_partnerschaft/scheidung/Seite.100020.html',
+          },
+        ],
+      },
+      DE: {
+        label: 'Däitschland (Düsseldorfer Tabelle)',
+        originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
+        note: 'Onverbindlech DE-Skizz (Düsseldorfer Tabelle, Kindergeld, Selbstbehalt / Mangelfall).',
+        officialLinks: [
+          {
+            label: 'BMJ: BGB § 1601',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1601.html',
+          },
+          {
+            label: 'BMJ: BGB § 1612b (Kindergeld)',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1612b.html',
+          },
+          {
+            label: 'OLG Düsseldorf: Düsseldorfer Tabelle',
+            url: 'https://www.olg-duesseldorf.nrw.de/infos/Duesseldorfer_Tabelle/',
+          },
+        ],
+      },
+      CH: {
+        label: 'Schwäiz (Zweestufeg Method)',
+        originalTerm: 'Kindesunterhalt (Bar- & Betreuungsunterhalt)',
+        note: 'Onverbindlech CH-Skizz (BGE 147 III 265, Familljenzoulagen, Manko-Schutz).',
+        officialLinks: [
+          {
+            label: 'Fedlex: ZGB (SR 210)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/de',
+          },
+          {
+            label: 'Fedlex: FamZG (SR 836.2)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/2008/756/de',
+          },
+          {
+            label: 'BSV: Familljenzoulagen',
+            url: 'https://www.bsv.admin.ch/bsv/de/home/sozialversicherungen/famz.html',
+          },
+        ],
+      },
+      LI: {
+        label: 'Liechtenstein (ABGB FL / Prozentmethod)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt (FL)',
+        note: 'Onverbindlech LI-Skizz (§ 140 ABGB FL, Prozentmethod, Luxusgrenze, AHV-IV-FAK Familljenzoulagen).',
+        officialLinks: [
+          {
+            label: 'gesetze.li: ABGB FL',
+            url: 'https://www.gesetze.li/konso/1003.001',
+          },
+          {
+            label: 'gesetze.li: EheG FL',
+            url: 'https://www.gesetze.li/konso/1974.020',
+          },
+          {
+            label: 'AHV-IV-FAK: Familljenzoulagen',
+            url: 'https://www.ahv.li/fak/familienzulagen',
+          },
+        ],
+      },
+      LU: {
+        label: 'Lëtzebuerg (Code civil LU)',
+        originalTerm: 'Pension alimentaire (LU)',
+        note: 'Onverbindlech LU-Skizz (proportional no Besoin a Leeschtungsfäegkeet, keng fest Tabell, CAE Allocation familiale).',
+        officialLinks: [
+          {
+            label: 'Legilux: Code civil LU',
+            url: 'https://legilux.public.lu/eli/etat/leg/code/civil',
+          },
+          {
+            label: 'guichet.public.lu: Pension alimentaire',
+            url: 'https://guichet.public.lu/fr/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html',
+          },
+          {
+            label: 'CAE: Allocation familiale',
+            url: 'https://cae.public.lu/fr/allocations/allocation-familiale.html',
+          },
+        ],
+      },
+      BE: {
+        label: 'Belsch (Code civil BE / Method Renard)',
+        originalTerm: 'Contribution alimentaire (Art. 203 CC)',
+        note: 'Onverbindlech BE-Skizz (proportional no Method Renard, lokalt Kindergeld Ostbelgien DG bei BE-WLG/BE-DG).',
+        officialLinks: [
+          {
+            label: 'eJustice: Code civil (Art. 203)',
+            url: 'https://www.ejustice.just.fgov.be/',
+          },
+          {
+            label: 'Ostbelgien: Kindergeld (DG)',
+            url: 'https://ostbelgienfamilie.be/',
+          },
+          {
+            label: 'Famiwal: Familljenzoulagen',
+            url: 'https://www.famiwal.be/',
+          },
+        ],
+      },
+      IT: {
+        label: 'Italien (Codice Civile / Südtirol IT-BZ)',
+        originalTerm: 'Assegno di mantenimento (Art. 337-ter CC)',
+        note: 'Onverbindlech IT-Skizz (keng fest Tabell, Assegno Unico INPS & lokalt Südtiroler Landeskindergeld bei IT-BZ).',
+        officialLinks: [
+          {
+            label: 'Normattiva: Codice Civile',
+            url: 'https://www.normattiva.it/',
+          },
+          {
+            label: 'INPS: Assegno Unico',
+            url: 'https://www.inps.it/',
+          },
+          {
+            label: 'Provinz Bozen: Landeskindergeld',
+            url: 'https://familia.provincia.bz.it/',
+          },
+        ],
+      },
+    },
+  },
+  rm: {
+    nonBindingDisclaimer:
+      'Sboz da scenari (nunliant) — nagin cussegl giuridica, nagin calcul uffizial u giudizial.',
+    modelScopeNote:
+      'Il model generic_v1 serva sulet a testar proporziuns e l’UI/UX; divergenzas pervia da differenzas d’entrada, mantegniment en natira, prestaziuns publicas u dretg naziunal na vegnan betg represchentadas en generic_v1.',
+    legalScopeNote:
+      'ShareSketch na porscha nagin cussegl giuridica u fiscal (RDG DE / RAO AT / BGFA CH). Tut las valurs, las notas e las colliaziuns èn orientaziuns nunliantas senza garanzia.',
+    privacyTitle: 'Protecziun da datas & cunfins tecnics (DSGVO / revDSG)',
+    privacyClientOnly:
+      'Tuts ils calculs ed ils sbozs restan localmain en il navigatur (IndexedDB / memoria). Nagins cookies, nagin tracking, nagina analisa, nagins scripts externs.',
+    privacyHostingNote:
+      'Cun chargiar la pagina statica sur GitHub Pages elavura l’hoster protocols tecnics usuals dal server (p. ex. adressa IP, temp). I vala no-referrer.',
+    privacyFragmentCaveat:
+      'Colliaziuns cundivididas dovran il fragment d’URL (#s=...), che na vegn betg tramess al server. Ellas restan dentant en la cronologia dal navigatur, en messengers, e-mails e screenshots e na pon betg vegnir revocadas.',
+    privacyBirthDateNote:
+      'Per ina spargna maximala da datas bastan la gruppa da vegliadetgna u l’onn da naschientscha (YYYY). Mais/di (YYYY-MM / YYYY-MM-DD) vegnan transferids en la colliaziun.',
+    privacyLlmRedaction:
+      'ShareSketch na chargia mai documents. Sche ti dovras ils models da prompt cun in servetsch d’IA extern, stizzà absolutamain nums reals, adressas, numers fiscals/AVS ed IBAN avant.',
+    privacyFxNote:
+      'Recal optional dal curs da midada: pir suenter in clic explicit sin «Chargiar curs dal di BCE» dumonda il navigatur il curs public sur api.frankfurter.dev (adressa IP senza referrer; naginas datas d’entrada u da scenari). Senza clic na succeda nagina dumonda externa.',
+    jurisdictions: {
+      generic: {
+        label: 'Model generic',
+        originalTerm: 'generic_v1',
+        note: 'Model proporziunal neutral senza reglas giuridicas naziunalas.',
+        officialLinks: [],
+      },
+      AT: {
+        label: 'Austria (ABGB / metoda da procent)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
+        note: 'Sboz AT nunliant (metoda da procent, Regelbedarf, Luxusgrenze, nagina deducziun dals supplements per uffants).',
+        officialLinks: [
+          {
+            label: 'RIS: ABGB § 231',
+            url: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622&Paragraf=231',
+          },
+          {
+            label: 'RIS: Ehegesetz',
+            url: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001871',
+          },
+          {
+            label: 'oesterreich.gv.at: Mantegniment',
+            url: 'https://www.oesterreich.gv.at/themen/familie_und_partnerschaft/scheidung/Seite.100020.html',
+          },
+        ],
+      },
+      DE: {
+        label: 'Germania (Tabella da Düsseldorf)',
+        originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
+        note: 'Sboz DE nunliant (Düsseldorfer Tabelle, Kindergeld, Selbstbehalt / Mangelfall).',
+        officialLinks: [
+          {
+            label: 'BMJ: BGB § 1601',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1601.html',
+          },
+          {
+            label: 'BMJ: BGB § 1612b (Kindergeld)',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1612b.html',
+          },
+          {
+            label: 'OLG Düsseldorf: Düsseldorfer Tabelle',
+            url: 'https://www.olg-duesseldorf.nrw.de/infos/Duesseldorfer_Tabelle/',
+          },
+        ],
+      },
+      CH: {
+        label: 'Svizra (metoda en duas fasas)',
+        originalTerm: 'Mantegniment d’uffants (en daners / da tgira)',
+        note: 'Sboz CH nunliant (DTF 147 III 265, supplements familiars, protecziun cunter manco).',
+        officialLinks: [
+          {
+            label: 'Fedlex: Cudesch civil (SR 210)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/it',
+          },
+          {
+            label: 'Fedlex: FamZG (SR 836.2)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/2008/756/it',
+          },
+          {
+            label: 'UFAS: Supplements familiars',
+            url: 'https://www.bsv.admin.ch/bsv/it/home/assicurazioni-sociali/famz.html',
+          },
+        ],
+      },
+      LI: {
+        label: 'Liechtenstein (ABGB FL / metoda da procent)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt (FL)',
+        note: 'Sboz LI nunliant (§ 140 ABGB FL, metoda da procent, Luxusgrenze, supplements familiars AHV-IV-FAK).',
+        officialLinks: [
+          {
+            label: 'gesetze.li: ABGB FL',
+            url: 'https://www.gesetze.li/konso/1003.001',
+          },
+          {
+            label: 'gesetze.li: EheG FL',
+            url: 'https://www.gesetze.li/konso/1974.020',
+          },
+          {
+            label: 'AHV-IV-FAK: Supplements familiars',
+            url: 'https://www.ahv.li/fak/familienzulagen',
+          },
+        ],
+      },
+      LU: {
+        label: 'Luxemburg (Code civil LU)',
+        originalTerm: 'Pension alimentaire (LU)',
+        note: 'Sboz LU nunliant (proporziunal al basegn e las entradas, nagina tabella fixa, CAE Allocation familiale).',
+        officialLinks: [
+          {
+            label: 'Legilux: Code civil LU',
+            url: 'https://legilux.public.lu/eli/etat/leg/code/civil',
+          },
+          {
+            label: 'guichet.public.lu: Mantegniment',
+            url: 'https://guichet.public.lu/fr/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html',
+          },
+          {
+            label: 'CAE: Allocation familiale',
+            url: 'https://cae.public.lu/fr/allocations/allocation-familiale.html',
+          },
+        ],
+      },
+      BE: {
+        label: 'Belgia (Code civil BE / metoda Renard)',
+        originalTerm: 'Contribution alimentaire (Art. 203 CC)',
+        note: 'Sboz BE nunliant (orientaziun proporziunala metoda Renard, supplement local Ostbelgien DG per BE-WLG/BE-DG).',
+        officialLinks: [
+          {
+            label: 'eJustice: Code civil (Art. 203)',
+            url: 'https://www.ejustice.just.fgov.be/',
+          },
+          {
+            label: 'Ostbelgien: Kindergeld (DG)',
+            url: 'https://ostbelgienfamilie.be/',
+          },
+          {
+            label: 'Famiwal: Supplements familiars',
+            url: 'https://www.famiwal.be/',
+          },
+        ],
+      },
+      IT: {
+        label: 'Italia (Codice Civile / Tirol dal Sid IT-BZ)',
+        originalTerm: 'Assegno di mantenimento (Art. 337-ter CC)',
+        note: 'Sboz IT nunliant (nagina tabella fixa, Assegno Unico INPS & supplement local IT-BZ).',
+        officialLinks: [
+          {
+            label: 'Normattiva: Codice Civile',
+            url: 'https://www.normattiva.it/',
+          },
+          {
+            label: 'INPS: Assegno Unico',
+            url: 'https://www.inps.it/',
+          },
+          {
+            label: 'Provinza da Bulsaun: Landeskindergeld',
+            url: 'https://familia.provincia.bz.it/',
+          },
+        ],
+      },
+    },
+  },
+};

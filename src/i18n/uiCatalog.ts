@@ -1,4 +1,9 @@
 import type { Locale } from './locale';
+import { UI_FR } from './locales/fr';
+import { UI_IT } from './locales/it';
+import { UI_LB } from './locales/lb';
+import { UI_NL } from './locales/nl';
+import { UI_RM } from './locales/rm';
 
 export interface UiCatalog {
   appTitle: string;
@@ -414,6 +419,10 @@ export interface UiCatalog {
   themeToggleLabel: string;
   themeLight: string;
   themeDark: string;
+  expandLabel: string;
+  collapseLabel: string;
+  deltaPositivePrefix: string;
+  deltaNegativePrefix: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -833,6 +842,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     themeToggleLabel: 'Darstellung wechseln',
     themeLight: 'Hell',
     themeDark: 'Dunkel',
+    expandLabel: 'einblenden',
+    collapseLabel: 'einklappen',
+    deltaPositivePrefix: 'Positiv',
+    deltaNegativePrefix: 'Negativ',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1249,5 +1262,14 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     themeToggleLabel: 'Switch theme',
     themeLight: 'Light',
     themeDark: 'Dark',
+    expandLabel: 'expand',
+    collapseLabel: 'collapse',
+    deltaPositivePrefix: 'Positive',
+    deltaNegativePrefix: 'Negative',
   },
+  fr: UI_FR,
+  it: UI_IT,
+  nl: UI_NL,
+  lb: UI_LB,
+  rm: UI_RM,
 };

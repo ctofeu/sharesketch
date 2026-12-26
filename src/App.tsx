@@ -87,7 +87,7 @@ import {
   type DraftSnapshot,
   type SlotHistoryMap,
 } from './hooks/useSlotHistory';
-import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
+import { detectInitialLocale, SUPPORTED_LOCALES, writeStoredLocale, type Locale } from './i18n/locale';
 import {
   applyThemeToDocument,
   readStoredTheme,
@@ -1468,24 +1468,18 @@ export function App() {
             <option value="be_v1">{ui.modelBeV1Option}</option>
             <option value="it_v1">{ui.modelItV1Option}</option>
           </select>
-          <div className="lang-toggle" role="group" aria-label={ui.languageLabel}>
-            <button
-              type="button"
-              className={locale === 'de' ? 'active' : ''}
-              onClick={() => setLocale('de')}
-              aria-pressed={locale === 'de'}
-            >
-              DE
-            </button>
-            <button
-              type="button"
-              className={locale === 'en' ? 'active' : ''}
-              onClick={() => setLocale('en')}
-              aria-pressed={locale === 'en'}
-            >
-              EN
-            </button>
-          </div>
+          <select
+            className="model-select lang-select"
+            aria-label={ui.languageLabel}
+            value={locale}
+            onChange={(e) => setLocale(e.target.value as Locale)}
+          >
+            {SUPPORTED_LOCALES.map((loc) => (
+              <option key={loc.code} value={loc.code}>
+                {loc.nativeLabel}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             className="btn btn-sm"

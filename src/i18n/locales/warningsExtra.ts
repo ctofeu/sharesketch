@@ -1,0 +1,777 @@
+import type { RulesetWarning } from '../../domain/rulesetAdapter';
+import type { ExtraLocale } from './legalExtra';
+
+export interface WarningFormatCtx {
+  str: (key: string) => string;
+  child: string;
+  parent: string;
+  fmtParentList: (raw: string) => string;
+}
+
+export function formatExtraLocaleWarning(
+  warning: RulesetWarning,
+  locale: ExtraLocale,
+  ctx: WarningFormatCtx,
+): string {
+  const { str, child, parent, fmtParentList } = ctx;
+
+  if (locale === 'fr') {
+    switch (warning.code) {
+      case 'generic_non_binding':
+        return 'Modèle proportionnel générique sans engagement (generic_v1).';
+      case 'at_stub_placeholder':
+        return 'Espace réservé AT sans engagement ; aucune règle autrichienne n’est encore active.';
+      case 'local_region_not_exported':
+        return str('region')
+          ? `La région ${str('region')} reste strictement locale et n’est pas exportée dans les liens partagés.`
+          : 'La région locale est stockée localement et exclue des liens partagés.';
+      case 'table_year_fallback':
+        return `Aucun barème disponible pour ${str('year')} ; utilisation de ${str('tableYear')} par défaut.`;
+      case 'age_bracket_coarse_mapping':
+        return child
+          ? `${child} : tranche d’âge rattachée approximativement au palier ${str('tier')} — saisissez la date de naissance pour plus de précision.`
+          : warning.message;
+      case 'age_tier_mid_year_transition':
+        return child
+          ? `${child} : changement de tranche d’âge au mois ${str('month')}/${str('year')} (pondéré au prorata mensuel).`
+          : warning.message;
+      case 'multi_parent_national_fallback':
+        return child ? `${child} : à partir de 3 parents, compensation proportionnelle.` : warning.message;
+      case 'at_existenzminimum_warning':
+        return parent
+          ? `${parent} : le revenu restant après pension alimentaire passe sous le seuil indicatif AT Existenzminimum (${str('floorMonthly')} €/mois).`
+          : warning.message;
+      case 'at_familienbonus_plus_info':
+        return `Note fiscale (neutre selon l’OGH) : le Familienbonus Plus jusqu’à ${str('total')} €/an (${str('half')} €/an chacun en 50/50 via L 1k) ne modifie pas la pension. Unterhaltsabsetzbetrag : ${str('uab1')} / ${str('uab2')} / ${str('uab3')} €/mois.`;
+      case 'at_anspannung_info':
+        return str('triggered') === '1'
+          ? `Note revenu imputé (${fmtParentList(str('parentIds'))}) : en cas de revenu nul ou anormalement bas sans motif valable, le droit autrichien (§ 231 ABGB) peut imputer un revenu fictif.`
+          : 'Note revenu imputé (Anspannungsgrundsatz, § 231 ABGB) : un revenu fictif peut être retenu en cas de baisse volontaire (non simulé automatiquement).';
+      case 'at_sonderbedarf_info':
+        return 'Note besoins extraordinaires (Sonderbedarf) : les frais exceptionnels (orthodontie, lunettes, soutien scolaire) se partagent séparément.';
+      case 'at_adult_self_support_info':
+        return 'Note majorité (18+) : l’entretien se poursuit jusqu’à l’autonomie financière ; les revenus propres ou bourses peuvent réduire la contribution.';
+      case 'de_above_table_cap':
+        return child
+          ? `${child} : le revenu dépasse le groupe 15 de la Düsseldorfer Tabelle (plafonné au groupe 15).`
+          : warning.message;
+      case 'de_bedarfskontrollbetrag_stepdown':
+        return child
+          ? `${child} : Bedarfskontrollbetrag appliqué — rétrogradation du groupe ${str('fromGroup')} au groupe ${str('toGroup')}.`
+          : warning.message;
+      case 'de_mangelfall_scaling':
+        return parent
+          ? `${parent} : insuffisance de ressources (Mangelfall) — montants réduits à ${str('pct')} % pour préserver le Selbstbehalt (${str('sbMonthly')} €/mois).`
+          : warning.message;
+      case 'de_spousal_selbstbehalt_info':
+        return `L’ébauche de pension entre ex-époux atteint le Selbstbehalt (${str('sbMonthly')} €/mois).`;
+      case 'de_anspannung_info':
+        return str('triggered') === '1'
+          ? `Note obligation de travail (${fmtParentList(str('parentIds'))}) : obligation renforcée envers les enfants mineurs (§ 1603(2) BGB) — revenu fictif possible.`
+          : 'Note obligation de travail (§ 1603(2) BGB) : une capacité de gain raisonnable peut être imputée (non simulée automatiquement).';
+      case 'de_sonderbedarf_info':
+        return 'Note besoins supplémentaires/exceptionnels : les frais réguliers (crèche) et exceptionnels (orthodontie, voyages) se répartissent à part.';
+      case 'ch_default_living_costs_used':
+        return `Estimation indicative des frais de logement/assurance maladie utilisée (${str('defaultMonthly')} CHF/mois par adulte). Saisissez les coûts réels pour affiner.`;
+      case 'ch_high_surplus_info':
+        return child
+          ? `${child} : l’excédent de l’enfant dépasse ${str('threshold')} CHF/mois (vérifier la part d’épargne / le plafond).`
+          : warning.message;
+      case 'ch_manko_detected':
+        return child
+          ? `${child} : manco — minimum vital protégé (déficit direct ${str('barShortfall')} CHF/mois, prise en charge ${str('betreuungShortfall')} CHF/mois).`
+          : warning.message;
+      case 'ch_cantonal_allowance_local':
+        return `Allocations familiales cantonales (${str('region')}) appliquées localement ; les liens partagés sans région utilisent le minimum fédéral.`;
+      case 'ch_anspannung_schulstufen_info':
+        return str('triggered') === '1'
+          ? `Note revenu hypothétique (modèle des paliers scolaires, plus jeune enfant ~${str('youngestAge')} ans → ${str('expectedPct')} % d’activité) : un revenu hypothétique peut être examiné en cas de manco.`
+          : `Note revenu hypothétique (modèle des paliers scolaires, plus jeune enfant ~${str('youngestAge')} ans → ${str('expectedPct')} % d’activité) : non simulé automatiquement.`;
+      case 'ch_sonderbedarf_info':
+        return 'Note frais extraordinaires (art. 286 al. 3 CC) : les dépenses imprévues majeures (p. ex. orthodontie) se partagent séparément.';
+      case 'at_fabo_maintenance_neutral':
+        return 'Le Familienbonus Plus augmente uniquement le salaire net perçu et reste exclu du net servant au calcul alimentaire (OGH).';
+      case 'at_combined_sv_differenz':
+        return 'En cas de cumul ASVG+SVS, une cotisation différentielle plafonnée au HBGL peut s’appliquer ; ajustez les cotisations sociales si besoin.';
+      case 'benefit_progression_hint':
+        return 'Les indemnités de remplacement combinées à un revenu imposable peuvent déclencher une réserve de progressivité.';
+      case 'de_tax_class_orientation':
+        return `La classe fiscale ${str('taxClass')} est purement indicative ; seule l’imposition annuelle fait foi.`;
+      case 'ch_tax_estimate_hint':
+        return `Taux d’imposition effectif indicatif utilisé (${str('ratePct')} %). Saisissez votre taux communal pour affiner.`;
+      case 'gross_net_fx_applied': {
+        const curs = str('currencies');
+        return curs && curs !== 'CHF'
+          ? `Des devises mixtes (${curs}) ont été converties en ${str('currency')}.`
+          : `Des devises mixtes ont été converties en ${str('currency')} au taux 1 CHF = ${str('fxRate')} EUR.`;
+      }
+      case 'at_spousal_sketch_info':
+        return 'Ébauche pension entre époux (AT) : 33 % (revenu unique) ou 40 % du total moins revenu propre (sans faute ni facteurs particuliers).';
+      case 'de_spousal_sketch_info':
+        return 'Ébauche pension entre époux (DE) : 45 % (actif, 9/20) ou 50 % (inactif) de l’écart après entretien des enfants.';
+      case 'ch_spousal_sketch_info':
+        return 'Ébauche pension entre époux (CH, 2 étapes) : couvre d’abord le minimum vital du créancier puis partage l’excédent 50/50 (minimum vital du débiteur protégé).';
+      case 'ch_spousal_manko_info':
+        return `Manco sur l’entretien entre époux (${parent}) : le minimum vital reste protégé ; le déficit ne peut pas être couvert intégralement.`;
+      case 'li_luxusgrenze_cap':
+        return child ? `${child} : montant plafonné à la Luxusgrenze du Liechtenstein.` : warning.message;
+      case 'li_wechselmodell_info':
+        return child ? `${child} : garde partagée (FL) réglée par compensation proportionnelle.` : warning.message;
+      case 'li_existenzminimum_warning':
+        return parent
+          ? `${parent} : le solde après entretien passe sous le seuil indicatif FL Existenzminimum (${str('floorMonthly')} CHF/mois).`
+          : warning.message;
+      case 'li_anspannung_info':
+        return str('triggered') === '1'
+          ? `Note revenu imputé FL (${fmtParentList(str('parentIds'))}) : selon § 140 ABGB FL, un revenu fictif peut être retenu en cas de revenu nul ou très bas.`
+          : 'Note revenu imputé FL (§ 140 ABGB FL) : la capacité de gain raisonnable n’est pas simulée automatiquement.';
+      case 'li_sonderbedarf_info':
+        return 'Note besoins extraordinaires (FL) : les frais exceptionnels sont exclus du pourcentage et se partagent séparément.';
+      case 'li_spousal_sketch_info':
+        return 'Ébauche pension entre époux (LI) : 33 % (revenu unique) ou 40 % cumulé moins revenu propre.';
+      case 'lu_case_by_case_info':
+        return 'Note Luxembourg : il n’existe pas de barème légal fixe — les montants suivent une ébauche proportionnelle indicative (Code civil LU).';
+      case 'lu_subsistence_warning':
+        return parent
+          ? `${parent} : contribution réduite à ${str('pct')} % afin de préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+          : warning.message;
+      case 'lu_sonderbedarf_info':
+        return 'Note frais extraordinaires (LU) : les dépenses exceptionnelles des enfants se répartissent séparément.';
+      case 'lu_spousal_sketch_info':
+        return 'Ébauche pension entre époux (LU) : 33 % de l’écart de revenu après entretien des enfants.';
+      case 'be_renard_info':
+        return 'Note Belgique : aucun barème légal contraignant — les montants suivent une orientation indicative art. 203 CC / méthode Renard.';
+      case 'be_subsistence_warning':
+        return parent
+          ? `${parent} : contribution réduite à ${str('pct')} % afin de préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+          : warning.message;
+      case 'be_regional_allowance_local':
+        return `Allocation familiale Ostbelgien DG (${str('region')}) appliquée localement ; les liens partagés sans région utilisent le montant national de base.`;
+      case 'be_sonderbedarf_info':
+        return 'Note frais extraordinaires (BE, art. 203bis CC) : les frais exceptionnels sont partagés séparément.';
+      case 'be_spousal_sketch_info':
+        return 'Ébauche pension entre époux (BE, art. 301 CC) : 33 % de l’écart après entretien des enfants, plafonnée à 1/3 du net.';
+      case 'it_case_by_case_info':
+        return 'Note Italie : aucun barème légal fixe — les montants suivent une ébauche proportionnelle indicative (art. 337-ter Codice Civile).';
+      case 'it_subsistence_warning':
+        return parent
+          ? `${parent} : contribution réduite à ${str('pct')} % afin de préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+          : warning.message;
+      case 'it_bz_regional_allowance_local':
+        return `Allocation régionale Tyrol du Sud (${str('region')}, +70 €/mois) appliquée localement ; les liens partagés affichent uniquement l’Assegno Unico national.`;
+      case 'it_sonderbedarf_info':
+        return 'Note dépenses extraordinaires (IT / spese straordinarie) : les frais exceptionnels se répartissent séparément.';
+      case 'it_spousal_sketch_info':
+        return 'Ébauche pension entre époux (IT) : 30 % de l’écart après entretien des enfants.';
+      default:
+        return warning.message;
+    }
+  }
+
+  if (locale === 'it') {
+    switch (warning.code) {
+      case 'generic_non_binding':
+        return 'Modello proporzionale generico non vincolante (generic_v1).';
+      case 'at_stub_placeholder':
+        return 'Segnaposto AT non vincolante; regole di calcolo austriache non ancora attive.';
+      case 'local_region_not_exported':
+        return str('region')
+          ? `La regione ${str('region')} resta strettamente locale ed è esclusa dai link condivisi.`
+          : 'La regione locale viene salvata solo localmente ed esclusa dai link condivisi.';
+      case 'table_year_fallback':
+        return `Nessuna tabella disponibile per il ${str('year')}; utilizzato l’anno più vicino (${str('tableYear')}).`;
+      case 'age_bracket_coarse_mapping':
+        return child
+          ? `${child}: fascia d’età associata approssimativamente al livello ${str('tier')} — inserisci la data di nascita per la fascia esatta.`
+          : warning.message;
+      case 'age_tier_mid_year_transition':
+        return child
+          ? `${child}: passaggio di fascia d’età nel mese ${str('month')}/${str('year')} (ponderato mensilmente).`
+          : warning.message;
+      case 'multi_parent_national_fallback':
+        return child ? `${child}: con 3+ genitori si applica la compensazione proporzionale.` : warning.message;
+      case 'at_existenzminimum_warning':
+        return parent
+          ? `${parent}: il reddito residuo scende sotto il minimo vitale indicativo AT (${str('floorMonthly')} €/mese).`
+          : warning.message;
+      case 'at_familienbonus_plus_info':
+        return `Nota fiscale (neutrale per l’OGH): Familienbonus Plus fino a ${str('total')} €/anno (${str('half')} €/anno ciascuno al 50/50 tramite L 1k) non modifica l’assegno. Unterhaltsabsetzbetrag: ${str('uab1')} / ${str('uab2')} / ${str('uab3')} €/mese.`;
+      case 'at_anspannung_info':
+        return str('triggered') === '1'
+          ? `Nota reddito figurativo (${fmtParentList(str('parentIds'))}): in caso di reddito nullo o molto basso senza motivo valido (§ 231 ABGB) può essere imputato un reddito fittizio.`
+          : 'Nota reddito figurativo (§ 231 ABGB): la capacità di guadagno esigibile non è simulata automaticamente.';
+      case 'at_sonderbedarf_info':
+        return 'Nota spese straordinarie (Sonderbedarf): i costi eccezionali (apparecchio, occhiali, ripetizioni) si ripartiscono separatamente.';
+      case 'at_adult_self_support_info':
+        return 'Nota maggiore età (18+): il mantenimento prosegue fino all’autosufficienza economica; redditi propri o borse di studio possono ridurlo.';
+      case 'de_above_table_cap':
+        return child
+          ? `${child}: reddito superiore al gruppo 15 della Düsseldorfer Tabelle (limitato al gruppo 15).`
+          : warning.message;
+      case 'de_bedarfskontrollbetrag_stepdown':
+        return child
+          ? `${child}: Bedarfskontrollbetrag attivato — riduzione dal gruppo ${str('fromGroup')} al gruppo ${str('toGroup')}.`
+          : warning.message;
+      case 'de_mangelfall_scaling':
+        return parent
+          ? `${parent}: incapienza (Mangelfall) — importi ridotti al ${str('pct')} % per tutelare il Selbstbehalt (${str('sbMonthly')} €/mese).`
+          : warning.message;
+      case 'de_spousal_selbstbehalt_info':
+        return `La bozza di mantenimento del coniuge tocca il Selbstbehalt (${str('sbMonthly')} €/mese).`;
+      case 'de_anspannung_info':
+        return str('triggered') === '1'
+          ? `Nota obbligo lavorativo (${fmtParentList(str('parentIds'))}): obbligo rafforzato verso i figli minori (§ 1603 cpv. 2 BGB) — possibile reddito figurativo.`
+          : 'Nota obbligo lavorativo (§ 1603 cpv. 2 BGB): la capacità di guadagno non è simulata automaticamente.';
+      case 'de_sonderbedarf_info':
+        return 'Nota bisogni supplementari/straordinari: i costi extra ricorrenti e una tantum (es. apparecchio, gite) si ripartiscono separatamente.';
+      case 'ch_default_living_costs_used':
+        return `Stima predefinita dei costi di alloggio/cassa malati (${str('defaultMonthly')} CHF/mese per adulto). Inserisci i costi effettivi per maggiore precisione.`;
+      case 'ch_high_surplus_info':
+        return child
+          ? `${child}: l’eccedenza per il figlio supera ${str('threshold')} CHF/mese (verificare quota risparmio / limite).`
+          : warning.message;
+      case 'ch_manko_detected':
+        return child
+          ? `${child}: ammanco — minimo esistenziale protetto (deficit diretto ${str('barShortfall')} CHF/mese, cura ${str('betreuungShortfall')} CHF/mese).`
+          : warning.message;
+      case 'ch_cantonal_allowance_local':
+        return `Assegni familiari cantonali (${str('region')}) applicati localmente; i link condivisi senza regione usano il minimo federale.`;
+      case 'ch_anspannung_schulstufen_info':
+        return str('triggered') === '1'
+          ? `Nota reddito ipotetico (modello a gradi scolastici, figlio più piccolo ~${str('youngestAge')} anni → ${str('expectedPct')} % pensum): valutato in caso di ammanco.`
+          : `Nota reddito ipotetico (modello a gradi scolastici, figlio più piccolo ~${str('youngestAge')} anni → ${str('expectedPct')} % pensum): non simulato automaticamente.`;
+      case 'ch_sonderbedarf_info':
+        return 'Nota costi straordinari (art. 286 cpv. 3 CC): spese impreviste rilevanti (es. ortodonzia) si ripartiscono separatamente.';
+      case 'at_fabo_maintenance_neutral':
+        return 'Il Familienbonus Plus aumenta solo il netto in busta paga ed è escluso dal netto rilevante ai fini alimentari (OGH).';
+      case 'at_combined_sv_differenz':
+        return 'In caso di cumulo ASVG+SVS può scattare la Differenzvorschreibung entro il massimale HBGL.';
+      case 'benefit_progression_hint':
+        return 'Indennità sostitutive sommate a reddito imponibile possono attivare una riserva di progressione fiscale.';
+      case 'de_tax_class_orientation':
+        return `La classe fiscale ${str('taxClass')} è puramente orientativa; fa fede la dichiarazione annuale.`;
+      case 'ch_tax_estimate_hint':
+        return `Aliquota fiscale effettiva indicativa usata (${str('ratePct')} %). Inserisci l’aliquota comunale per affinare.`;
+      case 'gross_net_fx_applied': {
+        const curs = str('currencies');
+        return curs && curs !== 'CHF'
+          ? `Valute miste (${curs}) convertite in ${str('currency')}.`
+          : `Valute miste convertite in ${str('currency')} con cambio 1 CHF = ${str('fxRate')} EUR.`;
+      }
+      case 'at_spousal_sketch_info':
+        return 'Bozza assegno coniugale (AT): 33 % (monoreddito) o 40 % del totale meno il reddito proprio (esclusi colpa e fattori individuali).';
+      case 'de_spousal_sketch_info':
+        return 'Bozza assegno coniugale (DE): 45 % (lavoratore, 9/20) o 50 % (non lavoratore) della differenza dopo il mantenimento figli.';
+      case 'ch_spousal_sketch_info':
+        return 'Bozza assegno coniugale (CH, due fasi): copre prima il minimo esistenziale del beneficiario e poi divide l’eccedenza 50/50.';
+      case 'ch_spousal_manko_info':
+        return `Ammanco sull’assegno coniugale (${parent}): il minimo esistenziale resta protetto.`;
+      case 'li_luxusgrenze_cap':
+        return child ? `${child}: importo limitato alla Luxusgrenze del Liechtenstein.` : warning.message;
+      case 'li_wechselmodell_info':
+        return child ? `${child}: affidamento condiviso (FL) compensato proporzionalmente.` : warning.message;
+      case 'li_existenzminimum_warning':
+        return parent
+          ? `${parent}: il residuo scende sotto il minimo vitale indicativo FL (${str('floorMonthly')} CHF/mese).`
+          : warning.message;
+      case 'li_anspannung_info':
+        return str('triggered') === '1'
+          ? `Nota reddito figurativo FL (${fmtParentList(str('parentIds'))}): secondo § 140 ABGB FL può essere imputato un reddito fittizio.`
+          : 'Nota reddito figurativo FL (§ 140 ABGB FL): non simulato automaticamente.';
+      case 'li_sonderbedarf_info':
+        return 'Nota spese straordinarie (FL): i costi eccezionali si ripartiscono separatamente.';
+      case 'li_spousal_sketch_info':
+        return 'Bozza assegno coniugale (LI): 33 % (monoreddito) o 40 % combinato meno il reddito proprio.';
+      case 'lu_case_by_case_info':
+        return 'Nota Lussemburgo: nessuna tabella legale fissa — bozza proporzionale indicativa (Code civil LU).';
+      case 'lu_subsistence_warning':
+        return parent
+          ? `${parent}: contributo ridotto al ${str('pct')} % per tutelare la soglia indicativa (${str('floorMonthly')} €/mese).`
+          : warning.message;
+      case 'lu_sonderbedarf_info':
+        return 'Nota spese straordinarie (LU / frais extraordinaires): ripartite separatamente.';
+      case 'lu_spousal_sketch_info':
+        return 'Bozza assegno coniugale (LU): 33 % della differenza di reddito dopo il mantenimento figli.';
+      case 'be_renard_info':
+        return 'Nota Belgio: nessuna tabella legale vincolante — orientamento indicativo art. 203 CC / metodo Renard.';
+      case 'be_subsistence_warning':
+        return parent
+          ? `${parent}: contributo ridotto al ${str('pct')} % per tutelare la soglia indicativa (${str('floorMonthly')} €/mese).`
+          : warning.message;
+      case 'be_regional_allowance_local':
+        return `Assegno familiare Ostbelgien DG (${str('region')}) applicato localmente; i link condivisi senza regione usano la base nazionale.`;
+      case 'be_sonderbedarf_info':
+        return 'Nota spese straordinarie (BE, art. 203bis CC): ripartite separatamente.';
+      case 'be_spousal_sketch_info':
+        return 'Bozza assegno coniugale (BE, art. 301 CC): 33 % della differenza dopo il mantenimento figli, max 1/3 del netto.';
+      case 'it_case_by_case_info':
+        return 'Nota Italia: non esiste una tabella legale vincolante — bozza proporzionale indicativa (art. 337-ter Codice Civile).';
+      case 'it_subsistence_warning':
+        return parent
+          ? `${parent}: contributo ridotto al ${str('pct')} % per tutelare la soglia indicativa (${str('floorMonthly')} €/mese).`
+          : warning.message;
+      case 'it_bz_regional_allowance_local':
+        return `Assegno provinciale Alto Adige (${str('region')}, +70 €/mese) applicato localmente; i link condivisi mostrano solo l’Assegno Unico nazionale.`;
+      case 'it_sonderbedarf_info':
+        return 'Nota spese straordinarie (IT): ripartite separatamente dall’assegno periodico.';
+      case 'it_spousal_sketch_info':
+        return 'Bozza assegno coniugale (IT): 30 % della differenza di reddito dopo il mantenimento figli.';
+      default:
+        return warning.message;
+    }
+  }
+
+  if (locale === 'nl') {
+    switch (warning.code) {
+      case 'generic_non_binding':
+        return 'Vrijblijvend generiek proportioneel model (generic_v1).';
+      case 'at_stub_placeholder':
+        return 'Vrijblijvende AT-plaatshouder; er zijn nog geen Oostenrijkse rekenregels actief.';
+      case 'local_region_not_exported':
+        return str('region')
+          ? `Regio ${str('region')} blijft strikt lokaal en wordt niet geëxporteerd in deellinks.`
+          : 'De lokale regio wordt enkel lokaal opgeslagen en niet meegestuurd in deellinks.';
+      case 'table_year_fallback':
+        return `Geen tabel voor ${str('year')}; er wordt uitgeweken naar ${str('tableYear')}.`;
+      case 'age_bracket_coarse_mapping':
+        return child
+          ? `${child}: leeftijdsgroep grof gekoppeld aan trede ${str('tier')} — vul een geboortedatum in voor de exacte indeling.`
+          : warning.message;
+      case 'age_tier_mid_year_transition':
+        return child
+          ? `${child}: leeftijdsdrempel in maand ${str('month')}/${str('year')} (naar rato gewogen).`
+          : warning.message;
+      case 'multi_parent_national_fallback':
+        return child ? `${child}: bij 3+ ouders gebeurt een proportionele verrekening.` : warning.message;
+      case 'at_existenzminimum_warning':
+        return parent
+          ? `${parent}: resterend inkomen daalt onder de AT-richtwaarde Existenzminimum (€${str('floorMonthly')}/mnd).`
+          : warning.message;
+      case 'at_familienbonus_plus_info':
+        return `Fiscale noot (onderhoudsneutraal volgens OGH): Familienbonus Plus tot €${str('total')}/jaar (€${str('half')}/jaar elk bij 50/50) wijzigt de alimentatie niet. Unterhaltsabsetzbetrag: €${str('uab1')} / €${str('uab2')} / €${str('uab3')}/mnd.`;
+      case 'at_anspannung_info':
+        return str('triggered') === '1'
+          ? `Opmerking fictief inkomen (${fmtParentList(str('parentIds'))}): bij nul of zeer laag inkomen zonder gegronde reden (§ 231 ABGB) kan een fictief inkomen worden toegerekend.`
+          : 'Opmerking fictief inkomen (§ 231 ABGB): redelijke verdiencapaciteit wordt niet automatisch gesimuleerd.';
+      case 'at_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (Sonderbedarf): uitzonderlijke uitgaven (beugel, bril, bijles) worden afzonderlijk verdeeld.';
+      case 'at_adult_self_support_info':
+        return 'Opmerking meerderjarigheid (18+): onderhoud loopt tot financiële zelfredzaamheid; eigen inkomen of beurzen kunnen het bedrag verlagen.';
+      case 'de_above_table_cap':
+        return child
+          ? `${child}: inkomen ligt boven groep 15 van de Düsseldorfer Tabelle (begrensd op groep 15).`
+          : warning.message;
+      case 'de_bedarfskontrollbetrag_stepdown':
+        return child
+          ? `${child}: Bedarfskontrollbetrag toegepast — verlaagd van groep ${str('fromGroup')} naar groep ${str('toGroup')}.`
+          : warning.message;
+      case 'de_mangelfall_scaling':
+        return parent
+          ? `${parent}: tekort (Mangelfall) — bijdragen verlaagd tot ${str('pct')} % ter bescherming van de Selbstbehalt (€${str('sbMonthly')}/mnd).`
+          : warning.message;
+      case 'de_spousal_selbstbehalt_info':
+        return `Schets partneralimentatie raakt de Selbstbehalt (€${str('sbMonthly')}/mnd).`;
+      case 'de_anspannung_info':
+        return str('triggered') === '1'
+          ? `Opmerking arbeidsplicht (${fmtParentList(str('parentIds'))}): versterkte arbeidsplicht voor minderjarige kinderen (§ 1603(2) BGB).`
+          : 'Opmerking arbeidsplicht (§ 1603(2) BGB): fictief inkomen wordt niet automatisch gesimuleerd.';
+      case 'de_sonderbedarf_info':
+        return 'Opmerking meer-/buitengewone kosten: extra kosten (opvang, beugel, schoolreizen) worden afzonderlijk gedeeld.';
+      case 'ch_default_living_costs_used':
+        return `Geschatte woon-/zorgverzekeringskosten gebruikt (${str('defaultMonthly')} CHF/mnd per volwassene). Vul werkelijke kosten in voor precisie.`;
+      case 'ch_high_surplus_info':
+        return child
+          ? `${child}: overschot van het kind overschrijdt ${str('threshold')} CHF/mnd (spaarquote / grens controleren).`
+          : warning.message;
+      case 'ch_manko_detected':
+        return child
+          ? `${child}: Manko — bestaansminimum blijft beschermd (contant tekort ${str('barShortfall')} CHF/mnd, zorgtekort ${str('betreuungShortfall')} CHF/mnd).`
+          : warning.message;
+      case 'ch_cantonal_allowance_local':
+        return `Kantonale gezinstoelagen (${str('region')}) lokaal toegepast; deellinks zonder regio gebruiken het federale minimum.`;
+      case 'ch_anspannung_schulstufen_info':
+        return str('triggered') === '1'
+          ? `Opmerking hypothetisch inkomen (schooltrappenmodel, jongste kind ~${str('youngestAge')} j. → ${str('expectedPct')} %): wordt beoordeeld bij tekort.`
+          : `Opmerking hypothetisch inkomen (schooltrappenmodel, jongste kind ~${str('youngestAge')} j. → ${str('expectedPct')} %): niet automatisch gesimuleerd.`;
+      case 'ch_sonderbedarf_info':
+        return 'Opmerking buitengewone kinderkosten (art. 286 lid 3 ZGB): onvoorziene grote kosten worden afzonderlijk verdeeld.';
+      case 'at_fabo_maintenance_neutral':
+        return 'Familienbonus Plus verhoogt enkel het nettoloon en wordt niet meegerekend voor alimentatie (OGH).';
+      case 'at_combined_sv_differenz':
+        return 'Bij gelijktijdige ASVG- en SVS-plicht kan een verschilbijdrage (max. HBGL) gelden.';
+      case 'benefit_progression_hint':
+        return 'Vervangingsinkomen naast belastbaar inkomen kan een progressievoorbehoud veroorzaken.';
+      case 'de_tax_class_orientation':
+        return `Belastingklasse ${str('taxClass')} is enkel ter oriëntatie; de jaarlijkse aanslag is doorslaggevend.`;
+      case 'ch_tax_estimate_hint':
+        return `Indicatief effectief belastingtarief gebruikt (${str('ratePct')} %). Vul uw gemeentetarief in om te verfijnen.`;
+      case 'gross_net_fx_applied': {
+        const curs = str('currencies');
+        return curs && curs !== 'CHF'
+          ? `Gemengde valuta (${curs}) zijn omgerekend naar ${str('currency')}.`
+          : `Gemengde valuta zijn omgerekend naar ${str('currency')} tegen 1 CHF = ${str('fxRate')} EUR.`;
+      }
+      case 'at_spousal_sketch_info':
+        return 'Schets partneralimentatie (AT): 33 % (eenverdiener) of 40 % samen minus eigen inkomen.';
+      case 'de_spousal_sketch_info':
+        return 'Schets partneralimentatie (DE): 45 % (werkend) of 50 % (niet-werkend) van het verschil na kinderalimentatie.';
+      case 'ch_spousal_sketch_info':
+        return 'Schets partneralimentatie (CH, tweetraps): dekt eerst het bestaansminimum van de ontvanger en deelt het overschot 50/50.';
+      case 'ch_spousal_manko_info':
+        return `Manko bij partneralimentatie (${parent}): het bestaansminimum blijft beschermd.`;
+      case 'li_luxusgrenze_cap':
+        return child ? `${child}: bedrag begrensd op de Liechtensteinse Luxusgrenze.` : warning.message;
+      case 'li_wechselmodell_info':
+        return child ? `${child}: co-ouderschap (FL) proportioneel verrekend.` : warning.message;
+      case 'li_existenzminimum_warning':
+        return parent
+          ? `${parent}: resterend inkomen daalt onder de FL-richtwaarde Existenzminimum (${str('floorMonthly')} CHF/mnd).`
+          : warning.message;
+      case 'li_anspannung_info':
+        return str('triggered') === '1'
+          ? `Opmerking fictief inkomen FL (${fmtParentList(str('parentIds'))}): volgens § 140 ABGB FL kan fictief inkomen worden toegerekend.`
+          : 'Opmerking fictief inkomen FL (§ 140 ABGB FL): niet automatisch gesimuleerd.';
+      case 'li_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (FL): worden afzonderlijk verdeeld.';
+      case 'li_spousal_sketch_info':
+        return 'Schets partneralimentatie (LI): 33 % (eenverdiener) of 40 % samen minus eigen inkomen.';
+      case 'lu_case_by_case_info':
+        return 'Opmerking Luxemburg: geen wettelijke tabel — vrijblijvende proportionele schets (Code civil LU).';
+      case 'lu_subsistence_warning':
+        return parent
+          ? `${parent}: bijdrage begrensd op ${str('pct')} % om het richtminimum (€${str('floorMonthly')}/mnd) te bewaren.`
+          : warning.message;
+      case 'lu_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (LU / frais extraordinaires): worden afzonderlijk verdeeld.';
+      case 'lu_spousal_sketch_info':
+        return 'Schets partneralimentatie (LU): 33 % van het inkomensverschil na kinderalimentatie.';
+      case 'be_renard_info':
+        return 'Opmerking België: geen bindende wettelijke tabel — vrijblijvende oriëntatie art. 203 BW / methode Renard.';
+      case 'be_subsistence_warning':
+        return parent
+          ? `${parent}: bijdrage begrensd op ${str('pct')} % om het richtminimum (€${str('floorMonthly')}/mnd) te bewaren.`
+          : warning.message;
+      case 'be_regional_allowance_local':
+        return `Kinderbijslag Ostbelgien DG (${str('region')}) lokaal toegepast; deellinks zonder regio gebruiken het nationale basisbedrag.`;
+      case 'be_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (BE, art. 203bis BW): worden afzonderlijk verdeeld.';
+      case 'be_spousal_sketch_info':
+        return 'Schets partneralimentatie (BE, art. 301 BW): 33 % van het verschil na kinderalimentatie, max. 1/3 van het netto-inkomen.';
+      case 'it_case_by_case_info':
+        return 'Opmerking Italië: geen wettelijke tabel — vrijblijvende proportionele schets (art. 337-ter Codice Civile).';
+      case 'it_subsistence_warning':
+        return parent
+          ? `${parent}: bijdrage begrensd op ${str('pct')} % om het richtminimum (€${str('floorMonthly')}/mnd) te bewaren.`
+          : warning.message;
+      case 'it_bz_regional_allowance_local':
+        return `Regionale toeslag Zuid-Tirol (${str('region')}, +€70/mnd) lokaal toegepast; deellinks tonen enkel de nationale Assegno Unico.`;
+      case 'it_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (IT / spese straordinarie): worden afzonderlijk verdeeld.';
+      case 'it_spousal_sketch_info':
+        return 'Schets partneralimentatie (IT): 30 % van het inkomensverschil na kinderalimentatie.';
+      default:
+        return warning.message;
+    }
+  }
+
+  if (locale === 'lb') {
+    switch (warning.code) {
+      case 'generic_non_binding':
+        return 'Onverbindleche generesche Proportiounsmodell (generic_v1).';
+      case 'at_stub_placeholder':
+        return 'Onverbindlechen AT-Plazhaler; et si nach keng éisträichesch Reegelen aktiv.';
+      case 'local_region_not_exported':
+        return str('region')
+          ? `Regioun ${str('region')} bleift strikt lokal a gëtt net a Share-Linken exportéiert.`
+          : 'Déi lokal Regioun gëtt just lokal gespäichert an net a Share-Linken exportéiert.';
+      case 'table_year_fallback':
+        return `Fir ${str('year')} läit keng Tabell vir; ersatzweis gëtt ${str('tableYear')} benotzt.`;
+      case 'age_bracket_coarse_mapping':
+        return child
+          ? `${child}: Altersgrupp graff op Stuf ${str('tier')} ofgebilt — fir exakt Astellung Gebuertsdatum aginn.`
+          : warning.message;
+      case 'age_tier_mid_year_transition':
+        return child
+          ? `${child}: Altersstufewiessel am Mount ${str('month')}/${str('year')} (mountsandeelweis gewiicht).`
+          : warning.message;
+      case 'multi_parent_national_fallback':
+        return child ? `${child}: bei 3+ Elterendeeler geschitt e proportionalen Ausgläich.` : warning.message;
+      case 'at_existenzminimum_warning':
+        return parent
+          ? `${parent}: Reschtakommes fält ënner den AT-Existenzminimum-Richtwäert (${str('floorMonthly')} €/Mount).`
+          : warning.message;
+      case 'at_familienbonus_plus_info':
+        return `Steierhiweis (laut OGH ënnerhaltsneutral): Familienbonus Plus bis ${str('total')} €/Joer (${str('half')} €/Joer bei 50/50) ännert d’Alimentatioun net. Unterhaltsabsetzbetrag: ${str('uab1')} / ${str('uab2')} / ${str('uab3')} €/Mount.`;
+      case 'at_anspannung_info':
+        return str('triggered') === '1'
+          ? `Hiweis Anspannung (${fmtParentList(str('parentIds'))}): bei 0 € oder ganz klengem Akommes ouni Grond kann e fiktivt Akommes ugesat ginn (§ 231 ABGB).`
+          : 'Hiweis Anspannung (§ 231 ABGB): zumutbar Aarbechtsfäegkeet gëtt net automatesch simuléiert.';
+      case 'at_sonderbedarf_info':
+        return 'Hiweis Sonderbedarf: aussergewéinlech Käschten (Zännspang, Brëll, Nohëllef) gi separat opgedeelt.';
+      case 'at_adult_self_support_info':
+        return 'Hiweis Volljäregkeet (18+): Ënnerhalt besteet just bis zur Selbsterhaltungsfäegkeet.';
+      case 'de_above_table_cap':
+        return child
+          ? `${child}: Akommes läit iwwer Grupp 15 vun der Düsseldorfer Tabelle (op Grupp 15 gedeckelt).`
+          : warning.message;
+      case 'de_bedarfskontrollbetrag_stepdown':
+        return child
+          ? `${child}: Bedarfskontrollbetrag huet gegraff — vu Grupp ${str('fromGroup')} op Grupp ${str('toGroup')} gesat.`
+          : warning.message;
+      case 'de_mangelfall_scaling':
+        return parent
+          ? `${parent}: Mangelfall — Montanten op ${str('pct')} % gekierzt fir de Selbstbehalt (${str('sbMonthly')} €/Mount) ze schützen.`
+          : warning.message;
+      case 'de_spousal_selbstbehalt_info':
+        return `Skizz Ehegattenunterhalt beréiert de Selbstbehalt (${str('sbMonthly')} €/Mount).`;
+      case 'de_anspannung_info':
+        return str('triggered') === '1'
+          ? `Hiweis Erwerbsobliegenheit (${fmtParentList(str('parentIds'))}): gesteigert Flicht bei mannerjärege Kanner (§ 1603(2) BGB).`
+          : 'Hiweis Erwerbsobliegenheit (§ 1603(2) BGB): net automatesch simuléiert.';
+      case 'de_sonderbedarf_info':
+        return 'Hiweis Méi-/Sonderbedarf: aussergewéinlech Käschte gi separat opgedeelt.';
+      case 'ch_default_living_costs_used':
+        return `Geschaten Wunn-/Krankekeessekäschte benotzt (${str('defaultMonthly')} CHF/Mount pro Erwuessenen).`;
+      case 'ch_high_surplus_info':
+        return child ? `${child}: Kanner-Iwwerschoss läit iwwer ${str('threshold')} CHF/Mount.` : warning.message;
+      case 'ch_manko_detected':
+        return child
+          ? `${child}: Manko — Existenzminimum geschützt (Bar ${str('barShortfall')} CHF/Mount, Betreiung ${str('betreuungShortfall')} CHF/Mount).`
+          : warning.message;
+      case 'ch_cantonal_allowance_local':
+        return `Kantonal Familljenzoulagen (${str('region')}) lokal ugewandt; gedeelt Linken ouni Regioun notzen de Bundesminimum.`;
+      case 'ch_anspannung_schulstufen_info':
+        return str('triggered') === '1'
+          ? `Hiweis hypothetescht Akommes (Schoulstufemodell, jéngst Kand ~${str('youngestAge')} J. → ${str('expectedPct')} %): bei Manko gepréift.`
+          : `Hiweis hypothetescht Akommes (Schoulstufemodell, jéngst Kand ~${str('youngestAge')} J. → ${str('expectedPct')} %): net automatesch simuléiert.`;
+      case 'ch_sonderbedarf_info':
+        return 'Hiweis aussergewéinlech Kannerkäschten (Art. 286 Abs. 3 ZGB): gi separat opgedeelt.';
+      case 'at_fabo_maintenance_neutral':
+        return 'Familienbonus Plus erhéicht just de Kontonetto a gëtt beim Ënnerhalt net ugerechent (OGH).';
+      case 'at_combined_sv_differenz':
+        return 'Bei ASVG+SVS kann eng Differenzvorschreibung (gedeckt duerch HBGL) gräifen.';
+      case 'benefit_progression_hint':
+        return 'Lounnersatzleeschtunge kënnen e Progressiounsvirbehalt ausléisen.';
+      case 'de_tax_class_orientation':
+        return `Steierklass ${str('taxClass')} déngt just als Orientéierung; moossgeblech ass d’Joresveranlagung.`;
+      case 'ch_tax_estimate_hint':
+        return `Indikativen Steiersaz (${str('ratePct')} %) benotzt. Fir méi Genauegkeet eegene Gemengesaz aginn.`;
+      case 'gross_net_fx_applied': {
+        const curs = str('currencies');
+        return curs && curs !== 'CHF'
+          ? `Gemëschte Währungen (${curs}) goufen an ${str('currency')} ëmgerechent.`
+          : `Gemëschte Währungen goufe mat 1 CHF = ${str('fxRate')} EUR an ${str('currency')} ëmgerechent.`;
+      }
+      case 'at_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (AT): 33 % (Alengverdénger) resp. 40 % minus Eegenakommes.';
+      case 'de_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (DE): 45 % (erwerbstäteg) resp. 50 % (net erwerbstäteg) vun der Differenz no Kanneralimentatioun.';
+      case 'ch_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (CH, zweestufeg): deckt als éischt den Existenzminimum an deelt den Iwwerschoss 50/50.';
+      case 'ch_spousal_manko_info':
+        return `Manko beim Ehegattenunterhalt (${parent}): den Existenzminimum bleift geschützt.`;
+      case 'li_luxusgrenze_cap':
+        return child ? `${child}: Montant bei der Liechtensteiner Luxusgrenze gedeckelt.` : warning.message;
+      case 'li_wechselmodell_info':
+        return child ? `${child}: gedeelte Betreiung (FL) proportional ausgeglach.` : warning.message;
+      case 'li_existenzminimum_warning':
+        return parent
+          ? `${parent}: Reschtakommes fält ënner den FL-Existenzminimum-Richtwäert (${str('floorMonthly')} CHF/Mount).`
+          : warning.message;
+      case 'li_anspannung_info':
+        return str('triggered') === '1'
+          ? `Hiweis Anspannung FL (${fmtParentList(str('parentIds'))}): laut § 140 ABGB FL kann e fiktivt Akommes ugesat ginn.`
+          : 'Hiweis Anspannung FL (§ 140 ABGB FL): net automatesch simuléiert.';
+      case 'li_sonderbedarf_info':
+        return 'Hiweis Sonderbedarf (FL): gi separat opgedeelt.';
+      case 'li_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (LI): 33 % resp. 40 % minus Eegenakommes.';
+      case 'lu_case_by_case_info':
+        return 'Hiweis Lëtzebuerg: et gëtt keng fest Tabell — d’Wäerter sinn eng onverbindlech proportional Skizz (Code civil LU).';
+      case 'lu_subsistence_warning':
+        return parent
+          ? `${parent}: Montant op ${str('pct')} % begrenzt fir den Orientéierungs-Selbstbehalt (${str('floorMonthly')} €/Mount) ze schützen.`
+          : warning.message;
+      case 'lu_sonderbedarf_info':
+        return 'Hiweis frais extraordinaires (LU): aussergewéinlech Käschte gi separat opgedeelt.';
+      case 'lu_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (LU): 33 % vun der Akommesdifferenz no Kanneralimentatioun.';
+      case 'be_renard_info':
+        return 'Hiweis Belsch: keng verbindlech Tabell — onverbindlech Art.-203-CC-/Method-Renard-Skizz.';
+      case 'be_subsistence_warning':
+        return parent
+          ? `${parent}: Montant op ${str('pct')} % begrenzt fir den Orientéierungs-Selbstbehalt (${str('floorMonthly')} €/Mount) ze schützen.`
+          : warning.message;
+      case 'be_regional_allowance_local':
+        return `Ostbelgien-Kindergeld (DG, ${str('region')}) lokal ugewandt; gedeelt Linken ouni Regioun notzen de nationale Basisbetrag.`;
+      case 'be_sonderbedarf_info':
+        return 'Hiweis frais extraordinaires (BE, Art. 203bis CC): gi separat opgedeelt.';
+      case 'be_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (BE, Art. 301 CC): 33 % vun der Differenz no Kanneralimentatioun, gedeckelt bei 1/3 vum Netto.';
+      case 'it_case_by_case_info':
+        return 'Hiweis Italien: keng gesetzlech Tabell — onverbindlech Art.-337-ter-CC-Skizz.';
+      case 'it_subsistence_warning':
+        return parent
+          ? `${parent}: Montant op ${str('pct')} % begrenzt fir den Orientéierungs-Selbstbehalt (${str('floorMonthly')} €/Mount) ze schützen.`
+          : warning.message;
+      case 'it_bz_regional_allowance_local':
+        return `Südtiroler Landeskindergeld (${str('region')}, +70 €/Mount) lokal ugewandt; gedeelt Linke weisen just den nationalen Assegno Unico.`;
+      case 'it_sonderbedarf_info':
+        return 'Hiweis spese straordinarie (IT): aussergewéinlech Käschte gi separat opgedeelt.';
+      case 'it_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (IT): 30 % vun der Differenz no Kanneralimentatioun.';
+      default:
+        return warning.message;
+    }
+  }
+
+  // Romansh (rm)
+  switch (warning.code) {
+    case 'generic_non_binding':
+      return 'Model proporziunal generic nunliant (generic_v1).';
+    case 'at_stub_placeholder':
+      return 'Tegnaplazza AT nunliant; naginas reglas austriacas n’èn anc activas.';
+    case 'local_region_not_exported':
+      return str('region')
+        ? `La regiun ${str('region')} resta strictamain locala e na vegn betg exportada.`
+        : 'La regiun locala vegn memorisada mo localmain ed exclusa da colliaziuns.';
+    case 'table_year_fallback':
+      return `Nagina tabella per ${str('year')}; duvrà vegn ${str('tableYear')}.`;
+    case 'age_bracket_coarse_mapping':
+      return child
+        ? `${child}: gruppa da vegliadetgna attribuida a stgalim ${str('tier')} — endatai la data da naschientscha per exactezza.`
+        : warning.message;
+    case 'age_tier_mid_year_transition':
+      return child
+        ? `${child}: midada da stgalim il mais ${str('month')}/${str('year')} (ponderà per mais).`
+        : warning.message;
+    case 'multi_parent_national_fallback':
+      return child ? `${child}: cun 3+ geniturs succeda ina cumpensaziun proporziunala.` : warning.message;
+    case 'at_existenzminimum_warning':
+      return parent
+        ? `${parent}: l’entrada restanta croda sut il minimum d’existenza AT (${str('floorMonthly')} €/mais).`
+        : warning.message;
+    case 'at_familienbonus_plus_info':
+      return `Nota fiscala (neutrala tenor OGH): Familienbonus Plus fin ${str('total')} €/onn (${str('half')} €/onn mintga part) na mida betg il mantegniment. Unterhaltsabsetzbetrag: ${str('uab1')} / ${str('uab2')} / ${str('uab3')} €/mais.`;
+    case 'at_anspannung_info':
+      return str('triggered') === '1'
+        ? `Nota entrada fictiva (${fmtParentList(str('parentIds'))}): tar entrada 0 € senza motiv po vegnir imputada in’entrada fictiva (§ 231 ABGB).`
+        : 'Nota entrada fictiva (§ 231 ABGB): betg simulada automaticamain.';
+    case 'at_sonderbedarf_info':
+      return 'Nota basegns extraordinaris (Sonderbedarf): custs spezialas vegnan repartids separadamain.';
+    case 'at_adult_self_support_info':
+      return 'Nota maioritad (18+): il mantegniment dura fin a l’independenza economica.';
+    case 'de_above_table_cap':
+      return child
+        ? `${child}: entrada sur gruppa 15 da la Düsseldorfer Tabelle (limitada a gruppa 15).`
+        : warning.message;
+    case 'de_bedarfskontrollbetrag_stepdown':
+      return child
+        ? `${child}: Bedarfskontrollbetrag applitgà — reducì da gruppa ${str('fromGroup')} a ${str('toGroup')}.`
+        : warning.message;
+    case 'de_mangelfall_scaling':
+      return parent
+        ? `${parent}: mancança (Mangelfall) — pretensiuns reducidas a ${str('pct')} % per proteger il Selbstbehalt (${str('sbMonthly')} €/mais).`
+        : warning.message;
+    case 'de_spousal_selbstbehalt_info':
+      return `Sboz dal mantegniment dal conjugal tutga il Selbstbehalt (${str('sbMonthly')} €/mais).`;
+    case 'de_anspannung_info':
+      return str('triggered') === '1'
+        ? `Nota obligaziun da lavur (${fmtParentList(str('parentIds'))}): obligaziun rinforzada per uffants minorens (§ 1603(2) BGB).`
+        : 'Nota obligaziun da lavur (§ 1603(2) BGB): betg simulada automaticamain.';
+    case 'de_sonderbedarf_info':
+      return 'Nota basegns supplementars/extraordinaris: custs spezialas vegnan repartids separadamain.';
+    case 'ch_default_living_costs_used':
+      return `Duvrà stima per abitaziun/cassa da malsauns (${str('defaultMonthly')} CHF/mais per creschì). Endatai ils custs reals per exactezza.`;
+    case 'ch_high_surplus_info':
+      return child ? `${child}: surpli da l’uffant surpassa ${str('threshold')} CHF/mais.` : warning.message;
+    case 'ch_manko_detected':
+      return child
+        ? `${child}: manco — minimum d’existenza protegì (deficit en daners ${str('barShortfall')} CHF/mais, tgira ${str('betreuungShortfall')} CHF/mais).`
+        : warning.message;
+    case 'ch_cantonal_allowance_local':
+      return `Supplements familiars chantunals (${str('region')}) applitgads localmain; colliaziuns senza regiun dovran il minimum federal.`;
+    case 'ch_anspannung_schulstufen_info':
+      return str('triggered') === '1'
+        ? `Nota entrada ipotetica (model da stgalims da scola, uffant pli giuven ~${str('youngestAge')} o. → ${str('expectedPct')} %): examinada tar manco.`
+        : `Nota entrada ipotetica (model da stgalims da scola, uffant pli giuven ~${str('youngestAge')} o. → ${str('expectedPct')} %): betg simulada automaticamain.`;
+    case 'ch_sonderbedarf_info':
+      return 'Nota custs extraordinaris (art. 286 al. 3 CC): custs imprevis vegnan repartids separadamain.';
+    case 'at_fabo_maintenance_neutral':
+      return 'Familienbonus Plus augmenta mo il netto pajà e na vegn betg quintà per il mantegniment (OGH).';
+    case 'at_combined_sv_differenz':
+      return 'Tar ASVG+SVS cuminaivel po sa dar ina Differenzvorschreibung (limitada a HBGL).';
+    case 'benefit_progression_hint':
+      return 'Indemnisaziuns substitutivas cun entrada imponibla pon chaschunar ina reserva da progressiun.';
+    case 'de_tax_class_orientation':
+      return `La classa fiscala ${str('taxClass')} serva sulet sco orientaziun.`;
+    case 'ch_tax_estimate_hint':
+      return `Duvrà quota fiscala effectiva indicativa (${str('ratePct')} %). Endatai la quota communala per exactezza.`;
+    case 'gross_net_fx_applied': {
+      const curs = str('currencies');
+      return curs && curs !== 'CHF'
+        ? `Valutas mischedadas (${curs}) convertidas en ${str('currency')}.`
+        : `Valutas mischedadas convertidas en ${str('currency')} cun 1 CHF = ${str('fxRate')} EUR.`;
+    }
+    case 'at_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (AT): 33 % u 40 % minus entrada atgna.';
+    case 'de_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (DE): 45 % u 50 % da la differenza suenter il mantegniment d’uffants.';
+    case 'ch_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (CH, duas fasas): cuvri l’emprim il minimum d’existenza e parta il surpli 50/50.';
+    case 'ch_spousal_manko_info':
+      return `Manko tar il mantegniment conjugal (${parent}): il minimum d’existenza resta protegì.`;
+    case 'li_luxusgrenze_cap':
+      return child ? `${child}: import limità a la Luxusgrenze dal Liechtenstein.` : warning.message;
+    case 'li_wechselmodell_info':
+      return child ? `${child}: tgira partida (FL) cumpensada proporziunalmain.` : warning.message;
+    case 'li_existenzminimum_warning':
+      return parent
+        ? `${parent}: l’entrada restanta croda sut il minimum d’existenza FL (${str('floorMonthly')} CHF/mais).`
+        : warning.message;
+    case 'li_anspannung_info':
+      return str('triggered') === '1'
+        ? `Nota entrada fictiva FL (${fmtParentList(str('parentIds'))}): tenor § 140 ABGB FL po vegnir imputada in’entrada fictiva.`
+        : 'Nota entrada fictiva FL (§ 140 ABGB FL): betg simulada automaticamain.';
+    case 'li_sonderbedarf_info':
+      return 'Nota basegns extraordinaris (FL): repartids separadamain.';
+    case 'li_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (LI): 33 % u 40 % minus entrada atgna.';
+    case 'lu_case_by_case_info':
+      return 'Nota Luxemburg: nagina tabella legala fixa — sboz proporziunal nunliant (Code civil LU).';
+    case 'lu_subsistence_warning':
+      return parent
+        ? `${parent}: contribuziun limitada a ${str('pct')} % per proteger il minimum indicativ (${str('floorMonthly')} €/mais).`
+        : warning.message;
+    case 'lu_sonderbedarf_info':
+      return 'Nota frais extraordinaires (LU): repartids separadamain.';
+    case 'lu_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (LU): 33 % da la differenza suenter il mantegniment d’uffants.';
+    case 'be_renard_info':
+      return 'Nota Belgia: nagina tabella legala lianta — orientaziun art. 203 CC / metoda Renard.';
+    case 'be_subsistence_warning':
+      return parent
+        ? `${parent}: contribuziun limitada a ${str('pct')} % per proteger il minimum indicativ (${str('floorMonthly')} €/mais).`
+        : warning.message;
+    case 'be_regional_allowance_local':
+      return `Supplement familiar Ostbelgien DG (${str('region')}) applitgà localmain; colliaziuns senza regiun dovran il minimum naziunal.`;
+    case 'be_sonderbedarf_info':
+      return 'Nota frais extraordinaires (BE, art. 203bis CC): repartids separadamain.';
+    case 'be_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (BE, art. 301 CC): 33 % da la differenza, max 1/3 dal netto.';
+    case 'it_case_by_case_info':
+      return 'Nota Italia: nagina tabella legala fixa — sboz proporziunal nunliant (art. 337-ter Codice Civile).';
+    case 'it_subsistence_warning':
+      return parent
+        ? `${parent}: contribuziun limitada a ${str('pct')} % per proteger il minimum indicativ (${str('floorMonthly')} €/mais).`
+        : warning.message;
+    case 'it_bz_regional_allowance_local':
+      return `Supplement local Tirol dal Sid (${str('region')}, +70 €/mais) applitgà localmain; colliaziuns mussan mo l’Assegno Unico naziunal.`;
+    case 'it_sonderbedarf_info':
+      return 'Nota spese straordinarie (IT): repartidas separadamain.';
+    case 'it_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (IT): 30 % da la differenza suenter il mantegniment d’uffants.';
+    default:
+      return warning.message;
+  }
+}

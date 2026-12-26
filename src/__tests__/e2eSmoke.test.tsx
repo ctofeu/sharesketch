@@ -17,6 +17,7 @@ import { calculateScenarioWithAdapter } from '../domain/rulesetAdapter';
 import { DEFAULT_SCENARIO_ID } from '../domain/types';
 import { toV1IfCompatible } from '../domain/v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../domain/v2Types';
+import { SUPPORTED_LOCALES } from '../i18n/locale';
 import { UI_CATALOG } from '../i18n/uiCatalog';
 import { fetchEcbLatestRate } from '../services/ecbFxRates';
 import { createGrossNetStore } from '../storage/grossNetStore';
@@ -136,7 +137,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     }
   });
 
-  it('Flow 2: SSR-renders PrintSummarySheet for CH (Bar/Betreuung + spousal + QR) and AT (Child-Pool) in DE and EN without private leaks', async () => {
+  it('Flow 2: SSR-renders PrintSummarySheet for CH (Bar/Betreuung + spousal + QR) and AT (Child-Pool) in all 7 locales without private leaks', async () => {
     const chPayload: V2ScenarioPayload = {
       ...createDefaultV2Scenario(),
       modelId: 'ch_v1',
@@ -156,7 +157,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
       ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(chQr.svg)}`
       : null;
 
-    for (const locale of ['de', 'en'] as const) {
+    for (const { code: locale } of SUPPORTED_LOCALES) {
       const ui = UI_CATALOG[locale];
       const html = renderToStaticMarkup(
         <PrintSummarySheet
@@ -195,7 +196,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     const atBenefits = computeChildBenefitsSummary(atPayload, atResult);
     const atSpecialNeeds = computeSpecialNeedsSummary(atPayload, atResult.currency);
 
-    for (const locale of ['de', 'en'] as const) {
+    for (const { code: locale } of SUPPORTED_LOCALES) {
       const ui = UI_CATALOG[locale];
       const html = renderToStaticMarkup(
         <PrintSummarySheet
@@ -215,7 +216,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     }
   });
 
-  it('Flow 3: SSR-renders ResultPanel for CH and AT in DE and EN with breakdown, spousal sketch, warnings, and disclaimer', () => {
+  it('Flow 3: SSR-renders ResultPanel for CH and AT in all 7 locales with breakdown, spousal sketch, warnings, and disclaimer', () => {
     const chPayload: V2ScenarioPayload = {
       ...createDefaultV2Scenario(),
       modelId: 'ch_v1',
@@ -230,7 +231,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     const chResult = calculateScenarioWithAdapter(chPayload, { localRegion: 'CH-GE' });
     const chBenefits = computeChildBenefitsSummary(chPayload, chResult, { localRegion: 'CH-GE' });
 
-    for (const locale of ['de', 'en'] as const) {
+    for (const { code: locale } of SUPPORTED_LOCALES) {
       const ui = UI_CATALOG[locale];
       const html = renderToStaticMarkup(
         <ResultPanel
@@ -268,7 +269,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     const atBenefits = computeChildBenefitsSummary(atPayload, atResult);
     const atSpecialNeeds = computeSpecialNeedsSummary(atPayload, atResult.currency);
 
-    for (const locale of ['de', 'en'] as const) {
+    for (const { code: locale } of SUPPORTED_LOCALES) {
       const ui = UI_CATALOG[locale];
       const html = renderToStaticMarkup(
         <ResultPanel

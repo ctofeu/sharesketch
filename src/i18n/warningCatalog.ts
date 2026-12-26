@@ -1,5 +1,6 @@
 import type { RulesetWarning } from '../domain/rulesetAdapter';
 import { formatChildName, formatParentName } from './entityLabels';
+import { formatExtraLocaleWarning } from './locales/warningsExtra';
 import type { Locale } from './locale';
 
 function str(params: Readonly<Record<string, string | number>> | undefined, key: string): string {
@@ -25,6 +26,15 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
   const p = warning.params;
   const child = str(p, 'childId') ? formatChildName(str(p, 'childId'), locale) : '';
   const parent = str(p, 'parentId') ? formatParentName(str(p, 'parentId'), locale) : '';
+
+  if (locale !== 'de' && locale !== 'en') {
+    return formatExtraLocaleWarning(warning, locale, {
+      str: (key) => str(p, key),
+      child,
+      parent,
+      fmtParentList: (raw) => fmtParentList(raw, locale),
+    });
+  }
 
   if (locale === 'de') {
     switch (warning.code) {

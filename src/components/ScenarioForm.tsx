@@ -526,9 +526,7 @@ export function ScenarioForm({
   const isParentACollapsed = hasExtraParents && !parentAIncluded && !expandedInactiveParents.parent_a;
   const isParentBCollapsed = hasExtraParents && !parentBIncluded && !expandedInactiveParents.parent_b;
   const collapseToggleLabel = (collapsed: boolean, name: string) =>
-    locale === 'de'
-      ? `${name}: ${collapsed ? 'einblenden' : 'einklappen'}`
-      : `${name}: ${collapsed ? 'expand' : 'collapse'}`;
+    `${name}: ${collapsed ? ui.expandLabel : ui.collapseLabel}`;
   const activeChildLabel = formatChildName(activeChild.id, locale);
   const spouseFlowAToBLabel = formatFlowArrow(spouseFirst, spouseSecond, locale);
   const spouseFlowBToALabel = formatFlowArrow(spouseSecond, spouseFirst, locale);

@@ -7,6 +7,7 @@ import {
   formatChildName,
   formatFlowArrow,
   formatParentName,
+  getChildSingularWord,
 } from '../i18n/entityLabels';
 import { LEGAL_CATALOG, resolveJurisdictionKey } from '../i18n/legalCatalog';
 import { formatCurrency, formatPercent, type Locale } from '../i18n/locale';
@@ -510,9 +511,7 @@ export function ResultPanel({
         </table>
         {showStandardABCard && (
           <p className="hint-text" style={{ marginTop: 6 }}>
-            {locale === 'de'
-              ? `Positiv: ${flowAToBText} · Negativ: ${flowBToAText}`
-              : `Positive: ${flowAToBText} · Negative: ${flowBToAText}`}
+            {`${ui.deltaPositivePrefix}: ${flowAToBText} · ${ui.deltaNegativePrefix}: ${flowBToAText}`}
           </p>
         )}
       </div>
@@ -705,7 +704,7 @@ export function ResultPanel({
               .map(([party, amount]) => {
                 const name =
                   party === 'child'
-                    ? (locale === 'de' ? 'Kind' : 'Child')
+                    ? getChildSingularWord(locale)
                     : formatParentName(party, locale);
                 return `${name}: ${fmt(amount)}`;
               })
