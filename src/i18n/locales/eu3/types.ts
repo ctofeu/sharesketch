@@ -1,8 +1,4 @@
-import type { LegalCatalog } from '../../coreLegalCatalog';
-import type { UiCatalog } from '../../coreCatalog';
-import type { RulesetWarning } from '../../../domain/rulesetAdapter';
-import type { WarningFormatterCtx } from '../../localeLoader';
-import type { PromptTemplateId } from '../../promptTemplates';
+import type { LocaleBundle, WarningFormatterCtx } from '../bundleTypes';
 
 export type Eu3Locale =
   | 'pl'
@@ -17,12 +13,8 @@ export type Eu3Locale =
   | 'lv'
   | 'lt';
 
-export interface Eu3LocaleBundle {
-  readonly ui: UiCatalog;
-  readonly legal: LegalCatalog;
-  readonly formatWarning: (warning: RulesetWarning, ctx: WarningFormatterCtx) => string;
-  readonly renderPrompt: (id: PromptTemplateId, targetParentId: string) => string;
-}
+export type Eu3LocaleBundle = LocaleBundle;
+export type { WarningFormatterCtx };
 
 export interface Eu3PromptStrings {
   readonly introShare: string;

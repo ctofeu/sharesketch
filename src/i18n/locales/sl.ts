@@ -1,3 +1,5 @@
+import { LEGAL_CORE, type LegalCatalog } from '../coreLegalCatalog';
+import { buildMapWarningFormatter, buildPromptFromPack, type LocaleBundle, type PromptLocalePack } from './bundleTypes';
 import { UI_CORE, type UiCatalog } from '../coreCatalog';
 
 export const UI_SL: UiCatalog = {
@@ -119,4 +121,70 @@ export const UI_SL: UiCatalog = {
   tableSourceLinkLabel: "Preveri izračunsko tabelo na GitHubu",
   statusUpdatedInOtherTab: "Osnutki so bili posodobljeni v drugem zavihku.",
   btnReloadStore: "Ponovno naloži",
+};
+
+const LEGAL_SL: LegalCatalog = {
+    ...LEGAL_CORE.en,
+    nonBindingDisclaimer: "Osnutek scenarija (nezavezujoče) — ni pravni nasvet niti uradni ali sodni izračun.",
+    modelScopeNote: "Model generic_v1 je namenjen samo preizkušanju razmerij; nacionalna pravila niso vključena.",
+    legalScopeNote: "ShareSketch ne nudi pravnega ali davčnega svetovanja. Vsi zneski so informativni brez jamstva.",
+    privacyTitle: "Zasebnost in tehnične omejitve (GDPR)",
+    privacyClientOnly: "Vsi izračuni ostanejo lokalno v brskalniku (IndexedDB). Brez piškotkov in sledenja.",
+    privacyHostingNote: "Ob nalaganju prek GitHub Pages se obdelujejo običajni tehnični dnevniki (IP, čas).",
+    privacyFragmentCaveat: "Povezave uporabljajo fragment URL (#s=...), ki se ne pošlje strežniku, ostane pa v zgodovini in sporočilih.",
+    privacyBirthDateNote: "Za zmanjšanje obsega podatkov uporabite starostno skupino ali le letnico rojstva (YYYY).",
+    privacyLlmRedaction: "ShareSketch nikoli ne nalaga dokumentov. Pred zunanjo AI zakrijte prava imena, EMŠO in IBAN.",
+    privacyFxNote: "Neobvezno pridobivanje tečaja ECB se izvede le ob kliku (brez pošiljanja dohodkov).",
+};
+
+const WARNINGS_SL: Readonly<Record<string, string>> = {
+    "generic_non_binding": "Nezavezujoč generični sorazmerni model (generic_v1).",
+    "at_stub_placeholder": "Nezavezujoč nadomestni model AT brez zakonskih formul.",
+    "local_region_not_exported": "Lokalna regija se shranjuje samo lokalno in se ne deli.",
+    "at_anspannung_info": "Opomba o fiktivnem dohodku (AT, § 231 ABGB): ne simulira se samodejno.",
+    "de_anspannung_info": "Opomba o delovni dolžnosti (DE, § 1603 BGB): ne simulira se samodejno.",
+    "ch_anspannung_schulstufen_info": "Opomba o hipotetičnem dohodku (CH): ne simulira se samodejno.",
+    "at_familienbonus_plus_info": "Davčna opomba (AT): Familienbonus Plus ne spremeni preživnine (OGH).",
+    "gross_net_fx_applied": "Mešane valute so bile preračunane v valuto izračuna.",
+    "at_spousal_sketch_info": "Osnutek preživnine za zakonca (AT): 33 % ali 40 % minus lastni dohodek.",
+    "de_spousal_sketch_info": "Osnutek preživnine za zakonca (DE): 45 % ali 50 % razlike po otroški preživnini.",
+    "ch_spousal_sketch_info": "Osnutek preživnine za zakonca (CH): dvostopenjski model z zaščito eksistenčnega minimuma.",
+    "ch_spousal_manko_info": "Primanjkljaj (Manko CH): eksistenčni minimum plačnika ostane zaščiten.",
+    "si_druzinski_info": "Slovenska orientacija po Družinskem zakoniku.",
+    "fallbackSuffix": "nezavezujoča orientacija po referenčni tabeli."
+};
+
+const PROMPT_PACK_SL: PromptLocalePack = {
+    role: 'Pripravljaš strogo anonimizirane podatke JSON za kalkulator scenarijev «ShareSketch».',
+    privacyHeading: 'STROGA PRAVILA ZASEBNOSTI:',
+    privacyNoPii: '- NE vključuj pravih imen, naslovov, EMŠO, davčnih številk, delodajalca, IBAN ali opravilnih številk.',
+    privacyNoMeta: '- NE dodaj polj "lang" ali "region".',
+    privacyJsonOnly: '- Vrni IZKLJUČNO veljaven JSON brez spremnega besedila.',
+    privacyPseudonyms: '- Vse osebe nadomesti s psevdonimi: "parent_a", "parent_b", "parent_c"... in "child_1", "child_2"...',
+    privacyBirthMin: '- Zmanjšaj obseg rojstnih datumov: raje uporabi "ageBracket" ("0-2" | "3-9" | "10-18" | "19+") ali samo "YYYY" (izbirno "YYYY-MM").',
+    taskHeading: 'NALOGA:',
+    incomeDocIntro: 'Analiziraj priloženo dokazilo o dohodkih (davčna odločba, plačilna lista ali letno poročilo).',
+    incomeTaskLine1: (p) => `- Izlušči referenčno leto ("year") in trajni letni neto dohodek ("netAnnual" celo število >= 0, vključno z rednimi dodatki) za "${p}".`,
+    incomeTaskLine2: '- Če znesek ni zanesljiv, uporabi previdno oceno, zaokroženo na celo število.',
+    divorceIntro: 'Analiziraj priloženo sodbo o razvezi, poravnavo ali dogovor o varstvu in vzgoji.',
+    divorceTaskLine: '- Izlušči anonimizirane otroke, delež varstva ("careShareA" med 0 in 1), način izplačila ("between_parents" ali "direct_to_child") in neobvezno preživnino za zakonca.',
+    careIntro: 'Analiziraj priloženi koledar varstva ali evidenco nočitev.',
+    careTaskLine: '- Preračunaj dneve ali noči varstva v normaliziran delež "careShareA" med 0 in 1 (npr. 50/50 = 0.5, 4/3 = 0.5714).',
+    fullIntro: 'Analiziraj prosto besedilo ali priložene dokumente za pripravo celotnega scenarija.',
+    fullTaskLine: '- Povzemi letne neto dohodke, odstotke prispevka, starostne skupine in delež varstva v obliki ShareSketch v2.',
+    grossNetIntro: 'Analiziraj plačne ali davčne podatke za zasebni lokalni kalkulator Bruto→Neto enega starša.',
+    grossNetLocalWarning: 'SAMO LOKALNO (ne deli): te datoteke sharesketch_gross_net_private nikoli ne vključuj v povezave #s=, kode QR ali deljene izvoze.',
+    grossNetTaskLine: '- Izlušči vsak vir dohodka v "positions" ("employed", "self_employed", "childcare_benefit", "unemployment_benefit", "other_taxable", "other_net") z "basis" ("gross"/"net"), zneskom in množiteljem.',
+    grossNetCountry: 'SI',
+    grossNetMultiplier: 12,
+    schemaPartialHeading: 'PRIČAKOVANA OBLIKA JSON (delni uvoz):',
+    schemaFullHeading: 'PRIČAKOVANA OBLIKA JSON (celoten scenarij v2):',
+    schemaPrivateHeading: 'PRIČAKOVANA OBLIKA JSON (zasebno, samo lokalno):',
+};
+
+export const BUNDLE_SL: LocaleBundle = {
+  ui: UI_SL,
+  legal: LEGAL_SL,
+  formatWarning: buildMapWarningFormatter(WARNINGS_SL, "nezavezujoča davčna orientacija"),
+  renderPrompt: buildPromptFromPack(PROMPT_PACK_SL),
 };

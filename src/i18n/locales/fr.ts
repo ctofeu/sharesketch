@@ -1,3 +1,5 @@
+import type { LegalCatalog } from '../coreLegalCatalog';
+import { formatEuWarningGroup1, getGroup1PromptSchemas, type LocaleBundle } from './bundleTypes';
 import type { UiCatalog } from '../uiCatalog';
 
 export const UI_FR: UiCatalog = {
@@ -527,4 +529,730 @@ export const UI_FR: UiCatalog = {
   tableSourceLinkLabel: "Inspecter la table de calcul sur GitHub",
   statusUpdatedInOtherTab: "Les brouillons ont été mis à jour dans un autre onglet.",
   btnReloadStore: "Recharger",
+};
+
+const LEGAL_FR: LegalCatalog = {
+    nonBindingDisclaimer:
+      'Ébauche de scénario (sans engagement) — ne constitue pas un conseil juridique ni un calcul officiel ou judiciaire.',
+    modelScopeNote:
+      'Le modèle generic_v1 sert uniquement à tester les proportions et l’ergonomie ; les écarts liés aux différences de revenus, à la prise en charge en nature, aux prestations publiques ou au droit national ne sont pas modélisés dans generic_v1.',
+    legalScopeNote:
+      'ShareSketch ne fournit aucun conseil juridique ou fiscal (RDG DE / RAO AT / BGFA CH). Toutes les valeurs, notes et liens sont fournis à titre indicatif, sans garantie.',
+    privacyTitle: 'Confidentialité & limites techniques (RGPD / nLPD)',
+    privacyClientOnly:
+      'Tous les calculs et brouillons restent localement dans votre navigateur (IndexedDB / mémoire vive). Aucun cookie, aucun suivi, aucune analyse, aucun script externe à l’exécution.',
+    privacyHostingNote:
+      'Lors du chargement de la page statique via GitHub Pages, l’hébergeur traite des journaux serveur techniques usuels (p. ex. adresse IP, horodatage). La politique de référent est fixée à no-referrer.',
+    privacyFragmentCaveat:
+      'Les liens partagés utilisent le fragment d’URL (#s=...), qui n’est pas transmis au serveur. Toutefois, ils restent dans l’historique du navigateur, les messageries, les e-mails et les captures d’écran et ne peuvent pas être révoqués.',
+    privacyBirthDateNote:
+      'Pour une minimisation maximale des données, privilégiez la tranche d’âge ou l’année de naissance seule (YYYY). Le mois/jour (YYYY-MM / YYYY-MM-DD) sont inclus dans les liens partagés.',
+    privacyLlmRedaction:
+      'ShareSketch ne téléverse jamais vos documents. Si vous utilisez les modèles de prompts avec un service d’IA externe, masquez impérativement les noms, adresses, numéros fiscaux/sécurité sociale et IBAN avant l’envoi.',
+    privacyFxNote:
+      'Récupération optionnelle des taux de change : ce n’est qu’après un clic explicite sur « Charger le taux BCE du jour » que le navigateur interroge api.frankfurter.dev (adresse IP transmise sans référent ; aucune donnée de revenu ou de scénario). Sans clic, aucune requête externe n’est émise.',
+    jurisdictions: {
+      generic: {
+        label: 'Modèle générique',
+        originalTerm: 'generic_v1',
+        note: 'Modèle proportionnel neutre sans règles juridiques nationales.',
+        officialLinks: [],
+      },
+      AT: {
+        label: 'Autriche (ABGB / méthode des pourcentages)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
+        note: 'Ébauche AT sans engagement (méthode des pourcentages, Regelbedarf, Luxusgrenze, pas de déduction des allocations familiales).',
+        officialLinks: [
+          {
+            label: 'RIS : ABGB § 231',
+            url: 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001622&Paragraf=231',
+          },
+          {
+            label: 'RIS : Ehegesetz',
+            url: 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001871',
+          },
+          {
+            label: 'oesterreich.gv.at : Pension alimentaire',
+            url: 'https://www.oesterreich.gv.at/themen/familie_und_partnerschaft/scheidung/Seite.100020.html',
+          },
+        ],
+      },
+      DE: {
+        label: 'Allemagne (Barème de Düsseldorf)',
+        originalTerm: 'Kindesunterhalt / Bar- & Betreuungsunterhalt',
+        note: 'Ébauche DE sans engagement (Düsseldorfer Tabelle, Kindergeld, Selbstbehalt / Mangelfall).',
+        officialLinks: [
+          {
+            label: 'BMJ : BGB § 1601',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1601.html',
+          },
+          {
+            label: 'BMJ : BGB § 1612b (Kindergeld)',
+            url: 'https://www.gesetze-im-internet.de/bgb/__1612b.html',
+          },
+          {
+            label: 'OLG Düsseldorf : Düsseldorfer Tabelle',
+            url: 'https://www.olg-duesseldorf.nrw.de/infos/Duesseldorfer_Tabelle/',
+          },
+        ],
+      },
+      CH: {
+        label: 'Suisse (méthode en deux étapes)',
+        originalTerm: 'Entretien de l’enfant (convenable / prise en charge)',
+        note: 'Ébauche CH sans engagement (ATF 147 III 265, allocations familiales, protection contre le manco).',
+        officialLinks: [
+          {
+            label: 'Fedlex : Code civil (RS 210)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/24/233_245_233/fr',
+          },
+          {
+            label: 'Fedlex : LAFam (RS 836.2)',
+            url: 'https://www.fedlex.admin.ch/eli/cc/2008/756/fr',
+          },
+          {
+            label: 'OFAS : Allocations familiales',
+            url: 'https://www.bsv.admin.ch/bsv/fr/home/assurances-sociales/famz.html',
+          },
+        ],
+      },
+      LI: {
+        label: 'Liechtenstein (ABGB FL / méthode des pourcentages)',
+        originalTerm: 'Kindesunterhalt / Naturalunterhalt (FL)',
+        note: 'Ébauche LI sans engagement (§ 140 ABGB FL, méthode des pourcentages, Luxusgrenze, allocations familiales AHV-IV-FAK).',
+        officialLinks: [
+          {
+            label: 'gesetze.li : ABGB FL',
+            url: 'https://www.gesetze.li/konso/1003.001',
+          },
+          {
+            label: 'gesetze.li : EheG FL',
+            url: 'https://www.gesetze.li/konso/1974.020',
+          },
+          {
+            label: 'AHV-IV-FAK : Allocations familiales',
+            url: 'https://www.ahv.li/fak/familienzulagen',
+          },
+        ],
+      },
+      LU: {
+        label: 'Luxembourg (Code civil LU)',
+        originalTerm: 'Pension alimentaire (LU)',
+        note: 'Ébauche LU sans engagement (proportionnelle aux besoins et aux ressources, sans barème légal, allocation familiale CAE).',
+        officialLinks: [
+          {
+            label: 'Legilux : Code civil LU',
+            url: 'https://legilux.public.lu/eli/etat/leg/code/civil',
+          },
+          {
+            label: 'guichet.public.lu : Pension alimentaire',
+            url: 'https://guichet.public.lu/fr/citoyens/famille/separation-divorce/divorce/pension-alimentaire.html',
+          },
+          {
+            label: 'CAE : Allocation familiale',
+            url: 'https://cae.public.lu/fr/allocations/allocation-familiale.html',
+          },
+        ],
+      },
+      BE: {
+        label: 'Belgique (Code civil BE / méthode Renard)',
+        originalTerm: 'Contribution alimentaire (Art. 203 CC)',
+        note: 'Ébauche BE sans engagement (orientation proportionnelle méthode Renard, allocation locale Communauté germanophone pour BE-WLG/BE-DG).',
+        officialLinks: [
+          {
+            label: 'eJustice : Code civil (Art. 203)',
+            url: 'https://www.ejustice.just.fgov.be/',
+          },
+          {
+            label: 'Ostbelgien : Kindergeld (DG)',
+            url: 'https://ostbelgienfamilie.be/',
+          },
+          {
+            label: 'Famiwal : Allocations familiales',
+            url: 'https://www.famiwal.be/',
+          },
+        ],
+      },
+      IT: {
+        label: 'Italie (Codice Civile / Tyrol du Sud IT-BZ)',
+        originalTerm: 'Assegno di mantenimento (Art. 337-ter CC)',
+        note: 'Ébauche IT sans engagement (sans barème légal, Assegno Unico INPS & allocation régionale locale IT-BZ).',
+        officialLinks: [
+          {
+            label: 'Normattiva : Codice Civile',
+            url: 'https://www.normattiva.it/',
+          },
+          {
+            label: 'INPS : Assegno Unico',
+            url: 'https://www.inps.it/',
+          },
+          {
+            label: 'Province de Bolzano : Landeskindergeld',
+            url: 'https://familia.provincia.bz.it/',
+          },
+        ],
+      },
+      FR: {
+        label: 'France (Code civil / Table de référence)',
+        originalTerm: 'Pension alimentaire (Art. 371-2 Code civil)',
+        note: 'Ébauche FR sans engagement (Table de référence Ministère de la Justice, RSA socle, CAF dès 2 enfants).',
+        officialLinks: [
+          { label: 'Légifrance : Code civil', url: 'https://www.legifrance.gouv.fr/' },
+          { label: 'service-public.fr : Pension alimentaire', url: 'https://www.service-public.fr/particuliers/vosdroits/F991' },
+          { label: 'CAF : Allocations familiales', url: 'https://www.caf.fr/' },
+        ],
+      },
+      NL: {
+        label: 'Pays-Bas (Tremanormen / Burgerlijk Wetboek)',
+        originalTerm: 'Kinderalimentatie (Tremanormen)',
+        note: 'Ébauche NL sans engagement (behoefte, draagkracht, zorgkorting, SVB Kinderbijslag).',
+        officialLinks: [
+          { label: 'wetten.overheid.nl : BW Boek 1', url: 'https://wetten.overheid.nl/' },
+          { label: 'rechtspraak.nl : Tremanormen', url: 'https://www.rechtspraak.nl/' },
+          { label: 'SVB : Kinderbijslag', url: 'https://www.svb.nl/' },
+        ],
+      },
+      IE: {
+        label: 'Irlande (Family Law / Maintenance)',
+        originalTerm: 'Child maintenance (IE)',
+        note: 'Ébauche IE sans engagement (sans barème légal, proportionnelle, DSP Child Benefit).',
+        officialLinks: [
+          { label: 'Irish Statute Book', url: 'https://www.irishstatutebook.ie/' },
+          { label: 'Citizens Information : Maintenance', url: 'https://www.citizensinformation.ie/en/birth-family-relationships/separation-and-divorce/maintenance-orders-and-agreements/' },
+          { label: 'gov.ie : Child Benefit', url: 'https://www.gov.ie/en/service/f14140-child-benefit/' },
+        ],
+      },
+      MT: {
+        label: 'Malte (Civil Code MT / Maintenance)',
+        originalTerm: 'Maintenance (Civil Code MT)',
+        note: 'Ébauche MT sans engagement (sans barème légal, proportionnelle, Children’s Allowance).',
+        officialLinks: [
+          { label: 'Legislation Malta', url: 'https://legislation.mt/' },
+          { label: 'Social Security MT', url: 'https://socialsecurity.gov.mt/' },
+          { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
+        ],
+      },
+      GB: {
+        label: 'Royaume-Uni (CMS / Child Maintenance)',
+        originalTerm: 'Child Maintenance Service (CMS)',
+        note: 'Ébauche UK sans engagement (CMS Basic / Basic Plus / Flat-rate, plafond £156 000/an, HMRC Child Benefit).',
+        officialLinks: [
+          { label: 'legislation.gov.uk', url: 'https://www.legislation.gov.uk/' },
+          { label: 'GOV.UK : Child maintenance', url: 'https://www.gov.uk/calculate-child-maintenance' },
+          { label: 'GOV.UK : Child Benefit', url: 'https://www.gov.uk/child-benefit' },
+        ],
+      },
+      US: {
+        label: 'États-Unis (Income Shares / droit des États)',
+        originalTerm: 'Child Support Guidelines (US)',
+        note: 'Ébauche US sans engagement (droit des États ; défaut Income Shares ; local US-TX/NY/CA/FL/IL/WA ; IRS Child Tax Credit).',
+        officialLinks: [
+          { label: 'ACF : Child Support', url: 'https://www.acf.hhs.gov/css' },
+          { label: 'usa.gov : Child support', url: 'https://www.usa.gov/child-support' },
+          { label: 'IRS : Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
+        ],
+      },
+      CA: {
+        label: 'Canada (Lignes directrices fédérales)',
+        originalTerm: 'Federal Child Support Guidelines (CA)',
+        note: 'Ébauche CA sans engagement (seuil CAD 14 400/an, compensation art. 9 dès 40 %, frais art. 7, ACE/CCB).',
+        officialLinks: [
+          { label: 'Justice Laws : Federal Guidelines', url: 'https://laws-lois.justice.gc.ca/' },
+          { label: 'justice.gc.ca : Pension alimentaire', url: 'https://www.justice.gc.ca/eng/fl-df/child-enfant/' },
+          { label: 'ARC : Allocation canadienne pour enfants', url: 'https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit-overview.html' },
+        ],
+      },
+      AU: {
+        label: 'Australie (Services Australia 8-Step Formula)',
+        originalTerm: 'Child Support Assessment (AU)',
+        note: 'Ébauche AU sans engagement (formule en 8 étapes, self-support amount, courbe care-% → cost-%, FTB Part A).',
+        officialLinks: [
+          { label: 'Federal Register of Legislation', url: 'https://www.legislation.gov.au/' },
+          { label: 'Services Australia : Child support', url: 'https://www.servicesaustralia.gov.au/child-support' },
+          { label: 'Services Australia : FTB Part A', url: 'https://www.servicesaustralia.gov.au/family-tax-benefit' },
+        ],
+      },
+      ES: { label: 'Spain (CGPJ Tablas orientadoras)', originalTerm: 'Tablas orientadoras CGPJ (ES)', note: 'Non-binding ES orientation (mínimo vital, IMV Complemento Infancia).', officialLinks: [{ label: 'BOE (ES)', url: 'https://www.boe.es/' }, { label: 'CGPJ: Tablas', url: 'https://www.poderjudicial.es/' }, { label: 'Seguridad Social', url: 'https://www.seg-social.es/' }] },
+      NZ: { label: 'New Zealand (IRD Child Support Formula)', originalTerm: 'IRD Child Support Formula (NZ)', note: 'Non-binding NZ orientation (living allowance, Family Tax Credit).', officialLinks: [{ label: 'NZ Legislation', url: 'https://www.legislation.govt.nz/' }, { label: 'IRD: Child support', url: 'https://www.ird.govt.nz/child-support' }, { label: 'Work and Income', url: 'https://www.workandincome.govt.nz/' }] },
+      DK: { label: 'Denmark (Familieretshuset)', originalTerm: 'Normalbidrag / Børnebidrag (DK)', note: 'Non-binding DK orientation (Normalbidrag, Børne- og ungeydelse).', officialLinks: [{ label: 'Retsinformation', url: 'https://www.retsinformation.dk/' }, { label: 'Familieretshuset', url: 'https://familieretshuset.dk/' }, { label: 'borger.dk', url: 'https://www.borger.dk/' }] },
+      SE: { label: 'Sweden (Försäkringskassan)', originalTerm: 'Underhållsbidrag (SE)', note: 'Non-binding SE orientation (schablonbelopp, förbehållsbelopp, barnbidrag).', officialLinks: [{ label: 'Riksdagen', url: 'https://www.riksdagen.se/' }, { label: 'Försäkringskassan', url: 'https://www.forsakringskassan.se/' }, { label: 'Domstol.se', url: 'https://www.domstol.se/' }] },
+      NO: { label: 'Norway (NAV Kostnadsmodellen)', originalTerm: 'Kostnadsmodellen (NO)', note: 'Non-binding NO orientation (bidragsevne floor, barnetrygd).', officialLinks: [{ label: 'Lovdata', url: 'https://lovdata.no/' }, { label: 'NAV: Barnebidrag', url: 'https://www.nav.no/barnebidrag' }] },
+      FI: { label: 'Finland (Elatusapu guidelines)', originalTerm: 'Elatusapu (FI)', note: 'Non-binding FI orientation (elatuskyky reserve, Kela lapsilisä).', officialLinks: [{ label: 'Finlex', url: 'https://www.finlex.fi/' }, { label: 'Oikeusministeriö', url: 'https://oikeusministerio.fi/' }, { label: 'Kela: Lapsilisä', url: 'https://www.kela.fi/lapsilisa' }] },
+      IS: { label: 'Iceland (Meðlag / Sýslumaður)', originalTerm: 'Meðlag (IS)', note: 'Non-binding IS orientation (base meðlag + aukið meðlag, barnabætur).', officialLinks: [{ label: 'Alþingi', url: 'https://www.althingi.is/' }, { label: 'Ísland.is', url: 'https://island.is/' }, { label: 'Tryggingastofnun', url: 'https://www.tr.is/' }] },
+      HR: { label: 'Croatia (Obiteljski zakon)', originalTerm: 'Obiteljski zakon (HR)', note: 'Non-binding HR orientation (17%/20%/22% of avg net wage, doplatak za djecu).', officialLinks: [{ label: 'Zakon.hr', url: 'https://www.zakon.hr/' }, { label: 'MROSP', url: 'https://mrosp.gov.hr/' }, { label: 'HZMO', url: 'https://www.mirovinsko.hr/' }] },
+      BA: { label: 'Bosnia & Herzegovina (Porodični zakon)', originalTerm: 'Porodični zakon (BA)', note: 'Non-binding BA orientation (FBiH/RS/Brčko: 17%/20%/23%, 50% cap).', officialLinks: [{ label: 'FBiH Government', url: 'https://fbihvlada.gov.ba/' }, { label: 'RS Assembly', url: 'https://www.narodnaskupstinars.net/' }, { label: 'FMRSP', url: 'https://fmrsp.gov.ba/' }] },
+      RS: { label: 'Serbia (Porodični zakon Art. 162)', originalTerm: 'Porodični zakon (RS)', note: 'Non-binding RS orientation (15–50% range, 50% cap).', officialLinks: [{ label: 'Paragraf.rs', url: 'https://www.paragraf.rs/' }, { label: 'MinRZS', url: 'https://www.minrzs.gov.rs/' }, { label: 'eUprava', url: 'https://euprava.gov.rs/' }] },
+      ME: { label: 'Montenegro (Porodični zakon CG Art. 265)', originalTerm: 'Porodični zakon CG (ME)', note: 'Non-binding ME orientation (15–50% range, 50% cap).', officialLinks: [{ label: 'Skupština CG', url: 'https://www.skupstina.me/' }, { label: 'Gov.me', url: 'https://www.gov.me/' }] },
+      SI: { label: 'Slovenia (Družinski zakonik)', originalTerm: 'Družinski zakonik (SI)', note: 'Non-binding SI proportional needs-and-resources orientation.', officialLinks: [{ label: 'PISRS', url: 'https://www.pisrs.si/' }, { label: 'Gov.si', url: 'https://www.gov.si/' }] },
+    },
+};
+
+export const BUNDLE_FR: LocaleBundle = {
+  ui: UI_FR,
+  legal: LEGAL_FR,
+  formatWarning: (warning, ctx) => {
+    const eu = formatEuWarningGroup1(warning, ctx, "frais exceptionnels séparés");
+    if (eu !== null) return eu;
+    const { str, child, parent, fmtParentList } = ctx;
+  switch (warning.code) {
+    case 'generic_non_binding':
+      return 'Modèle proportionnel générique sans engagement (generic_v1).';
+    case 'at_stub_placeholder':
+      return 'Espace réservé AT sans engagement ; aucune règle autrichienne n’est encore active.';
+    case 'local_region_not_exported':
+      return str('region')
+        ? `La région ${str('region')} reste strictement locale et n’est pas exportée dans les liens partagés.`
+        : 'La région locale est stockée localement et exclue des liens partagés.';
+    case 'table_year_fallback':
+      return `Aucun barème disponible pour ${str('year')} ; utilisation de ${str('tableYear')} par défaut.`;
+    case 'age_bracket_coarse_mapping':
+      return child
+        ? `${child} : tranche d’âge rattachée approximativement au palier ${str('tier')} — saisissez la date de naissance pour plus de précision.`
+        : warning.message;
+    case 'age_tier_mid_year_transition':
+      return child
+        ? `${child} : changement de tranche d’âge au mois ${str('month')}/${str('year')} (pondéré au prorata mensuel).`
+        : warning.message;
+    case 'multi_parent_national_fallback':
+      return child ? `${child} : à partir de 3 parents, compensation proportionnelle.` : warning.message;
+    case 'at_existenzminimum_warning':
+      return parent
+        ? `${parent} : le revenu restant après pension alimentaire passe sous le seuil indicatif AT Existenzminimum (${str('floorMonthly')} €/mois).`
+        : warning.message;
+    case 'at_familienbonus_plus_info':
+      return `Note fiscale (neutre selon l’OGH) : le Familienbonus Plus jusqu’à ${str('total')} €/an (${str('half')} €/an chacun en 50/50 via L 1k) ne modifie pas la pension. Unterhaltsabsetzbetrag : ${str('uab1')} / ${str('uab2')} / ${str('uab3')} €/mois.`;
+    case 'at_anspannung_info':
+      return str('triggered') === '1'
+        ? `Note revenu imputé (${fmtParentList(str('parentIds'))}) : en cas de revenu nul ou anormalement bas sans motif valable, le droit autrichien (§ 231 ABGB) peut imputer un revenu fictif.`
+        : 'Note revenu imputé (Anspannungsgrundsatz, § 231 ABGB) : un revenu fictif peut être retenu en cas de baisse volontaire (non simulé automatiquement).';
+    case 'at_sonderbedarf_info':
+      return 'Note besoins extraordinaires (Sonderbedarf) : les frais exceptionnels (orthodontie, lunettes, soutien scolaire) se partagent séparément.';
+    case 'at_adult_self_support_info':
+      return 'Note majorité (18+) : l’entretien se poursuit jusqu’à l’autonomie financière ; les revenus propres ou bourses peuvent réduire la contribution.';
+    case 'de_above_table_cap':
+      return child
+        ? `${child} : le revenu dépasse le groupe 15 de la Düsseldorfer Tabelle (plafonné au groupe 15).`
+        : warning.message;
+    case 'de_bedarfskontrollbetrag_stepdown':
+      return child
+        ? `${child} : Bedarfskontrollbetrag appliqué — rétrogradation du groupe ${str('fromGroup')} au groupe ${str('toGroup')}.`
+        : warning.message;
+    case 'de_mangelfall_scaling':
+      return parent
+        ? `${parent} : insuffisance de ressources (Mangelfall) — montants réduits à ${str('pct')} % pour préserver le Selbstbehalt (${str('sbMonthly')} €/mois).`
+        : warning.message;
+    case 'de_spousal_selbstbehalt_info':
+      return `L’ébauche de pension entre ex-époux atteint le Selbstbehalt (${str('sbMonthly')} €/mois).`;
+    case 'de_anspannung_info':
+      return str('triggered') === '1'
+        ? `Note obligation de travail (${fmtParentList(str('parentIds'))}) : obligation renforcée envers les enfants mineurs (§ 1603(2) BGB) — revenu fictif possible.`
+        : 'Note obligation de travail (§ 1603(2) BGB) : une capacité de gain raisonnable peut être imputée (non simulée automatiquement).';
+    case 'de_sonderbedarf_info':
+      return 'Note besoins supplémentaires/exceptionnels : les frais réguliers (crèche) et exceptionnels (orthodontie, voyages) se répartissent à part.';
+    case 'ch_default_living_costs_used':
+      return `Estimation indicative des frais de logement/assurance maladie utilisée (${str('defaultMonthly')} CHF/mois par adulte). Saisissez les coûts réels pour affiner.`;
+    case 'ch_high_surplus_info':
+      return child
+        ? `${child} : l’excédent de l’enfant dépasse ${str('threshold')} CHF/mois (vérifier la part d’épargne / le plafond).`
+        : warning.message;
+    case 'ch_manko_detected':
+      return child
+        ? `${child} : manco — minimum vital protégé (déficit direct ${str('barShortfall')} CHF/mois, prise en charge ${str('betreuungShortfall')} CHF/mois).`
+        : warning.message;
+    case 'ch_cantonal_allowance_local':
+      return `Allocations familiales cantonales (${str('region')}) appliquées localement ; les liens partagés sans région utilisent le minimum fédéral.`;
+    case 'ch_anspannung_schulstufen_info':
+      return str('triggered') === '1'
+        ? `Note revenu hypothétique (modèle des paliers scolaires, plus jeune enfant ~${str('youngestAge')} ans → ${str('expectedPct')} % d’activité) : un revenu hypothétique peut être examiné en cas de manco.`
+        : `Note revenu hypothétique (modèle des paliers scolaires, plus jeune enfant ~${str('youngestAge')} ans → ${str('expectedPct')} % d’activité) : non simulé automatiquement.`;
+    case 'ch_sonderbedarf_info':
+      return 'Note frais extraordinaires (art. 286 al. 3 CC) : les dépenses imprévues majeures (p. ex. orthodontie) se partagent séparément.';
+    case 'at_fabo_maintenance_neutral':
+      return 'Le Familienbonus Plus augmente uniquement le salaire net perçu et reste exclu du net servant au calcul alimentaire (OGH).';
+    case 'at_combined_sv_differenz':
+      return 'En cas de cumul ASVG+SVS, une cotisation différentielle plafonnée au HBGL peut s’appliquer ; ajustez les cotisations sociales si besoin.';
+    case 'benefit_progression_hint':
+      return 'Les indemnités de remplacement combinées à un revenu imposable peuvent déclencher une réserve de progressivité.';
+    case 'de_tax_class_orientation':
+      return `La classe fiscale ${str('taxClass')} est purement indicative ; seule l’imposition annuelle fait foi.`;
+    case 'ch_tax_estimate_hint':
+      return `Taux d’imposition effectif indicatif utilisé (${str('ratePct')} %). Saisissez votre taux communal pour affiner.`;
+    case 'gross_net_fx_applied': {
+      const curs = str('currencies');
+      return curs && curs !== 'CHF'
+        ? `Des devises mixtes (${curs}) ont été converties en ${str('currency')}.`
+        : `Des devises mixtes ont été converties en ${str('currency')} au taux 1 CHF = ${str('fxRate')} EUR.`;
+    }
+    case 'at_spousal_sketch_info':
+      return 'Ébauche pension entre époux (AT) : 33 % (revenu unique) ou 40 % du total moins revenu propre (sans faute ni facteurs particuliers).';
+    case 'de_spousal_sketch_info':
+      return 'Ébauche pension entre époux (DE) : 45 % (actif, 9/20) ou 50 % (inactif) de l’écart après entretien des enfants.';
+    case 'ch_spousal_sketch_info':
+      return 'Ébauche pension entre époux (CH, 2 étapes) : couvre d’abord le minimum vital du créancier puis partage l’excédent 50/50 (minimum vital du débiteur protégé).';
+    case 'ch_spousal_manko_info':
+      return `Manco sur l’entretien entre époux (${parent}) : le minimum vital reste protégé ; le déficit ne peut pas être couvert intégralement.`;
+    case 'li_luxusgrenze_cap':
+      return child ? `${child} : montant plafonné à la Luxusgrenze du Liechtenstein.` : warning.message;
+    case 'li_wechselmodell_info':
+      return child ? `${child} : garde partagée (FL) réglée par compensation proportionnelle.` : warning.message;
+    case 'li_existenzminimum_warning':
+      return parent
+        ? `${parent} : le solde après entretien passe sous le seuil indicatif FL Existenzminimum (${str('floorMonthly')} CHF/mois).`
+        : warning.message;
+    case 'li_anspannung_info':
+      return str('triggered') === '1'
+        ? `Note revenu imputé FL (${fmtParentList(str('parentIds'))}) : selon § 140 ABGB FL, un revenu fictif peut être retenu en cas de revenu nul ou très bas.`
+        : 'Note revenu imputé FL (§ 140 ABGB FL) : la capacité de gain raisonnable n’est pas simulée automatiquement.';
+    case 'li_sonderbedarf_info':
+      return 'Note besoins extraordinaires (FL) : les frais exceptionnels sont exclus du pourcentage et se partagent séparément.';
+    case 'li_spousal_sketch_info':
+      return 'Ébauche pension entre époux (LI) : 33 % (revenu unique) ou 40 % cumulé moins revenu propre.';
+    case 'lu_case_by_case_info':
+      return 'Note Luxembourg : il n’existe pas de barème légal fixe — les montants suivent une ébauche proportionnelle indicative (Code civil LU).';
+    case 'lu_subsistence_warning':
+      return parent
+        ? `${parent} : contribution réduite à ${str('pct')} % afin de préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+        : warning.message;
+    case 'lu_sonderbedarf_info':
+      return 'Note frais extraordinaires (LU) : les dépenses exceptionnelles des enfants se répartissent séparément.';
+    case 'lu_spousal_sketch_info':
+      return 'Ébauche pension entre époux (LU) : 33 % de l’écart de revenu après entretien des enfants.';
+    case 'be_renard_info':
+      return 'Note Belgique : aucun barème légal contraignant — les montants suivent une orientation indicative art. 203 CC / méthode Renard.';
+    case 'be_subsistence_warning':
+      return parent
+        ? `${parent} : contribution réduite à ${str('pct')} % afin de préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+        : warning.message;
+    case 'be_regional_allowance_local':
+      return `Allocation familiale Ostbelgien DG (${str('region')}) appliquée localement ; les liens partagés sans région utilisent le montant national de base.`;
+    case 'be_sonderbedarf_info':
+      return 'Note frais extraordinaires (BE, art. 203bis CC) : les frais exceptionnels sont partagés séparément.';
+    case 'be_spousal_sketch_info':
+      return 'Ébauche pension entre époux (BE, art. 301 CC) : 33 % de l’écart après entretien des enfants, plafonnée à 1/3 du net.';
+    case 'it_case_by_case_info':
+      return 'Note Italie : aucun barème légal fixe — les montants suivent une ébauche proportionnelle indicative (art. 337-ter Codice Civile).';
+    case 'it_subsistence_warning':
+      return parent
+        ? `${parent} : contribution réduite à ${str('pct')} % afin de préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+        : warning.message;
+    case 'it_bz_regional_allowance_local':
+      return `Allocation régionale Tyrol du Sud (${str('region')}, +70 €/mois) appliquée localement ; les liens partagés affichent uniquement l’Assegno Unico national.`;
+    case 'it_sonderbedarf_info':
+      return 'Note dépenses extraordinaires (IT / spese straordinarie) : les frais exceptionnels se répartissent séparément.';
+    case 'it_spousal_sketch_info':
+      return 'Ébauche pension entre époux (IT) : 30 % de l’écart après entretien des enfants.';
+    case 'fr_table_reference_info':
+      return 'Note France : valeurs basées sur la Table de référence non contraignante du ministère de la Justice (revenu disponible au-dessus du RSA socle).';
+    case 'fr_caf_from_two_children_info':
+      return 'Note CAF : les allocations familiales de base débutent à partir de 2 enfants à charge (0 € pour un enfant unique).';
+    case 'fr_subsistence_warning':
+      return parent
+        ? `${parent} : montant réduit à ${str('pct')} % afin de préserver le RSA socle (${str('floorMonthly')} €/mois).`
+        : warning.message;
+    case 'fr_sonderbedarf_info':
+      return 'Note frais exceptionnels (FR) : dépenses extraordinaires partagées séparément.';
+    case 'fr_spousal_sketch_info':
+      return 'Ébauche prestation compensatoire (FR) : 30 % de l’écart après entretien des enfants.';
+    case 'nl_tremanormen_info':
+      return 'Note Pays-Bas : esquisse indicative selon les Tremanormen (behoefte, draagkracht avec 30 % woonbudget, zorgkorting).';
+    case 'nl_draagkracht_shortfall':
+      return child
+        ? `${child} : la draagkracht cumulée couvre ${str('pct')} % des besoins (plafonné au prorata).`
+        : warning.message;
+    case 'nl_sonderbedarf_info':
+      return 'Note frais extraordinaires (NL / buitengewone kosten) : partagés séparément.';
+    case 'nl_spousal_sketch_info':
+      return 'Ébauche partneralimentatie (NL) : 30 % de l’écart après entretien des enfants.';
+    case 'ie_case_by_case_info':
+      return 'Note Irlande : aucun barème légal fixe — esquisse proportionnelle indicative.';
+    case 'ie_subsistence_warning':
+      return parent
+        ? `${parent} : contribution réduite à ${str('pct')} % pour préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+        : warning.message;
+    case 'ie_sonderbedarf_info':
+      return 'Note frais extraordinaires (IE) : convenus ou répartis séparément.';
+    case 'ie_spousal_sketch_info':
+      return 'Ébauche pension entre époux (IE) : 30 % de l’écart après entretien des enfants.';
+    case 'mt_case_by_case_info':
+      return 'Note Malte : aucun barème légal fixe — esquisse proportionnelle indicative (Civil Code MT).';
+    case 'mt_subsistence_warning':
+      return parent
+        ? `${parent} : contribution réduite à ${str('pct')} % pour préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+        : warning.message;
+    case 'mt_sonderbedarf_info':
+      return 'Note frais extraordinaires (MT) : répartis séparément.';
+    case 'mt_spousal_sketch_info':
+      return 'Ébauche pension entre époux (MT) : 30 % de l’écart après entretien des enfants.';
+    case 'uk_cms_info':
+      return 'Note UK : valeurs selon la formule CMS (Basic/Basic Plus ; plafond 156 000 £/an ; le CMS utilise formellement le revenu brut).';
+    case 'uk_cms_cap_info':
+      return 'Note plafond CMS : le revenu dépasse 156 000 £/an (3 000 £/semaine) — tout complément requiert un accord ou une décision.';
+    case 'uk_sonderbedarf_info':
+      return 'Note frais spéciaux (UK) : frais scolaires et dépenses extraordinaires séparés des taux CMS.';
+    case 'uk_spousal_sketch_info':
+      return 'Ébauche pension entre époux (UK) : 30 % de l’écart après entretien des enfants.';
+    case 'us_state_law_info':
+      return 'Note USA : la pension relève du droit de chaque État — esquisse générale Income Shares par défaut (région locale p. ex. US-TX, US-NY, US-CA).';
+    case 'us_state_guideline_local':
+      return `Règle d’État US (${str('region')}) appliquée localement ; les liens partagés sans région utilisent la base générale US.`;
+    case 'us_subsistence_warning':
+      return parent
+        ? `${parent} : contribution réduite à ${str('pct')} % pour préserver la réserve minimale ($${str('floorMonthly')}/mois).`
+        : warning.message;
+    case 'us_sonderbedarf_info':
+      return 'Note frais additionnels (US / add-on expenses) : frais médicaux et scolaires partagés séparément.';
+    case 'us_spousal_sketch_info':
+      return 'Ébauche pension entre époux (US / alimony) : 30 % de l’écart après entretien des enfants.';
+    case 'ca_guidelines_info':
+      return 'Note Canada : orientation d’après les Federal Child Support Guidelines (seuil CAD 14 400/an, compensation art. 9 dès 40 %).';
+    case 'ca_subsistence_warning':
+      return 'Note Canada : un revenu parental est au niveau ou sous le seuil CAD 14 400/an.';
+    case 'ca_sonderbedarf_info':
+      return 'Note frais art. 7 (CA) : frais extraordinaires partagés proportionnellement aux revenus.';
+    case 'ca_spousal_sketch_info':
+      return 'Ébauche pension entre époux (CA / SSAG) : 30 % de l’écart après entretien des enfants.';
+    case 'au_services_australia_info':
+      return 'Note Australie : orientation d’après la formule en 8 étapes de Services Australia.';
+    case 'au_self_support_warning':
+      return 'Note Australie : un revenu parental est sous le self-support amount.';
+    case 'au_sonderbedarf_info':
+      return 'Note frais extraordinaires (AU) : frais scolaires et majeurs convenus séparément.';
+    case 'au_spousal_sketch_info':
+      return 'Ébauche pension entre époux (AU) : 30 % de l’écart après entretien des enfants.';
+    case 'uk_gn_orientation_hint':
+      return 'Orientation PAYE/NI UK (Angleterre/Pays de Galles/NI ; l’Écosse diffère).';
+    case 'us_gn_state_tax_hint':
+      return 'Impôt fédéral IRS + FICA uniquement (impôts d’État non modélisés).';
+    case 'fr_gn_quotient_hint':
+      return `Orientation FR : quotient familial (${ctx.str('parts')} parts) et cotisations forfaitaires (~22 % / ~30 %).`;
+    case 'nl_gn_korting_hint':
+      return 'Orientation NL Box 1 incluant heffingskortingen et déductions indépendants.';
+    case 'ca_gn_provincial_hint':
+      return 'Impôt fédéral ARC + RPC/AE uniquement (impôts provinciaux / RRQ non modélisés).';
+    case 'au_gn_orientation_hint':
+      return 'Impôt ATO + LITO + 2 % Medicare Levy (hors superannuation et HELP).';
+    case 'es_cgpj_info':
+      return 'Spain note: Non-binding CGPJ Tablas orientadoras orientation.';
+    case 'es_subsistence_warning':
+      return 'Spain note: Income at or below the mínimo vital floor.';
+    case 'es_sonderbedarf_info':
+      return 'Extraordinary expenses note (ES): Gastos extraordinarios split separately.';
+    case 'es_spousal_sketch_info':
+      return 'ES spousal support sketch: 30% of post-child difference.';
+    case 'nz_ird_info':
+      return 'New Zealand note: IRD Child Support Formula orientation.';
+    case 'nz_living_allowance_warning':
+      return 'New Zealand note: Income at or below the living allowance.';
+    case 'nz_sonderbedarf_info':
+      return 'Special expenses note (NZ): Handled outside the IRD base formula.';
+    case 'nz_spousal_sketch_info':
+      return 'NZ spousal maintenance sketch: 30% of post-child difference.';
+    case 'dk_familieretshuset_info':
+      return 'Denmark note: Familieretshuset Normalbidrag orientation (7/7 = 0 DKK).';
+    case 'dk_subsistence_warning':
+      return 'Denmark note: Income at or below subsistence orientation.';
+    case 'dk_sonderbedarf_info':
+      return 'Special expenses note (DK): Separate applications for extras.';
+    case 'dk_spousal_sketch_info':
+      return 'DK ægtefællebidrag sketch: 30% of post-child difference.';
+    case 'se_forsakringskassan_info':
+      return 'Sweden note: Försäkringskassan schablonbelopp orientation.';
+    case 'se_subsistence_warning':
+      return 'Sweden note: Income at or below förbehållsbelopp.';
+    case 'se_sonderbedarf_info':
+      return 'Special expenses note (SE): Särskilda kostnader split separately.';
+    case 'se_spousal_sketch_info':
+      return 'SE spousal support sketch: 30% of post-child difference.';
+    case 'no_nav_info':
+      return 'Norway note: NAV Kostnadsmodellen orientation.';
+    case 'no_subsistence_warning':
+      return 'Norway note: Income at or below bidragsevne floor.';
+    case 'no_sonderbedarf_info':
+      return 'Special expenses note (NO): Handled separately via særtilskudd.';
+    case 'no_spousal_sketch_info':
+      return 'NO ektefellebidrag sketch: 30% of post-child difference.';
+    case 'fi_elatusapu_info':
+      return 'Finland note: Ministry of Justice elatusapu guidelines orientation.';
+    case 'fi_subsistence_warning':
+      return 'Finland note: Income at or below elatuskyky reserve.';
+    case 'fi_sonderbedarf_info':
+      return 'Special expenses note (FI): Handled separately in elatussopimus.';
+    case 'fi_spousal_sketch_info':
+      return 'FI puolison elatusapu sketch: 30% of post-child difference.';
+    case 'is_medlag_info':
+      return 'Iceland note: Base meðlag plus income-tiered sketch.';
+    case 'is_subsistence_warning':
+      return 'Iceland note: Income at or below subsistence floor.';
+    case 'is_sonderbedarf_info':
+      return 'Special expenses note (IS): Sérstakt framlag handled separately.';
+    case 'is_spousal_sketch_info':
+      return 'IS makalífeyrir sketch: 30% of post-child difference.';
+    case 'hr_obiteljski_info':
+      return 'Croatia note: Obiteljski zakon minimal amounts orientation (17%/20%/22%).';
+    case 'hr_subsistence_warning':
+      return 'Croatia note: Income at or below HR subsistence floor.';
+    case 'hr_sonderbedarf_info':
+      return 'Special expenses note (HR): Handled separately from statutory minimum.';
+    case 'hr_spousal_sketch_info':
+      return 'HR spousal support sketch: 30% of post-child difference.';
+    case 'ba_porodicni_info':
+      return 'Bosnia & Herzegovina note: Porodični zakon orientation (50% cap).';
+    case 'ba_subsistence_warning':
+      return 'Bosnia & Herzegovina note: Income at or below BA subsistence floor.';
+    case 'ba_sonderbedarf_info':
+      return 'Special expenses note (BA): Determined separately.';
+    case 'ba_spousal_sketch_info':
+      return 'BA spousal support sketch: 30% of post-child difference.';
+    case 'rs_porodicni_info':
+      return 'Serbia note: Porodični zakon Art. 162 orientation (50% cap).';
+    case 'rs_subsistence_warning':
+      return 'Serbia note: Income at or below RS subsistence reserve.';
+    case 'rs_sonderbedarf_info':
+      return 'Special expenses note (RS): Decided separately.';
+    case 'rs_spousal_sketch_info':
+      return 'RS spousal support sketch: 30% of post-child difference.';
+    case 'me_porodicni_info':
+      return 'Montenegro note: Porodični zakon CG Art. 265 orientation (50% cap).';
+    case 'me_subsistence_warning':
+      return 'Montenegro note: Income at or below ME subsistence reserve.';
+    case 'me_sonderbedarf_info':
+      return 'Special expenses note (ME): Handled separately.';
+    case 'me_spousal_sketch_info':
+      return 'ME spousal support sketch: 30% of post-child difference.';
+    case 'si_druzinski_info':
+      return 'Slovenia note: Družinski zakonik proportional sketch.';
+    case 'si_subsistence_warning':
+      return 'Slovenia note: Income at or below SI subsistence floor.';
+    case 'si_sonderbedarf_info':
+      return 'Special expenses note (SI): Split separately.';
+    case 'si_spousal_sketch_info':
+      return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
+    case 'es_gn_irpf_hint':
+      return 'ES: IRPF + Seguridad Social / autónomo (orientation).';
+    case 'dk_gn_municipal_hint':
+      return 'DK: 8 % AM-bidrag + kommuneskat (~37,2 %) + topskat (15 %).';
+    case 'se_gn_municipal_hint':
+      return 'SE: kommunalskatt (~32,4 %) + state tax (20 %) + jobbskatteavdrag.';
+    case 'no_gn_orientation_hint':
+      return 'NO: trygdeavgift + minstefradrag + 22 % + trinnskatt.';
+    case 'fi_gn_municipal_hint':
+      return 'FI: pension/UI (~7,95 %) + municipal (~7,5 %) + state tax + työtulovähennys.';
+    case 'be_gn_municipal_hint':
+      return 'BE: RSZ/ONSS (13,07 % / ~20,5 %) + IRPP + ~7 % taxe communale.';
+    case 'it_gn_irpef_hint':
+      return 'IT: INPS (9,19 % / ~24 %) + IRPEF (23/35/43 %) + ~2 % addizionali.';
+    case 'lu_gn_class1_hint':
+      return 'LU: Classe 1 (0–42 %) + 7 % solidarité + cotisations sociales.';
+    case 'li_gn_orientation_hint':
+      return 'LI: AHV/IV/FAK/ALV (~5,35 %) + BVG (~5 %) + Erwerbssteuer.';
+    case 'ie_gn_paye_usc_hint':
+      return 'IE: PAYE (20/40 %) + credits (4 000 €) + PRSI + USC.';
+    case 'nz_gn_paye_acc_hint':
+      return 'NZ: PAYE (10,5–39 %) + ACC Earners’ Levy.';
+    case 'mt_gn_orientation_hint':
+      return 'MT: Income Tax (0–35 %) + SSC Class 1/2.';
+    case 'is_gn_orientation_hint':
+      return 'IS: Pension (4/12 %) + Tekjuskattur/Útsvar.';
+    case 'hr_gn_orientation_hint':
+      return 'HR: MIO (20 %) + Porez (20/30 %).';
+    case 'ba_gn_orientation_hint':
+      return 'BA: FBiH (31 %) + Porez (10 %).';
+    case 'rs_gn_orientation_hint':
+      return 'RS: Doprinosi (19,9 %) + Porez (10 %).';
+    case 'me_gn_orientation_hint':
+      return 'ME: Evropa sad 2.0 — PIO (10 %) + 0/9/15 %.';
+    case 'si_gn_orientation_hint':
+      return 'SI: Prispevki (22,1 %) + Dohodnina (16–50 %).';
+    default:
+      return warning.message;
+  }
+  },
+  renderPrompt: (id, targetParentId) => {
+    const safeParent = /^parent_[a-f]$/.test(targetParentId) ? targetParentId : 'parent_a';
+    const { schemaIncome, schemaDivorce, schemaCare, schemaFull, schemaGrossNet } = getGroup1PromptSchemas(safeParent);
+  switch (id) {
+    case 'income_doc':
+      return [
+        'Vous préparez des données JSON anonymisées pour le calculateur de scénarios « ShareSketch ».',
+        'Analysez le justificatif de revenus joint (avis d’imposition, fiche de paie, bilan annuel).',
+        '',
+        'RÈGLES STRICTES DE CONFIDENTIALITÉ :',
+        '- N’incluez AUCUN nom réel, adresse, numéro fiscal/sécurité sociale, employeur, IBAN ou numéro de dossier.',
+        '- N’ajoutez PAS les champs « lang » ou « region ».',
+        '- Renvoyez UNIQUEMENT un JSON valide sans texte autour.',
+        '',
+        'TÂCHE :',
+        `- Extrayez l’année de référence ("year") et le revenu net annuel ("netAnnual" >= 0 entier, primes régulières incluses) pour "${safeParent}".`,
+        '',
+        'FORMAT JSON ATTENDU (import partiel) :',
+        ...schemaIncome,
+      ].join('\n');
+    case 'divorce_agreement':
+      return [
+        'Vous préparez des données JSON anonymisées pour le calculateur de scénarios « ShareSketch ».',
+        'Analysez la convention de divorce, de garde ou l’accord joint.',
+        '',
+        'RÈGLES STRICTES DE CONFIDENTIALITÉ :',
+        '- Remplacez toutes les personnes par des pseudonymes : "parent_a", "parent_b", "parent_c" ... et "child_1", "child_2" ...',
+        '- N’incluez AUCUN nom réel, adresse, numéro de dossier, IBAN ou identifiant.',
+        '- Limitez les dates de naissance : privilégiez "ageBracket" ("0-2" | "3-9" | "10-18" | "19+") ou "YYYY" seul (optionnel "YYYY-MM").',
+        '- N’ajoutez PAS les champs « lang » ou « region ».',
+        '- Renvoyez UNIQUEMENT un JSON valide sans texte autour.',
+        '',
+        'FORMAT JSON ATTENDU (import partiel) :',
+        ...schemaDivorce,
+        '',
+        'REMARQUES :',
+        '- Supprimez "spousals" s’il n’y a pas de pension entre époux.',
+        '- Utilisez "payoutMode": "direct_to_child" pour un versement direct à un enfant majeur.',
+        '- Pour une famille recomposée (>2 parents), utilisez "parentShares" (somme = 1.0).',
+      ].join('\n');
+    case 'care_calendar':
+      return [
+        'Vous préparez des données JSON anonymisées pour le calculateur « ShareSketch ».',
+        'Convertissez le calendrier de garde en parts normalisées (somme = 1.0, arrondies à 4 décimales).',
+        '',
+        'RÈGLES STRICTES DE CONFIDENTIALITÉ :',
+        '- Aucun nom réel, lieu, école ou détail privé.',
+        '- Utilisez uniquement "parent_a", "parent_b" (et "parent_c") et "child_1", "child_2" ...',
+        '- N’ajoutez PAS les champs « lang » ou « region ».',
+        '- Renvoyez UNIQUEMENT un JSON valide sans texte autour.',
+        '',
+        'FORMAT JSON ATTENDU (import partiel, 2 parents) :',
+        ...schemaCare,
+        '',
+        'À partir de 3 parents, utilisez "parentShares" (somme exactement 1.0).',
+      ].join('\n');
+    case 'full_scenario':
+      return [
+        'Vous créez un JSON de scénario complet et anonymisé pour « ShareSketch » (schéma v: 2).',
+        '',
+        'RÈGLES STRICTES DE CONFIDENTIALITÉ :',
+        '- AUCUN nom réel, adresse, numéro fiscal/social, IBAN ou numéro de dossier.',
+        '- AUCUN champ "lang", "region" ou "label".',
+        '- Privilégiez "ageBracket" ("0-2" | "3-9" | "10-18" | "19+") ou "YYYY".',
+        '- Renvoyez UNIQUEMENT un JSON valide sans texte autour.',
+        '',
+        'FORMAT JSON ATTENDU :',
+        ...schemaFull,
+        '',
+        'Optionnel : "children", "extraParents", "spousal", "extraSpousals".',
+      ].join('\n');
+    case 'gross_net_private':
+      return [
+        'Vous préparez un JSON privé STRICTEMENT LOCAL pour le calculateur Brut→Net de « ShareSketch ».',
+        'Analysez la fiche de paie, l’avis d’imposition ou le compte de résultat joint.',
+        '',
+        'RÈGLES STRICTES DE CONFIDENTIALITÉ :',
+        '- N’incluez AUCUN nom réel, adresse, numéro fiscal/social, IBAN ou employeur.',
+        '- N’ajoutez PAS les champs « lang » ou « region ».',
+        '- Ce fichier est localOnly et ne sera jamais partagé.',
+        '- Renvoyez UNIQUEMENT un JSON valide sans texte autour.',
+        '',
+        'FORMAT JSON ATTENDU (Brut→Net privé) :',
+        ...schemaGrossNet,
+        '',
+        'Valeurs autorisées pour "kind" : "employed" | "self_employed" | "childcare_benefit" | "unemployment_benefit" | "other_taxable" | "other_net" ("basis": "gross" | "net").',
+      ].join('\n');
+  }
+  },
 };

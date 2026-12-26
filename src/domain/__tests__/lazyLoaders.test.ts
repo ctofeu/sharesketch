@@ -6,6 +6,7 @@ import {
   isLocaleLoaded,
   loadLocaleResources,
 } from '../../i18n/localeLoader';
+import { renderPromptTemplate } from '../../i18n/promptTemplates';
 import { calculateScenarioWithAdapter } from '../rulesetAdapter';
 import {
   calculateWithLoadedAdapter,
@@ -84,5 +85,16 @@ describe('on-demand lazy loaders (rulesets, childBenefits, locales)', () => {
       'rm',
     );
     expect(rmWarn).toContain('Services Australia');
+
+    expect(renderPromptTemplate('income_doc', 'fr', 'parent_a')).toContain('parent_a');
+    expect(renderPromptTemplate('income_doc', 'fr', 'parent_a')).not.toBe(
+      renderPromptTemplate('income_doc', 'en', 'parent_a'),
+    );
+    expect(renderPromptTemplate('income_doc', 'es', 'parent_a')).not.toBe(
+      renderPromptTemplate('income_doc', 'en', 'parent_a'),
+    );
+    expect(renderPromptTemplate('income_doc', 'hr', 'parent_a')).not.toBe(
+      renderPromptTemplate('income_doc', 'en', 'parent_a'),
+    );
   });
 });

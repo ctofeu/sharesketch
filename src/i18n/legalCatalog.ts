@@ -1,8 +1,29 @@
-import { LEGAL_CORE, resolveJurisdictionKey, type JurisdictionKey, type JurisdictionNotice, type LegalCatalog, type LegalReferenceLink } from './coreLegalCatalog';
-import { registerLegalCatalogs } from './localeLoader';
+import {
+  LEGAL_CORE,
+  resolveJurisdictionKey,
+  type JurisdictionKey,
+  type JurisdictionNotice,
+  type LegalCatalog,
+  type LegalReferenceLink,
+} from './coreLegalCatalog';
+import { registerLocaleBundle } from './localeLoader';
 import type { Locale } from './locale';
-import { LEGAL_EXTRA } from './locales/legalExtra';
-import { LEGAL_EXTRA_2 } from './locales/legalExtra2';
+import type { LocaleBundle } from './locales/bundleTypes';
+import { BUNDLE_BS } from './locales/bs';
+import { BUNDLE_DA } from './locales/da';
+import { BUNDLE_ES } from './locales/es';
+import { BUNDLE_FI } from './locales/fi';
+import { BUNDLE_FR } from './locales/fr';
+import { BUNDLE_HR } from './locales/hr';
+import { BUNDLE_IS } from './locales/is';
+import { BUNDLE_IT } from './locales/it';
+import { BUNDLE_LB } from './locales/lb';
+import { BUNDLE_NB } from './locales/nb';
+import { BUNDLE_NL } from './locales/nl';
+import { BUNDLE_RM } from './locales/rm';
+import { BUNDLE_SL } from './locales/sl';
+import { BUNDLE_SR } from './locales/sr';
+import { BUNDLE_SV } from './locales/sv';
 import { EU3_BG } from './locales/eu3/bg';
 import { EU3_CS } from './locales/eu3/cs';
 import { EU3_EL } from './locales/eu3/el';
@@ -18,27 +39,44 @@ import { EU3_SK } from './locales/eu3/sk';
 export type { JurisdictionKey, JurisdictionNotice, LegalCatalog, LegalReferenceLink };
 export { resolveJurisdictionKey };
 
-const LEGAL_EU3 = {
-  pl: EU3_PL.legal,
-  cs: EU3_CS.legal,
-  sk: EU3_SK.legal,
-  hu: EU3_HU.legal,
-  ro: EU3_RO.legal,
-  bg: EU3_BG.legal,
-  pt: EU3_PT.legal,
-  el: EU3_EL.legal,
-  et: EU3_ET.legal,
-  lv: EU3_LV.legal,
-  lt: EU3_LT.legal,
+const EXTRA_BUNDLES: Readonly<Record<Exclude<Locale, 'de' | 'en'>, LocaleBundle>> = {
+  fr: BUNDLE_FR,
+  it: BUNDLE_IT,
+  nl: BUNDLE_NL,
+  lb: BUNDLE_LB,
+  rm: BUNDLE_RM,
+  es: BUNDLE_ES,
+  da: BUNDLE_DA,
+  sv: BUNDLE_SV,
+  nb: BUNDLE_NB,
+  fi: BUNDLE_FI,
+  is: BUNDLE_IS,
+  hr: BUNDLE_HR,
+  bs: BUNDLE_BS,
+  sr: BUNDLE_SR,
+  sl: BUNDLE_SL,
+  pl: EU3_PL,
+  cs: EU3_CS,
+  sk: EU3_SK,
+  hu: EU3_HU,
+  ro: EU3_RO,
+  bg: EU3_BG,
+  pt: EU3_PT,
+  el: EU3_EL,
+  et: EU3_ET,
+  lv: EU3_LV,
+  lt: EU3_LT,
 };
+
+for (const [loc, bundle] of Object.entries(EXTRA_BUNDLES)) {
+  registerLocaleBundle(loc as Locale, bundle);
+}
+
+const LEGAL_EXTRA = Object.fromEntries(
+  Object.entries(EXTRA_BUNDLES).map(([loc, bundle]) => [loc, bundle.legal]),
+) as Record<Exclude<Locale, 'de' | 'en'>, LegalCatalog>;
 
 export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
   ...LEGAL_CORE,
   ...LEGAL_EXTRA,
-  ...LEGAL_EXTRA_2,
-  ...LEGAL_EU3,
 };
-
-registerLegalCatalogs(LEGAL_EXTRA);
-registerLegalCatalogs(LEGAL_EXTRA_2);
-registerLegalCatalogs(LEGAL_EU3);

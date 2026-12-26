@@ -1,3 +1,5 @@
+import { LEGAL_CORE, type LegalCatalog } from '../coreLegalCatalog';
+import { buildMapWarningFormatter, buildPromptFromPack, type LocaleBundle, type PromptLocalePack } from './bundleTypes';
 import { UI_CORE, type UiCatalog } from '../coreCatalog';
 
 export const UI_NB: UiCatalog = {
@@ -119,4 +121,70 @@ export const UI_NB: UiCatalog = {
   tableSourceLinkLabel: "Se beregningstabellen på GitHub",
   statusUpdatedInOtherTab: "Utkast ble oppdatert i en annen fane.",
   btnReloadStore: "Last inn på nytt",
+};
+
+const LEGAL_NB: LegalCatalog = {
+    ...LEGAL_CORE.en,
+    nonBindingDisclaimer: "Scenarioutkast (uforpliktende) — ikke juridisk rådgivning eller offisiell beregning.",
+    modelScopeNote: "Modellen generic_v1 brukes bare for proporsjoner; nasjonale regler modelleres ikke i generic_v1.",
+    legalScopeNote: "ShareSketch gir ikke juridisk eller skattemessig rådgivning. Alle tall er veiledende uten garanti.",
+    privacyTitle: "Personvern og tekniske grenser (GDPR)",
+    privacyClientOnly: "Alle beregninger forblir lokalt i nettleseren (IndexedDB). Ingen informasjonskapsler eller sporing.",
+    privacyHostingNote: "Ved lasting fra GitHub Pages behandles vanlige driftslogger (IP, tidspunkt).",
+    privacyFragmentCaveat: "Delingslenker bruker URL-fragment (#s=...), som ikke sendes til serveren men blir værende i historikk og meldinger.",
+    privacyBirthDateNote: "Bruk aldersgruppe eller kun fødselsår (YYYY) for best dataminimering.",
+    privacyLlmRedaction: "ShareSketch laster aldri opp dokumenter. Sladd ekte navn, fødselsnummer og IBAN før ekstern KI.",
+    privacyFxNote: "Valgfri henting av ECB-kurser skjer kun etter aktivt klikk (ingen inntektsdata sendes).",
+};
+
+const WARNINGS_NB: Readonly<Record<string, string>> = {
+    "generic_non_binding": "Uforpliktende generisk proporsjonsmodell (generic_v1).",
+    "at_stub_placeholder": "Uforpliktende AT-plassholder uten aktive lovregler.",
+    "local_region_not_exported": "Lokal region lagres kun lokalt og deles aldri.",
+    "at_anspannung_info": "Merknad om skjønnsmessig inntekt (AT, § 231 ABGB): simuleres ikke automatisk.",
+    "de_anspannung_info": "Merknad om arbeidsplikt (DE, § 1603 BGB): simuleres ikke automatisk.",
+    "ch_anspannung_schulstufen_info": "Merknad om hypotetisk inntekt (CH): simuleres ikke automatisk.",
+    "at_familienbonus_plus_info": "Skattemerknad (AT): Familienbonus Plus endrer ikke barnebidraget (OGH).",
+    "gross_net_fx_applied": "Blandede valutaer ble omregnet til beregningsvalutaen.",
+    "at_spousal_sketch_info": "Skisse ektefellebidrag (AT): 33 % eller 40 % minus egen inntekt.",
+    "de_spousal_sketch_info": "Skisse ektefellebidrag (DE): 45 % eller 50 % av forskjellen etter barnebidrag.",
+    "ch_spousal_sketch_info": "Skisse ektefellebidrag (CH): totrinnsmetode med vernet eksistensminimum.",
+    "ch_spousal_manko_info": "Underskudd (Manko CH): betalers eksistensminimum er vernet.",
+    "no_nav_info": "Norge-orientering basert på NAV Kostnadsmodellen.",
+    "fallbackSuffix": "uforpliktende veiledning etter referansetabell."
+};
+
+const PROMPT_PACK_NB: PromptLocalePack = {
+    role: 'Du forbereder strengt anonymiserte JSON-data for scenariokalkulatoren «ShareSketch».',
+    privacyHeading: 'STRENGE PERSONVERNREGLER:',
+    privacyNoPii: '- IKKE ta med ekte navn, adresser, fødselsnummer, skatte-id, arbeidsgiver, IBAN eller saksnummer.',
+    privacyNoMeta: '- IKKE legg til feltene "lang" eller "region".',
+    privacyJsonOnly: '- Returner KUN gyldig JSON uten ledsagende tekst.',
+    privacyPseudonyms: '- Erstatt alle personer med pseudonymer: "parent_a", "parent_b", "parent_c"... og "child_1", "child_2"...',
+    privacyBirthMin: '- Minimer fødselsdatoer: bruk helst "ageBracket" ("0-2" | "3-9" | "10-18" | "19+") eller kun "YYYY" (valgfritt "YYYY-MM").',
+    taskHeading: 'OPPGAVE:',
+    incomeDocIntro: 'Analyser vedlagt inntektsdokumentasjon (skattemelding, lønnsslipp eller næringsoppgave).',
+    incomeTaskLine1: (p) => `- Hent ut referanseåret ("year") og årlig nettoinntekt ("netAnnual" som heltall >= 0 inkl. faste tillegg) for "${p}".`,
+    incomeTaskLine2: '- Dersom et tall er usikkert, bruk et konservativt anslag avrundet til hele tall.',
+    divorceIntro: 'Analyser vedlagt skilsmisse-, samværs- eller foreldresamarbeidsavtale.',
+    divorceTaskLine: '- Hent ut anonymiserte barn, samværsandel ("careShareA" mellom 0 og 1), utbetalingsform ("between_parents" eller "direct_to_child") og eventuelt ektefellebidrag.',
+    careIntro: 'Analyser vedlagt samværskalender eller oversikt over overnattinger.',
+    careTaskLine: '- Gjør om dager eller netter til en normalisert andel "careShareA" mellom 0 og 1 (f.eks. 50/50 = 0.5, 4/3 = 0.5714).',
+    fullIntro: 'Analyser fritekst eller vedlagte dokumenter for å lage et fullstendig scenario.',
+    fullTaskLine: '- Oppsummer årlig nettoinntekt, prosentsatser, aldersgruppe og samværsandel i ShareSketch v2-format.',
+    grossNetIntro: 'Analyser lønns- eller skatteopplysninger for den private Brutto→Netto-kalkulatoren for én forelder.',
+    grossNetLocalWarning: 'KUN LOKALT (ikke del): denne filen sharesketch_gross_net_private må aldri legges i delingslenker #s=, QR-koder eller delte eksporter.',
+    grossNetTaskLine: '- Hent ut hver inntektskilde i "positions" ("employed", "self_employed", "childcare_benefit", "unemployment_benefit", "other_taxable", "other_net") med "basis" ("gross"/"net"), beløp og multiplikator.',
+    grossNetCountry: 'NO',
+    grossNetMultiplier: 12,
+    schemaPartialHeading: 'FORVENTET JSON-FORMAT (delimport):',
+    schemaFullHeading: 'FORVENTET JSON-FORMAT (fullt scenario v2):',
+    schemaPrivateHeading: 'FORVENTET JSON-FORMAT (privat, kun lokalt):',
+};
+
+export const BUNDLE_NB: LocaleBundle = {
+  ui: UI_NB,
+  legal: LEGAL_NB,
+  formatWarning: buildMapWarningFormatter(WARNINGS_NB, "uforpliktende skatteorientering"),
+  renderPrompt: buildPromptFromPack(PROMPT_PACK_NB),
 };

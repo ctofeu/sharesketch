@@ -1,9 +1,23 @@
 import type { RulesetWarning } from '../domain/rulesetAdapter';
 import { formatCoreRulesetWarning, formatWarningParams, formatWarningParentList } from './coreWarningCatalog';
 import { formatChildName, formatParentName } from './entityLabels';
-import { registerExtraWarningFormatter, registerExtraWarningFormatter2, registerEu3Bundle, type ExtraLocale2 } from './localeLoader';
-import { formatExtraLocaleWarning } from './locales/warningsExtra';
-import { formatExtraLocaleWarning2 } from './locales/warningsExtra2';
+import { registerLocaleBundle } from './localeLoader';
+import type { LocaleBundle } from './locales/bundleTypes';
+import { BUNDLE_BS } from './locales/bs';
+import { BUNDLE_DA } from './locales/da';
+import { BUNDLE_ES } from './locales/es';
+import { BUNDLE_FI } from './locales/fi';
+import { BUNDLE_FR } from './locales/fr';
+import { BUNDLE_HR } from './locales/hr';
+import { BUNDLE_IS } from './locales/is';
+import { BUNDLE_IT } from './locales/it';
+import { BUNDLE_LB } from './locales/lb';
+import { BUNDLE_NB } from './locales/nb';
+import { BUNDLE_NL } from './locales/nl';
+import { BUNDLE_RM } from './locales/rm';
+import { BUNDLE_SL } from './locales/sl';
+import { BUNDLE_SR } from './locales/sr';
+import { BUNDLE_SV } from './locales/sv';
 import { EU3_BG } from './locales/eu3/bg';
 import { EU3_CS } from './locales/eu3/cs';
 import { EU3_EL } from './locales/eu3/el';
@@ -15,10 +29,24 @@ import { EU3_PL } from './locales/eu3/pl';
 import { EU3_PT } from './locales/eu3/pt';
 import { EU3_RO } from './locales/eu3/ro';
 import { EU3_SK } from './locales/eu3/sk';
-import type { Eu3Locale, Eu3LocaleBundle } from './locales/eu3/types';
 import type { Locale } from './locale';
 
-const EU3_BUNDLES: Readonly<Record<Eu3Locale, Eu3LocaleBundle>> = {
+const EXTRA_BUNDLES: Readonly<Record<Exclude<Locale, 'de' | 'en'>, LocaleBundle>> = {
+  fr: BUNDLE_FR,
+  it: BUNDLE_IT,
+  nl: BUNDLE_NL,
+  lb: BUNDLE_LB,
+  rm: BUNDLE_RM,
+  es: BUNDLE_ES,
+  da: BUNDLE_DA,
+  sv: BUNDLE_SV,
+  nb: BUNDLE_NB,
+  fi: BUNDLE_FI,
+  is: BUNDLE_IS,
+  hr: BUNDLE_HR,
+  bs: BUNDLE_BS,
+  sr: BUNDLE_SR,
+  sl: BUNDLE_SL,
   pl: EU3_PL,
   cs: EU3_CS,
   sk: EU3_SK,
@@ -32,13 +60,9 @@ const EU3_BUNDLES: Readonly<Record<Eu3Locale, Eu3LocaleBundle>> = {
   lt: EU3_LT,
 };
 
-registerExtraWarningFormatter(formatExtraLocaleWarning);
-registerExtraWarningFormatter2(formatExtraLocaleWarning2);
-for (const [loc, bundle] of Object.entries(EU3_BUNDLES)) {
-  registerEu3Bundle(loc as Eu3Locale, bundle);
+for (const [loc, bundle] of Object.entries(EXTRA_BUNDLES)) {
+  registerLocaleBundle(loc as Locale, bundle);
 }
-
-const EXTRA1 = new Set<string>(['fr', 'it', 'nl', 'lb', 'rm']);
 
 export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): string {
   if (locale === 'de' || locale === 'en') {
@@ -51,11 +75,5 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
     parent: formatWarningParams(p, 'parentId') ? formatParentName(formatWarningParams(p, 'parentId'), locale) : '',
     fmtParentList: (raw: string) => formatWarningParentList(raw, locale),
   };
-  if (EXTRA1.has(locale)) {
-    return formatExtraLocaleWarning(warning, locale as 'fr' | 'it' | 'nl' | 'lb' | 'rm', ctx);
-  }
-  if (locale in EU3_BUNDLES) {
-    return EU3_BUNDLES[locale as Eu3Locale].formatWarning(warning, ctx);
-  }
-  return formatExtraLocaleWarning2(warning, locale as ExtraLocale2, ctx);
+  return EXTRA_BUNDLES[locale as Exclude<Locale, 'de' | 'en'>].formatWarning(warning, ctx);
 }

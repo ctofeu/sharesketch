@@ -1,21 +1,22 @@
 import { UI_CORE, type UiCatalog } from './coreCatalog';
-import { registerUiCatalogs } from './localeLoader';
+import { registerLocaleBundle } from './localeLoader';
 import type { Locale } from './locale';
-import { UI_BS } from './locales/bs';
-import { UI_DA } from './locales/da';
-import { UI_ES } from './locales/es';
-import { UI_FI } from './locales/fi';
-import { UI_FR } from './locales/fr';
-import { UI_HR } from './locales/hr';
-import { UI_IS } from './locales/is';
-import { UI_IT } from './locales/it';
-import { UI_LB } from './locales/lb';
-import { UI_NB } from './locales/nb';
-import { UI_NL } from './locales/nl';
-import { UI_RM } from './locales/rm';
-import { UI_SL } from './locales/sl';
-import { UI_SR } from './locales/sr';
-import { UI_SV } from './locales/sv';
+import type { LocaleBundle } from './locales/bundleTypes';
+import { BUNDLE_BS } from './locales/bs';
+import { BUNDLE_DA } from './locales/da';
+import { BUNDLE_ES } from './locales/es';
+import { BUNDLE_FI } from './locales/fi';
+import { BUNDLE_FR } from './locales/fr';
+import { BUNDLE_HR } from './locales/hr';
+import { BUNDLE_IS } from './locales/is';
+import { BUNDLE_IT } from './locales/it';
+import { BUNDLE_LB } from './locales/lb';
+import { BUNDLE_NB } from './locales/nb';
+import { BUNDLE_NL } from './locales/nl';
+import { BUNDLE_RM } from './locales/rm';
+import { BUNDLE_SL } from './locales/sl';
+import { BUNDLE_SR } from './locales/sr';
+import { BUNDLE_SV } from './locales/sv';
 import { EU3_BG } from './locales/eu3/bg';
 import { EU3_CS } from './locales/eu3/cs';
 import { EU3_EL } from './locales/eu3/el';
@@ -30,38 +31,44 @@ import { EU3_SK } from './locales/eu3/sk';
 
 export type { UiCatalog };
 
-const UI_EXTRA = {
-  fr: UI_FR,
-  it: UI_IT,
-  nl: UI_NL,
-  lb: UI_LB,
-  rm: UI_RM,
-  es: UI_ES,
-  da: UI_DA,
-  sv: UI_SV,
-  nb: UI_NB,
-  fi: UI_FI,
-  is: UI_IS,
-  hr: UI_HR,
-  bs: UI_BS,
-  sr: UI_SR,
-  sl: UI_SL,
-  pl: EU3_PL.ui,
-  cs: EU3_CS.ui,
-  sk: EU3_SK.ui,
-  hu: EU3_HU.ui,
-  ro: EU3_RO.ui,
-  bg: EU3_BG.ui,
-  pt: EU3_PT.ui,
-  el: EU3_EL.ui,
-  et: EU3_ET.ui,
-  lv: EU3_LV.ui,
-  lt: EU3_LT.ui,
+const EXTRA_BUNDLES: Readonly<Record<Exclude<Locale, 'de' | 'en'>, LocaleBundle>> = {
+  fr: BUNDLE_FR,
+  it: BUNDLE_IT,
+  nl: BUNDLE_NL,
+  lb: BUNDLE_LB,
+  rm: BUNDLE_RM,
+  es: BUNDLE_ES,
+  da: BUNDLE_DA,
+  sv: BUNDLE_SV,
+  nb: BUNDLE_NB,
+  fi: BUNDLE_FI,
+  is: BUNDLE_IS,
+  hr: BUNDLE_HR,
+  bs: BUNDLE_BS,
+  sr: BUNDLE_SR,
+  sl: BUNDLE_SL,
+  pl: EU3_PL,
+  cs: EU3_CS,
+  sk: EU3_SK,
+  hu: EU3_HU,
+  ro: EU3_RO,
+  bg: EU3_BG,
+  pt: EU3_PT,
+  el: EU3_EL,
+  et: EU3_ET,
+  lv: EU3_LV,
+  lt: EU3_LT,
 };
+
+for (const [loc, bundle] of Object.entries(EXTRA_BUNDLES)) {
+  registerLocaleBundle(loc as Locale, bundle);
+}
+
+const UI_EXTRA = Object.fromEntries(
+  Object.entries(EXTRA_BUNDLES).map(([loc, bundle]) => [loc, bundle.ui]),
+) as Record<Exclude<Locale, 'de' | 'en'>, UiCatalog>;
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
   ...UI_CORE,
   ...UI_EXTRA,
 };
-
-registerUiCatalogs(UI_EXTRA);

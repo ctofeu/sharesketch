@@ -1,3 +1,5 @@
+import { LEGAL_CORE, type LegalCatalog } from '../coreLegalCatalog';
+import { buildMapWarningFormatter, buildPromptFromPack, type LocaleBundle, type PromptLocalePack } from './bundleTypes';
 import { UI_CORE, type UiCatalog } from '../coreCatalog';
 
 export const UI_FI: UiCatalog = {
@@ -119,4 +121,70 @@ export const UI_FI: UiCatalog = {
   tableSourceLinkLabel: "Tarkastele laskentataulukkoa GitHubissa",
   statusUpdatedInOtherTab: "Luonnokset päivitettiin toisessa välilehdessä.",
   btnReloadStore: "Lataa uudelleen",
+};
+
+const LEGAL_FI: LegalCatalog = {
+    ...LEGAL_CORE.en,
+    nonBindingDisclaimer: "Skenaarioluonnos (ei-sitova) — ei oikeudellista neuvontaa eikä virallista laskelmaa.",
+    modelScopeNote: "Malli generic_v1 on vain suhteiden testaamiseen; kansalliset säännöt eivät sisälly siihen.",
+    legalScopeNote: "ShareSketch ei tarjoa oikeudellista tai veroneuvontaa. Arvot ovat suuntaa-antavia ilman takuuta.",
+    privacyTitle: "Tietosuoja ja tekniset rajat (GDPR)",
+    privacyClientOnly: "Kaikki laskelmat pysyvät paikallisesti selaimessa (IndexedDB). Ei evästeitä tai seurantaa.",
+    privacyHostingNote: "GitHub Pages -palvelin käsittelee tavanomaisia teknisiä lokitietoja (IP, aikaleima).",
+    privacyFragmentCaveat: "Jakolinkit käyttävät URL-osaa (#s=...), jota ei lähetetä palvelimelle, mutta se jää historiaan ja viesteihin.",
+    privacyBirthDateNote: "Käytä ikäryhmää tai pelkkää syntymävuotta (YYYY) tietojen minimoimiseksi.",
+    privacyLlmRedaction: "ShareSketch ei koskaan lataa tiedostoja. Peitä oikeat nimet, henkilötunnukset ja IBAN ennen ulkoista tekoälyä.",
+    privacyFxNote: "Valinnainen EKP-kurssien haku tehdään vain napsautuksella (tulo- tai skenaariotietoja ei lähetetä).",
+};
+
+const WARNINGS_FI: Readonly<Record<string, string>> = {
+    "generic_non_binding": "Ei-sitova yleinen suhteellinen malli (generic_v1).",
+    "at_stub_placeholder": "Ei-sitova AT-paikkamerkki ilman aktiivisia laskentasääntöjä.",
+    "local_region_not_exported": "Paikallinen alue tallennetaan vain laitteelle eikä sitä jaeta.",
+    "at_anspannung_info": "Huomio laskennallisesta tulosta (AT, § 231 ABGB): ei simuloida automaattisesti.",
+    "de_anspannung_info": "Huomio työvelvollisuudesta (DE, § 1603 BGB): ei simuloida automaattisesti.",
+    "ch_anspannung_schulstufen_info": "Huomio hypoteettisesta tulosta (CH): ei simuloida automaattisesti.",
+    "at_familienbonus_plus_info": "Verohuomio (AT): Familienbonus Plus ei muuta elatusapua (OGH).",
+    "gross_net_fx_applied": "Sekavaluutat muunnettiin laskentavaluuttaan.",
+    "at_spousal_sketch_info": "Luonnos puolison elatusavusta (AT): 33 % tai 40 % vähennettynä omilla tuloilla.",
+    "de_spousal_sketch_info": "Luonnos puolison elatusavusta (DE): 45 % tai 50 % erotuksesta.",
+    "ch_spousal_sketch_info": "Luonnos puolison elatusavusta (CH): kaksivaiheinen malli turvaten toimeentulominimin.",
+    "ch_spousal_manko_info": "Vaje (Manko CH): maksajan toimeentulominimi pysyy suojattuna.",
+    "fi_elatusapu_info": "Suomen suuntaa-antava elatusapu-ohjeistus.",
+    "fallbackSuffix": "ei-sitova suuntaa-antava ohjeistus."
+};
+
+const PROMPT_PACK_FI: PromptLocalePack = {
+    role: 'Laadit tiukasti anonymisoituja JSON-tietoja «ShareSketch»-skenaariolaskuria varten.',
+    privacyHeading: 'TIUKAT TIETOSUOJASÄÄNNÖT:',
+    privacyNoPii: '- ÄLÄ sisällytä oikeita nimiä, osoitteita, henkilötunnuksia, verotunnisteita, työnantajaa, IBAN-numeroita tai diaarinumeroita.',
+    privacyNoMeta: '- ÄLÄ lisää kenttiä "lang" tai "region".',
+    privacyJsonOnly: '- Palauta VAIN kelvollista JSON-muotoa ilman muuta tekstiä.',
+    privacyPseudonyms: '- Korvaa kaikki henkilöt pseudonyymeillä: "parent_a", "parent_b", "parent_c"... ja "child_1", "child_2"...',
+    privacyBirthMin: '- Minimoi syntymäajat: käytä mieluiten "ageBracket" ("0-2" | "3-9" | "10-18" | "19+") tai vain "YYYY" (valinnaisesti "YYYY-MM").',
+    taskHeading: 'TEHTÄVÄ:',
+    incomeDocIntro: 'Analysoi liitteenä oleva tulotosite (verotuspäätös, palkkalaskelma tai tilinpäätös).',
+    incomeTaskLine1: (p) => `- Poimi viitevuosi ("year") ja vuotuinen nettotulo ("netAnnual" kokonaislukuna >= 0, säännölliset lisät mukaan lukien) vanhemmalle "${p}".`,
+    incomeTaskLine2: '- Jos tarkka luku on epävarma, käytä varovaista kokonaisluvuksi pyöristettyä arviota.',
+    divorceIntro: 'Analysoi liitteenä oleva avioero-, huolto- tai tapaamissopimus.',
+    divorceTaskLine: '- Poimi anonymisoidut lapset, hoito-osuus ("careShareA" välillä 0–1), maksutapa ("between_parents" tai "direct_to_child") ja mahdollinen puolisoelatusapu.',
+    careIntro: 'Analysoi liitteenä oleva tapaamiskalenteri tai yöpymiskirjanpito.',
+    careTaskLine: '- Muunna hoitopäivät tai -yöt normalisoiduksi osuudeksi "careShareA" välillä 0–1 (esim. 50/50 = 0.5, 4/3 = 0.5714).',
+    fullIntro: 'Analysoi vapaa teksti tai liitteet kokonaisen skenaarion muodostamiseksi.',
+    fullTaskLine: '- Tiivistä vuotuiset nettotulot, maksuprosentit, ikäryhmät ja hoito-osuus ShareSketch v2 -muotoon.',
+    grossNetIntro: 'Analysoi palkka- tai verotiedot yhden vanhemman yksityistä Brutto→Netto-laskuria varten.',
+    grossNetLocalWarning: 'VAIN PAIKALLINEN (älä jaa): tätä sharesketch_gross_net_private-tiedostoa ei saa koskaan liittää #s=-linkkeihin, QR-koodeihin tai jaettuihin vienteihin.',
+    grossNetTaskLine: '- Poimi kukin tulonlähde "positions"-taulukkoon ("employed", "self_employed", "childcare_benefit", "unemployment_benefit", "other_taxable", "other_net") kentillä "basis" ("gross"/"net"), määrä ja kerroin.',
+    grossNetCountry: 'FI',
+    grossNetMultiplier: 12,
+    schemaPartialHeading: 'ODOTETTU JSON-MUOTO (osatuonti):',
+    schemaFullHeading: 'ODOTETTU JSON-MUOTO (koko skenaario v2):',
+    schemaPrivateHeading: 'ODOTETTU JSON-MUOTO (yksityinen, vain paikallinen):',
+};
+
+export const BUNDLE_FI: LocaleBundle = {
+  ui: UI_FI,
+  legal: LEGAL_FI,
+  formatWarning: buildMapWarningFormatter(WARNINGS_FI, "ei-sitova vero-ohjeistus"),
+  renderPrompt: buildPromptFromPack(PROMPT_PACK_FI),
 };

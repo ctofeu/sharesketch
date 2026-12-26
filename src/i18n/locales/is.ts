@@ -1,3 +1,5 @@
+import { LEGAL_CORE, type LegalCatalog } from '../coreLegalCatalog';
+import { buildMapWarningFormatter, buildPromptFromPack, type LocaleBundle, type PromptLocalePack } from './bundleTypes';
 import { UI_CORE, type UiCatalog } from '../coreCatalog';
 
 export const UI_IS: UiCatalog = {
@@ -119,4 +121,70 @@ export const UI_IS: UiCatalog = {
   tableSourceLinkLabel: "Skoða útreikningstöflu á GitHub",
   statusUpdatedInOtherTab: "Drög voru uppfærð í öðrum flipa.",
   btnReloadStore: "Endurhlaða",
+};
+
+const LEGAL_IS: LegalCatalog = {
+    ...LEGAL_CORE.en,
+    nonBindingDisclaimer: "Sviðsmynd (óbindandi) — ekki lögfræðiráðgjöf né opinber útreikningur.",
+    modelScopeNote: "Líkanið generic_v1 er aðeins til að prófa hlutföll; innlendar reglur eru ekki innifaldar.",
+    legalScopeNote: "ShareSketch veitir ekki lögfræði- eða skattaráðgjöf. Allar tölur eru til viðmiðunar án ábyrgðar.",
+    privacyTitle: "Persónuvernd og tæknimörk (GDPR)",
+    privacyClientOnly: "Allir útreikningar eru geymdir staðbundið í vafranum (IndexedDB). Engar vafrakökur né rakning.",
+    privacyHostingNote: "Við hleðslu frá GitHub Pages eru venjuleg tæknileg atvikaskráning (IP, tími) unnin.",
+    privacyFragmentCaveat: "Deilitenglar nota vefslóðarhluta (#s=...), sem er ekki sendur til netþjóns en helst í ferli og skilaboðum.",
+    privacyBirthDateNote: "Notaðu aldurshóp eða aðeins fæðingarár (YYYY) til að lágmarka gögn.",
+    privacyLlmRedaction: "ShareSketch hleður aldrei upp skjölum. Felið raunveruleg nöfn, kennitölur og IBAN áður en ytri gervigreind er notuð.",
+    privacyFxNote: "Valfrjálst gengi ECB er aðeins sótt við smell (engar tekjuupplýsingar sendar).",
+};
+
+const WARNINGS_IS: Readonly<Record<string, string>> = {
+    "generic_non_binding": "Óbindandi almennt hlutfallslíkan (generic_v1).",
+    "at_stub_placeholder": "Óbindandi AT-staðgengill án virkra lagareglna.",
+    "local_region_not_exported": "Staðbundið svæði vistast aðeins hér og er aldrei deilt.",
+    "at_anspannung_info": "Athugasemd um áætlaða tekjugetu (AT, § 231 ABGB): ekki hermt sjálfvirkt.",
+    "de_anspannung_info": "Athugasemd um atvinnuskyldu (DE, § 1603 BGB): ekki hermt sjálfvirkt.",
+    "ch_anspannung_schulstufen_info": "Athugasemd um áætlaðar tekjur (CH): ekki hermt sjálfvirkt.",
+    "at_familienbonus_plus_info": "Skattaathugasemd (AT): Familienbonus Plus breytir ekki meðlagi (OGH).",
+    "gross_net_fx_applied": "Blönduðum gjaldmiðlum var breytt í reiknigjaldmiðil.",
+    "at_spousal_sketch_info": "Drög að makalífeyri (AT): 33 % eða 40 % að frádregnum eigin tekjum.",
+    "de_spousal_sketch_info": "Drög að makalífeyri (DE): 45 % eða 50 % af mismuni eftir barnalífeyri.",
+    "ch_spousal_sketch_info": "Drög að makalífeyri (CH): tvískipt aðferð sem verndar lágmarksframfærslu.",
+    "ch_spousal_manko_info": "Halli (Manko CH): lágmarksframfærsla greiðanda er vernduð.",
+    "is_medlag_info": "Íslands-viðmið byggt á grunnmeðlagi og auknu meðlagi.",
+    "fallbackSuffix": "óbindandi viðmiðun samkvæmt töflu."
+};
+
+const PROMPT_PACK_IS: PromptLocalePack = {
+    role: 'Þú ert að útbúa stranglega nafnlaus JSON-gögn fyrir sviðsmyndareiknivélina «ShareSketch».',
+    privacyHeading: 'STRANGAR PERSÓNUVERNDARREGLUR:',
+    privacyNoPii: '- EKKI setja raunveruleg nöfn, heimilisföng, kennitölur, skattanúmer, vinnuveitanda, IBAN eða málsnúmer.',
+    privacyNoMeta: '- EKKI bæta við reitunum "lang" eða "region".',
+    privacyJsonOnly: '- Skilaðu AÐEINS gildu JSON án skýringartexta.',
+    privacyPseudonyms: '- Skiptu öllum nöfnum út fyrir dulnefni: "parent_a", "parent_b", "parent_c"... og "child_1", "child_2"...',
+    privacyBirthMin: '- Lágmarkaðu fæðingardaga: notaðu helst "ageBracket" ("0-2" | "3-9" | "10-18" | "19+") eða aðeins "YYYY" (valkvætt "YYYY-MM").',
+    taskHeading: 'VERKEFNI:',
+    incomeDocIntro: 'Greindu meðfylgjandi tekjuskjal (skattframtal, launaseðil eða ársreikning).',
+    incomeTaskLine1: (p) => `- Dregðu út viðmiðunarár ("year") og nettó árstekjur ("netAnnual" heiltala >= 0 með föstum aukagreiðslum) fyrir "${p}".`,
+    incomeTaskLine2: '- Ef upphæð er óviss skaltu nota varfærið mat námundað að heilli tölu.',
+    divorceIntro: 'Greindu meðfylgjandi skilnaðar-, forsjár- eða umgengnissamning.',
+    divorceTaskLine: '- Dregðu út nafnlaus börn, umönnunarhlutfall ("careShareA" milli 0 og 1), greiðslumáta ("between_parents" eða "direct_to_child") og hugsanlegan makalífeyri.',
+    careIntro: 'Greindu meðfylgjandi umönnunardagatal eða yfirlit yfir gistinætur.',
+    careTaskLine: '- Umreiknaðu daga eða nætur í staðlað hlutfall "careShareA" milli 0 og 1 (t.d. 50/50 = 0.5, 4/3 = 0.5714).',
+    fullIntro: 'Greindu frjálsan texta eða meðfylgjandi skjöl til að búa til heila sviðsmynd.',
+    fullTaskLine: '- Taktu saman nettó árstekjur, prósentuhlutfall, aldurshóp og umönnunarhlutfall á ShareSketch v2-sniði.',
+    grossNetIntro: 'Greindu launa- eða skattaupplýsingar fyrir einkareiknivél Brúttó→Nettó eins foreldris.',
+    grossNetLocalWarning: 'AÐEINS STAÐBUNDIÐ (ekki deila): þessi skrá sharesketch_gross_net_private má aldrei fara í #s=-tengla, QR-kóða eða deildan útflutning.',
+    grossNetTaskLine: '- Dregðu út hverja tekjulind í "positions" ("employed", "self_employed", "childcare_benefit", "unemployment_benefit", "other_taxable", "other_net") með "basis" ("gross"/"net"), upphæð og margfaldara.',
+    grossNetCountry: 'IS',
+    grossNetMultiplier: 12,
+    schemaPartialHeading: 'ÆTLAÐ JSON-SNIÐ (hlutainnflutningur):',
+    schemaFullHeading: 'ÆTLAÐ JSON-SNIÐ (heil sviðsmynd v2):',
+    schemaPrivateHeading: 'ÆTLAÐ JSON-SNIÐ (einka, aðeins staðbundið):',
+};
+
+export const BUNDLE_IS: LocaleBundle = {
+  ui: UI_IS,
+  legal: LEGAL_IS,
+  formatWarning: buildMapWarningFormatter(WARNINGS_IS, "óbindandi skattaviðmiðun"),
+  renderPrompt: buildPromptFromPack(PROMPT_PACK_IS),
 };

@@ -1,6 +1,4 @@
-import { renderExtraLocalePrompt } from './locales/promptsExtra';
-import { renderExtraLocalePrompt2 } from './locales/promptsExtra2';
-import { getLoadedEu3PromptRenderer, type ExtraLocale2 } from './localeLoader';
+import { getLoadedPromptRenderer } from './localeLoader';
 import type { Locale } from './locale';
 
 export type PromptTemplateId =
@@ -349,18 +347,10 @@ export function renderPromptTemplate(
 ): string {
   const safeParent = /^parent_[a-f]$/.test(targetParentId) ? targetParentId : 'parent_a';
 
-  if (locale === 'fr' || locale === 'it' || locale === 'nl' || locale === 'lb' || locale === 'rm') {
-    return renderExtraLocalePrompt(id, locale, safeParent);
-  }
-  const eu3Renderer = getLoadedEu3PromptRenderer(locale);
-  if (eu3Renderer) {
-    return eu3Renderer(id, safeParent);
-  }
   if (locale !== 'de' && locale !== 'en') {
-    if (['pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'pt', 'el', 'et', 'lv', 'lt'].includes(locale)) {
-      return renderPromptTemplate(id, 'en', safeParent);
-    }
-    return renderExtraLocalePrompt2(id, locale as ExtraLocale2, safeParent);
+    const renderer = getLoadedPromptRenderer(locale);
+    if (renderer) return renderer(id, safeParent);
+    return renderPromptTemplate(id, 'en', safeParent);
   }
 
   if (locale === 'de') {

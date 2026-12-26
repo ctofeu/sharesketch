@@ -1,3 +1,5 @@
+import { LEGAL_CORE, type LegalCatalog } from '../coreLegalCatalog';
+import { buildMapWarningFormatter, buildPromptFromPack, type LocaleBundle, type PromptLocalePack } from './bundleTypes';
 import { UI_CORE, type UiCatalog } from '../coreCatalog';
 
 export const UI_ES: UiCatalog = {
@@ -119,4 +121,73 @@ export const UI_ES: UiCatalog = {
   tableSourceLinkLabel: "Revisar la tabla de cálculo en GitHub",
   statusUpdatedInOtherTab: "Los borradores se actualizaron en otra pestaña.",
   btnReloadStore: "Recargar",
+};
+
+const LEGAL_ES: LegalCatalog = {
+    ...LEGAL_CORE.en,
+    nonBindingDisclaimer: "Esbozo de escenario (no vinculante) — no es asesoramiento legal ni cálculo oficial o judicial.",
+    modelScopeNote: "El modelo generic_v1 sirve solo para probar proporciones; las reglas nacionales no se modelan en generic_v1.",
+    legalScopeNote: "ShareSketch no presta asesoramiento legal ni fiscal. Todos los valores son orientativos sin garantía.",
+    privacyTitle: "Privacidad y límites técnicos (RGPD)",
+    privacyClientOnly: "Todos los cálculos permanecen localmente en tu navegador (IndexedDB). Sin cookies ni rastreo.",
+    privacyHostingNote: "Al cargar archivos estáticos desde GitHub Pages se procesan registros técnicos estándar (IP, hora).",
+    privacyFragmentCaveat: "Los enlaces usan el fragmento URL (#s=...), que no se envía al servidor pero queda en historiales y mensajes.",
+    privacyBirthDateNote: "Para minimizar datos, usa un grupo de edad o solo el año (YYYY). Mes y día se incluyen en enlaces compartidos.",
+    privacyLlmRedaction: "ShareSketch nunca sube documentos. Antes de usar una IA externa, oculta nombres reales, NIF e IBAN.",
+    privacyFxNote: "Consulta opcional de tipos de cambio BCE solo al pulsar el botón (sin enviar ingresos ni datos del escenario).",
+};
+
+const WARNINGS_ES: Readonly<Record<string, string>> = {
+    "generic_non_binding": "Modelo proporcional genérico no vinculante (generic_v1).",
+    "at_stub_placeholder": "Marcador AT no vinculante sin fórmulas legales activas.",
+    "local_region_not_exported": "La región local se guarda solo en este dispositivo y nunca se comparte.",
+    "at_anspannung_info": "Nota sobre capacidad de ganancia imputada (AT, § 231 ABGB): no se simula automáticamente.",
+    "de_anspannung_info": "Nota sobre obligación laboral intensificada (DE, § 1603 BGB): no se simula automáticamente.",
+    "ch_anspannung_schulstufen_info": "Nota sobre ingreso hipotético (CH): no se simula automáticamente.",
+    "at_familienbonus_plus_info": "Nota fiscal (AT): Familienbonus Plus no modifica la pensión de alimentos (OGH).",
+    "gross_net_fx_applied": "Se convirtieron monedas mixtas a la divisa del cálculo.",
+    "at_spousal_sketch_info": "Esbozo pensión entre cónyuges (AT): 33 % o 40 % menos ingresos propios.",
+    "de_spousal_sketch_info": "Esbozo pensión entre cónyuges (DE): 45 % o 50 % de la diferencia tras alimentos infantiles.",
+    "ch_spousal_sketch_info": "Esbozo pensión entre cónyuges (CH): método en dos etapas protegiendo el mínimo vital.",
+    "ch_spousal_manko_info": "Déficit (Manko CH): el mínimo vital del pagador permanece protegido.",
+    "es_cgpj_info": "Referencia de España basada en las Tablas orientadoras del CGPJ (no vinculante).",
+    "es_subsistence_warning": "Aviso: los ingresos están en o por debajo del mínimo vital orientativo.",
+    "es_sonderbedarf_info": "Gastos extraordinarios (ES): se reparten por separado.",
+    "es_spousal_sketch_info": "Esbozo pensión compensatoria (ES): 30 % de la diferencia.",
+    "fallbackSuffix": "orientación no vinculante según tabla de referencia."
+};
+
+const PROMPT_PACK_ES: PromptLocalePack = {
+    role: 'Estás preparando datos JSON estrictamente anonimizados para la calculadora de escenarios «ShareSketch».',
+    privacyHeading: 'REGLAS ESTRICTAS DE PRIVACIDAD:',
+    privacyNoPii: '- NO incluyas nombres reales, direcciones, NIF/NIE/DNI, número de seguridad social, empleador, IBAN ni números de expediente.',
+    privacyNoMeta: '- NO añadas los campos "lang" ni "region".',
+    privacyJsonOnly: '- Devuelve ÚNICAMENTE un JSON válido sin texto adicional ni comentarios.',
+    privacyPseudonyms: '- Sustituye a todas las personas por seudónimos: "parent_a", "parent_b", "parent_c"... y "child_1", "child_2"...',
+    privacyBirthMin: '- Minimiza las fechas de nacimiento: prefiere "ageBracket" ("0-2" | "3-9" | "10-18" | "19+") o solo "YYYY" (opcionalmente "YYYY-MM").',
+    taskHeading: 'TAREA:',
+    incomeDocIntro: 'Analiza el justificante de ingresos adjunto (declaración de la renta, nómina o cierre anual).',
+    incomeTaskLine1: (p) => `- Extrae el año de referencia ("year") y el ingreso neto anual sostenible ("netAnnual" como entero >= 0, incluyendo pagas extraordinarias prorrateadas) para "${p}".`,
+    incomeTaskLine2: '- Si el importe exacto no es seguro, utiliza una estimación prudente redondeada a enteros.',
+    divorceIntro: 'Analiza el convenio regulador, sentencia de divorcio o acuerdo de custodia adjunto.',
+    divorceTaskLine: '- Extrae hijos anonimizados, reparto del cuidado ("careShareA" entre 0 y 1), modo de pago ("between_parents" o "direct_to_child") y, si procede, pensión compensatoria.',
+    careIntro: 'Analiza el calendario o registro de cuidado/estancias adjunto.',
+    careTaskLine: '- Convierte días o noches de cuidado en una cuota normalizada "careShareA" entre 0 y 1 (por ejemplo, 50/50 = 0.5, 4/3 = 0.5714).',
+    fullIntro: 'Analiza el texto libre o los documentos adjuntos para construir un escenario completo.',
+    fullTaskLine: '- Resume los ingresos netos anuales, porcentajes de contribución, edades y cuota de cuidado en formato ShareSketch v2.',
+    grossNetIntro: 'Analiza las nóminas o datos fiscales adjuntos para la calculadora privada Bruto→Neto de un único progenitor.',
+    grossNetLocalWarning: 'SOLO LOCAL (no compartir): este archivo sharesketch_gross_net_private no debe incluirse en enlaces #s=, códigos QR ni copias compartidas.',
+    grossNetTaskLine: '- Extrae cada fuente de ingresos como entrada en "positions" ("employed", "self_employed", "childcare_benefit", "unemployment_benefit", "other_taxable", "other_net") con "basis" ("gross"/"net"), importe y multiplicador.',
+    grossNetCountry: 'ES',
+    grossNetMultiplier: 14,
+    schemaPartialHeading: 'FORMATO JSON ESPERADO (importación parcial):',
+    schemaFullHeading: 'FORMATO JSON ESPERADO (escenario completo v2):',
+    schemaPrivateHeading: 'FORMATO JSON ESPERADO (privado, solo local):',
+};
+
+export const BUNDLE_ES: LocaleBundle = {
+  ui: UI_ES,
+  legal: LEGAL_ES,
+  formatWarning: buildMapWarningFormatter(WARNINGS_ES, "orientación fiscal no vinculante"),
+  renderPrompt: buildPromptFromPack(PROMPT_PACK_ES),
 };
