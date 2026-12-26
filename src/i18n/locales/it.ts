@@ -462,4 +462,9 @@ export const UI_IT: UiCatalog = {
   exportScopeRenumberHint: 'Gli ID vengono rinumerati in modo anonimo (nessun dato di terzi).',
   exportScopeObligationsHint: 'I figli esclusi vengono conteggiati anonimamente come ulteriori obblighi di mantenimento.',
   exportScopeQrBadge: 'Estratto filtrato',
+  exampleSelectPlaceholder: 'Carica esempio…',
+  exampleResidenz: 'Affidamento prevalente (1 figlio)',
+  exampleWechselmodell: 'Affidamento condiviso 50/50 (2 figli)',
+  examplePatchwork: 'Famiglia allargata (3 genitori, 2 figli)',
+  statusExampleLoaded: 'Esempio caricato (annullabile).',
 };

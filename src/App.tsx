@@ -23,6 +23,7 @@ const PromptLibraryModal = lazy(() =>
 const QrModal = lazy(() =>
   import('./components/QrModal').then((m) => ({ default: m.QrModal })),
 );
+import { buildExampleScenario, type ExampleScenarioId } from './domain/exampleScenarios';
 import { computeSpecialNeedsSummary } from './domain/specialNeeds';
 import {
   compactCountryForPayload,
@@ -1713,6 +1714,17 @@ export function App() {
         onDeleteSlot={handleDeleteSlot}
         onUndo={handleUndo}
         onRedo={handleRedo}
+        onLoadExample={(id: ExampleScenarioId) => {
+          commitDraftChange((prev) => {
+            const built = buildExampleScenario(id, prev.payload.modelId, prev.payload.year);
+            return {
+              ...prev,
+              countryPeriods: built.countryPeriods,
+              payload: built.payload,
+            };
+          });
+          setBanner({ tone: 'info', text: ui.statusExampleLoaded });
+        }}
       />
 
       <main id="main-content" className="main-grid">

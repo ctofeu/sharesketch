@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { type ExampleScenarioId } from '../domain/exampleScenarios';
 import { isV2RulesetLoaded, loadV2RulesetAdapter } from '../domain/rulesetRegistry';
 import { compareScenariosV2 } from '../domain/scenarioCompare';
 import type { LocalScenarioRecord, V1ScenarioPayload } from '../domain/types';
@@ -24,6 +25,7 @@ interface ScenarioSlotsBarProps {
   onDeleteSlot: (slotId: string) => void;
   onUndo: () => void;
   onRedo: () => void;
+  onLoadExample: (id: ExampleScenarioId) => void;
 }
 
 function asV2Payload(payload: V1ScenarioPayload | V2ScenarioPayload): V2ScenarioPayload {
@@ -54,6 +56,7 @@ export function ScenarioSlotsBar({
   onDeleteSlot,
   onUndo,
   onRedo,
+  onLoadExample,
 }: ScenarioSlotsBarProps) {
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareWithId, setCompareWithId] = useState<string>('');
@@ -173,6 +176,22 @@ export function ScenarioSlotsBar({
             aria-label={ui.slotLabelAria}
             onChange={(e) => onRenameActiveSlot(e.target.value)}
           />
+          <select
+            className="header-select"
+            aria-label={ui.exampleSelectPlaceholder}
+            value=""
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === 'residenz' || val === 'wechselmodell' || val === 'patchwork') {
+                onLoadExample(val);
+              }
+            }}
+          >
+            <option value="">{ui.exampleSelectPlaceholder}</option>
+            <option value="residenz">{ui.exampleResidenz}</option>
+            <option value="wechselmodell">{ui.exampleWechselmodell}</option>
+            <option value="patchwork">{ui.examplePatchwork}</option>
+          </select>
           {otherEntries.length > 0 && (
             <button
               type="button"

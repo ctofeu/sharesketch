@@ -462,4 +462,9 @@ export const UI_FR: UiCatalog = {
   exportScopeRenumberHint: 'Les identifiants sont renumérotés de manière anonyme (aucune donnée de tiers).',
   exportScopeObligationsHint: 'Les enfants exclus sont comptés anonymement comme obligations supplémentaires.',
   exportScopeQrBadge: 'Extrait filtré',
+  exampleSelectPlaceholder: 'Charger un exemple…',
+  exampleResidenz: 'Garde principale (1 enfant)',
+  exampleWechselmodell: 'Garde alternée 50/50 (2 enfants)',
+  examplePatchwork: 'Famille recomposée (3 parents, 2 enfants)',
+  statusExampleLoaded: 'Exemple chargé (annulable).',
 };

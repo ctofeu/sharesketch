@@ -462,4 +462,9 @@ export const UI_NL: UiCatalog = {
   exportScopeRenumberHint: 'ID’s worden anoniem hernummerd (geen gegevens van niet-betrokken personen).',
   exportScopeObligationsHint: 'Uitgesloten kinderen worden anoniem meegeteld als extra onderhoudsplichten.',
   exportScopeQrBadge: 'Gefilterd uittreksel',
+  exampleSelectPlaceholder: 'Voorbeeld laden…',
+  exampleResidenz: 'Hoofdverblijf (1 kind)',
+  exampleWechselmodell: 'Co-ouderschap 50/50 (2 kinderen)',
+  examplePatchwork: 'Samengesteld gezin (3 ouders, 2 kinderen)',
+  statusExampleLoaded: 'Voorbeeld geladen (ongedaan te maken).',
 };

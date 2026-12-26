@@ -462,4 +462,9 @@ export const UI_LB: UiCatalog = {
   exportScopeRenumberHint: 'IDen ginn anonym nei numeréiert (keng Date vun onbedeelegte Persounen).',
   exportScopeObligationsHint: 'Ausgeblent Kanner ginn anonym als weider Ënnerhaltsflichte berücksichtegt.',
   exportScopeQrBadge: 'Gefilterten Auszuch',
+  exampleSelectPlaceholder: 'Beispill lueden…',
+  exampleResidenz: 'Residenzmodell (1 Kand)',
+  exampleWechselmodell: 'Wiesselmodell 50/50 (2 Kanner)',
+  examplePatchwork: 'Patchwork (3 Elteren, 2 Kanner)',
+  statusExampleLoaded: 'Beispill gelueden (kann réckgängeg gemaach ginn).',
 };

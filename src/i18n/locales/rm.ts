@@ -462,4 +462,9 @@ export const UI_RM: UiCatalog = {
   exportScopeRenumberHint: 'Las IDs vegnan renumeradas anonimamain (naginas datas da terzs).',
   exportScopeObligationsHint: 'Uffants exclus vegnan quintads anonimamain sco ulteriuras obligaziuns da mantegniment.',
   exportScopeQrBadge: 'Extract filtrà',
+  exampleSelectPlaceholder: 'Chargiar exempel…',
+  exampleResidenz: 'Model da residenza (1 uffant)',
+  exampleWechselmodell: 'Tgira alternanta 50/50 (2 uffants)',
+  examplePatchwork: 'Famiglia patchwork (3 geniturs, 2 uffants)',
+  statusExampleLoaded: 'Exempel chargià (revocabel).',
 };

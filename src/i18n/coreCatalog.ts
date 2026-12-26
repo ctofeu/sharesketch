@@ -461,6 +461,11 @@ export interface UiCatalog {
   exportScopeRenumberHint: string;
   exportScopeObligationsHint: string;
   exportScopeQrBadge: string;
+  exampleSelectPlaceholder: string;
+  exampleResidenz: string;
+  exampleWechselmodell: string;
+  examplePatchwork: string;
+  statusExampleLoaded: string;
 }
 
 export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
@@ -928,6 +933,11 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     exportScopeRenumberHint: 'IDs werden anonymisiert neu nummeriert (keine Daten unbeteiligter Personen).',
     exportScopeObligationsHint: 'Ausgeblendete Kinder werden als anonyme Anzahl weiterer Unterhaltspflichten berücksichtigt.',
     exportScopeQrBadge: 'Gefilterter Auszug',
+    exampleSelectPlaceholder: 'Beispiel laden…',
+    exampleResidenz: 'Residenzmodell (1 Kind)',
+    exampleWechselmodell: 'Wechselmodell (2 Kinder)',
+    examplePatchwork: 'Patchwork (3 Eltern, 2 Kinder)',
+    statusExampleLoaded: 'Beispielszenario geladen (mit Rückgängig wiederherstellbar).',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1392,5 +1402,10 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     exportScopeRenumberHint: 'IDs are renumbered anonymously (no unrelated persons’ data included).',
     exportScopeObligationsHint: 'Excluded children are counted anonymously as additional child obligations.',
     exportScopeQrBadge: 'Filtered excerpt',
+    exampleSelectPlaceholder: 'Load example…',
+    exampleResidenz: 'Primary residence (1 child)',
+    exampleWechselmodell: 'Shared care 50/50 (2 children)',
+    examplePatchwork: 'Blended family (3 parents, 2 children)',
+    statusExampleLoaded: 'Example scenario loaded (undoable).',
   },
 };
