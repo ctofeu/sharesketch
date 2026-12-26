@@ -326,4 +326,86 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
   });
+
+  test('traps Tab focus inside modal dialogs and restores focus to trigger on Escape', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    const promptTrigger = page.locator('.share-actions button').first();
+    await promptTrigger.focus();
+    await promptTrigger.click();
+
+    const dialog = page.locator('[role="dialog"][aria-labelledby="prompt-modal-title"]');
+    await expect(dialog).toBeVisible();
+
+    const focusedInsideAfterOpen = await page.evaluate(() => {
+      const dlg = document.querySelector('[role="dialog"][aria-labelledby="prompt-modal-title"]');
+      return Boolean(dlg && document.activeElement && dlg.contains(document.activeElement));
+    });
+    expect(focusedInsideAfterOpen).toBe(true);
+
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      const stillInside = await page.evaluate(() => {
+        const dlg = document.querySelector('[role="dialog"][aria-labelledby="prompt-modal-title"]');
+        return Boolean(dlg && document.activeElement && dlg.contains(document.activeElement));
+      });
+      expect(stillInside, `Tab #${i + 1} should stay trapped in dialog`).toBe(true);
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(promptTrigger).toBeFocused();
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test('renders A4 print summary layout cleanly under print media emulation', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    await page.locator('.slots-actions select').selectOption('residenz');
+    await page.locator('header select.model-select').first().selectOption('at_v1');
+    await expect(page.locator('header .badge-model')).toContainText('at_v1');
+
+    await page.emulateMedia({ media: 'print' });
+
+    await expect(page.locator('article.print-summary-sheet')).toBeVisible();
+    await expect(page.locator('.app-header')).toBeHidden();
+    await expect(page.locator('.share-bar')).toBeHidden();
+
+    const printText = (await page.locator('article.print-summary-sheet').textContent()) ?? '';
+    expect(printText).toContain('at_v1');
+    expect(printText).not.toContain('gross_net_private');
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test('imports Markdown-fenced anonymized partial JSON via modal walkthrough', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    // Open Import JSON modal (3rd button inside .share-actions)
+    await page.locator('.share-actions button').nth(2).click();
+    const importDialog = page.locator('[role="dialog"][aria-labelledby="import-modal-title"]');
+    await expect(importDialog).toBeVisible();
+
+    const fencedJson = [
+      '```json',
+      '{ "v": 2, "partial": true, "year": 2026, "parents": { "parent_a": { "netAnnual": 54321 } } }',
+      '```',
+    ].join('\n');
+    await page.locator('#json-paste-input').fill(fencedJson);
+    await importDialog.locator('button.btn-primary').click();
+
+    await expect(importDialog).toBeHidden();
+    await expect(page.locator('#parent-a-net')).toHaveValue('54321');
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
 });

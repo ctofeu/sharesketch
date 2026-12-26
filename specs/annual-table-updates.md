@@ -57,6 +57,13 @@ Add a new year entry (e.g. `2027`) for each native engine:
 - `LI_GROSS_NET_TABLES` (AHV/IV/FAK/ALV, BVG coordination threshold, state + municipal surcharge)
 - `IE_GROSS_NET_TABLES` (PAYE bands & credits, PRSI, USC brackets & exemption)
 - `NZ_GROSS_NET_TABLES` (PAYE brackets, ACC Earners' Levy & cap)
+- `MT_GROSS_NET_TABLES` (single progressive tax bands, Class 1/2 SSC cap)
+- `IS_GROSS_NET_TABLES` (pension contribution, 3-tier combined state + municipal tax, personal credit)
+- `HR_GROSS_NET_TABLES` (MIO pension cap, personal allowance, 2-tier income tax)
+- `BA_GROSS_NET_TABLES` (FBiH employee/SE contributions, personal allowance, 10% flat tax)
+- `RS_GROSS_NET_TABLES` (capped contributions, non-taxable allowance, payroll tax + annual surtax)
+- `ME_GROSS_NET_TABLES` (Europe Now 2.0 PIO pension, 0%/9%/15% brackets)
+- `SI_GROSS_NET_TABLES` (social contributions, general allowance, 5-tier *dohodnina*)
 
 ## 3. Update & Verification Procedure
 
