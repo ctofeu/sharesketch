@@ -115,4 +115,5 @@ export const UI_DA: UiCatalog = {
   shareFallbackLabel: "Kopiér link manuelt:",
   btnNativeShare: "Del…",
   nativeShareText: "ShareSketch — anonymiseret skitse (uforpligtende)",
+  statusPresetSlotsFull: "Alle 10 lokale kladder er i brug — slet én først for at åbne en ny tom formular.",
 };

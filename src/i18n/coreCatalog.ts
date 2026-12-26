@@ -522,6 +522,7 @@ export interface UiCatalog {
   shareFallbackLabel: string;
   btnNativeShare: string;
   nativeShareText: string;
+  statusPresetSlotsFull: string;
 }
 
 export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
@@ -1050,6 +1051,7 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     shareFallbackLabel: 'Link manuell kopieren:',
     btnNativeShare: 'Teilen…',
     nativeShareText: 'ShareSketch — anonymisierte Unterhalts- & Ausgleichsskizze (unverbindlich)',
+    statusPresetSlotsFull: 'Alle 10 lokalen Entwürfe sind belegt — bitte zuerst einen Entwurf löschen, um ein neues leeres Formular zu öffnen.',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1575,5 +1577,6 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     shareFallbackLabel: 'Copy link manually:',
     btnNativeShare: 'Share…',
     nativeShareText: 'ShareSketch — anonymized maintenance & compensation sketch (non-binding)',
+    statusPresetSlotsFull: 'All 10 local draft slots are full — delete one draft first to open a new blank form.',
   },
 };

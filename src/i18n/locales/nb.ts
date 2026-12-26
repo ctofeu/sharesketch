@@ -115,4 +115,5 @@ export const UI_NB: UiCatalog = {
   shareFallbackLabel: "Kopier lenke manuelt:",
   btnNativeShare: "Del…",
   nativeShareText: "ShareSketch — anonymisert skisse (uforpliktende)",
+  statusPresetSlotsFull: "Alle 10 lokale utkast er fulle — slett ett først for å åpne et nytt tomt skjema.",
 };

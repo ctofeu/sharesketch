@@ -115,4 +115,5 @@ export const UI_FI: UiCatalog = {
   shareFallbackLabel: "Kopioi linkki manuaalisesti:",
   btnNativeShare: "Jaa…",
   nativeShareText: "ShareSketch — anonymisoitu luonnos (ei-sitova)",
+  statusPresetSlotsFull: "Kaikki 10 paikallista luonnosta ovat täynnä — poista ensin yksi avataksesi uuden tyhjän lomakkeen.",
 };

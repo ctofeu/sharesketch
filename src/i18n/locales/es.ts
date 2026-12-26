@@ -115,4 +115,5 @@ export const UI_ES: UiCatalog = {
   shareFallbackLabel: "Copiar enlace manualmente:",
   btnNativeShare: "Compartir…",
   nativeShareText: "ShareSketch — esbozo anonimizado (no vinculante)",
+  statusPresetSlotsFull: "Los 10 borradores locales están llenos — elimina uno primero para abrir un formulario vacío.",
 };

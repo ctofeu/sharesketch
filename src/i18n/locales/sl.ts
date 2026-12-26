@@ -115,4 +115,5 @@ export const UI_SL: UiCatalog = {
   shareFallbackLabel: "Ročno kopirajte povezavo:",
   btnNativeShare: "Deli…",
   nativeShareText: "ShareSketch — anonimiziran osnutek (nezavezujoč)",
+  statusPresetSlotsFull: "Vseh 10 lokalnih osnutkov je zasedenih — najprej izbrišite enega za nov prazen obrazec.",
 };

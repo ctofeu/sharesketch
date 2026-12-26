@@ -523,4 +523,5 @@ export const UI_LB: UiCatalog = {
   shareFallbackLabel: "Link manuell kopéieren:",
   btnNativeShare: "Deelen…",
   nativeShareText: "ShareSketch — anonymiséiert Skizz (onverbindlech)",
+  statusPresetSlotsFull: "All 10 lokal Entwërf si besat — läsch als éischt een fir en neit eidelt Formular.",
 };

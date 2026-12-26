@@ -523,4 +523,5 @@ export const UI_NL: UiCatalog = {
   shareFallbackLabel: "Link handmatig kopiëren:",
   btnNativeShare: "Delen…",
   nativeShareText: "ShareSketch — geanonimiseerde schets (vrijblijvend)",
+  statusPresetSlotsFull: "Alle 10 lokale concepten zijn bezet — verwijder er eerst een voor een nieuw leeg formulier.",
 };

@@ -1,4 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  parsePresetHash,
+  resolvePresetHashAction,
+  type ParsedPresetHash,
+} from './codec/presetHash';
 import { encodeShareUrl, exportScenarioJson } from './codec/shareCodec';
 import { decodeShareV2Hash, encodeShareV2Url, exportScenarioV2Json } from './codec/v2ShareCodec';
 import { PrintSummarySheet } from './components/PrintSummarySheet';
@@ -313,6 +318,12 @@ export function App() {
   const storeRef = useRef<ScenarioStore | null>(null);
   const grossNetStoreRef = useRef<GrossNetStore | null>(null);
   const hydratedRef = useRef<boolean>(false);
+  const slotsRef = useRef<LocalScenarioRecord[]>(slots);
+  slotsRef.current = slots;
+  const activeDraftRef = useRef<DraftSnapshot>(draft);
+  activeDraftRef.current = draft;
+  const activeSlotIdRef = useRef<string>(activeSlotId);
+  activeSlotIdRef.current = activeSlotId;
 
   const { payload, countryPeriods, localRegion, localLabel } = draft;
 
@@ -484,6 +495,57 @@ export function App() {
     writeStoredLocale(locale);
   }, [locale]);
 
+  const applyPresetHashToSlots = useCallback(
+    (
+      baseSlots: readonly LocalScenarioRecord[],
+      preset: ParsedPresetHash,
+      activeLocaleForMsg: Locale,
+    ): LocalScenarioRecord[] => {
+      if (preset.locale) {
+        setLocale(preset.locale);
+      }
+      if (preset.modelId !== undefined || preset.forceNew) {
+        setLoadedFromHash(true);
+      }
+      const res = resolvePresetHashAction(baseSlots, preset, {
+        country: detectedLocal.country,
+        currency: detectedLocal.currency,
+      });
+
+      if (res.action === 'locale_only') {
+        return [...baseSlots];
+      }
+      if (res.action === 'slots_full') {
+        const effectiveLocale = preset.locale ?? activeLocaleForMsg;
+        setBanner({ tone: 'warn', text: getUiCatalog(effectiveLocale).statusPresetSlotsFull });
+        return [...baseSlots];
+      }
+      if (res.action === 'select_existing') {
+        const target = baseSlots.find((s) => s.id === res.slotId);
+        if (target) {
+          setSlots([...baseSlots]);
+          applyRecordToEditor(target, true);
+        }
+        return [...baseSlots];
+      }
+      if (res.action === 'reuse_blank') {
+        const nextSlots = baseSlots.map((s) => (s.id === res.slotId ? res.record : s));
+        setSlots(nextSlots);
+        applyRecordToEditor(res.record, true);
+        if (nextSlots.length > 1) {
+          void storeRef.current?.save(res.record);
+        }
+        return nextSlots;
+      }
+      const nextSlots = [...baseSlots, res.record];
+      setSlots(nextSlots);
+      applyRecordToEditor(res.record, true);
+      void storeRef.current?.save(res.record);
+      return nextSlots;
+    },
+    [applyRecordToEditor, detectedLocal.country, detectedLocal.currency],
+  );
+
   // Initialize local store and load from URL hash (priority) or local storage
   useEffect(() => {
     let active = true;
@@ -521,6 +583,20 @@ export function App() {
         setBanner({ tone: 'error', text: getUiCatalog(locale).statusHashInvalid });
       }
 
+      const preset = parsePresetHash(hash);
+      if (preset) {
+        const seedSlots = existingSlots.length > 0 ? existingSlots : slotsRef.current;
+        if (existingSlots.length > 0 && preset.modelId === undefined && !preset.forceNew) {
+          const primary =
+            existingSlots.find((s) => s.id === DEFAULT_SCENARIO_ID) ?? existingSlots[0];
+          setSlots(existingSlots);
+          applyRecordToEditor(primary, true);
+        }
+        applyPresetHashToSlots(seedSlots, preset, locale);
+        hydratedRef.current = true;
+        return;
+      }
+
       if (existingSlots.length > 0) {
         const primary =
           existingSlots.find((s) => s.id === DEFAULT_SCENARIO_ID) ?? existingSlots[0];
@@ -538,24 +614,43 @@ export function App() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyRecordToEditor, upsertSlotInState]);
+  }, [applyPresetHashToSlots, applyRecordToEditor, upsertSlotInState]);
 
   // React to hash navigation in the same tab
   useEffect(() => {
     const onHashChange = () => {
       const hash = window.location.hash;
-      if (!hash || !hash.includes('s=')) return;
-      const decoded = decodeShareV2Hash(hash);
-      if (decoded.ok) {
-        applyImportedPayload(decoded.payload);
-        setBanner({ tone: 'info', text: ui.statusLoadedFromHash });
-      } else {
-        setBanner({ tone: 'error', text: ui.statusHashInvalid });
+      if (!hash) return;
+      if (hash.includes('s=')) {
+        const decoded = decodeShareV2Hash(hash);
+        if (decoded.ok) {
+          applyImportedPayload(decoded.payload);
+          setBanner({ tone: 'info', text: ui.statusLoadedFromHash });
+        } else {
+          setBanner({ tone: 'error', text: ui.statusHashInvalid });
+        }
+        return;
+      }
+      const preset = parsePresetHash(hash);
+      if (preset) {
+        const curDraft = activeDraftRef.current;
+        const curId = activeSlotIdRef.current;
+        const flushed = buildLocalRecord(
+          curId,
+          curDraft.payload,
+          curDraft.countryPeriods,
+          curDraft.localRegion,
+          curDraft.localLabel,
+        );
+        const currentSlots = slotsRef.current.some((s) => s.id === curId)
+          ? slotsRef.current.map((s) => (s.id === curId ? flushed : s))
+          : [...slotsRef.current, flushed];
+        applyPresetHashToSlots(currentSlots, preset, locale);
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [applyImportedPayload, ui.statusHashInvalid, ui.statusLoadedFromHash]);
+  }, [applyImportedPayload, applyPresetHashToSlots, locale, ui.statusHashInvalid, ui.statusLoadedFromHash]);
 
   // Persist active pseudonymized scenario locally after hydration (history stays strictly in RAM)
   useEffect(() => {

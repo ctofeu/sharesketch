@@ -523,4 +523,5 @@ export const UI_FR: UiCatalog = {
   shareFallbackLabel: "Copier le lien manuellement :",
   btnNativeShare: "Partager…",
   nativeShareText: "ShareSketch — esquisse anonymisée (non contraignante)",
+  statusPresetSlotsFull: "Les 10 brouillons locaux sont pleins — supprimez-en un pour ouvrir un nouveau formulaire vide.",
 };

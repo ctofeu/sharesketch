@@ -523,4 +523,5 @@ export const UI_IT: UiCatalog = {
   shareFallbackLabel: "Copia il link manualmente:",
   btnNativeShare: "Condividi…",
   nativeShareText: "ShareSketch — bozza anonimizzata (non vincolante)",
+  statusPresetSlotsFull: "Tutti i 10 spazi locali sono occupati — eliminane uno per aprire un nuovo modulo vuoto.",
 };

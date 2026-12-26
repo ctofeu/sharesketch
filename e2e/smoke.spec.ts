@@ -518,4 +518,47 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
   });
+
+  test('supports privacy-preserving hash short links (#ch/fr bookmark vs /new blank)', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/#ch/fr');
+
+    await expect(page.locator('header .badge-model')).toContainText('ch_v1 · CH');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    const parentANet = page.locator('#parent-a-net');
+    await expect(parentANet).toHaveValue('0');
+
+    // Fill the draft, then revisit #ch/fr -> Variante 1 keeps filled CH draft (1 tab)
+    await parentANet.fill('60000');
+    await parentANet.blur();
+    await page.evaluate(() => {
+      window.location.hash = '#de';
+    });
+    await expect(page.locator('header .badge-model')).toContainText('de_v1 · DE');
+    await page.evaluate(() => {
+      window.location.hash = '#ch/fr';
+    });
+    await expect(page.locator('header .badge-model')).toContainText('ch_v1 · CH');
+    await expect(parentANet).toHaveValue('60000');
+    await expect(page.locator('.slots-tab-strip [role="tab"]')).toHaveCount(2);
+
+    // #ch/fr/new opens a guaranteed blank CH draft without overwriting filled CH
+    await page.evaluate(() => {
+      window.location.hash = '#ch/fr/new';
+    });
+    await expect(parentANet).toHaveValue('0');
+    await expect(page.locator('.slots-tab-strip [role="tab"]')).toHaveCount(2);
+
+    // Repeat #ch/fr/new -> reuses existing blank CH slot (no duplicate spam)
+    await page.evaluate(() => {
+      window.location.hash = '#ch/fr/new';
+    });
+    await expect(parentANet).toHaveValue('0');
+    await expect(page.locator('.slots-tab-strip [role="tab"]')).toHaveCount(2);
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
 });

@@ -115,4 +115,5 @@ export const UI_IS: UiCatalog = {
   shareFallbackLabel: "Afrita tengil handvirkt:",
   btnNativeShare: "Deila…",
   nativeShareText: "ShareSketch — nafnlaus skissa (óbindandi)",
+  statusPresetSlotsFull: "Öll 10 staðbundnu drögin eru full — eyddu einu fyrst til að opna nýtt tómt eyðublað.",
 };

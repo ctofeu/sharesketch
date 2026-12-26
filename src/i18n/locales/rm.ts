@@ -523,4 +523,5 @@ export const UI_RM: UiCatalog = {
   shareFallbackLabel: "Copiar la colliaziun manualmain:",
   btnNativeShare: "Cundivider…",
   nativeShareText: "ShareSketch — skizza anonimisada (betg lianta)",
+  statusPresetSlotsFull: "Tuts 10 sbozs locals èn occupads — stizza emprim in per avrir in nov formular vid.",
 };
