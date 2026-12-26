@@ -1,3 +1,4 @@
+import { getManifestCurrencyForCountry } from './countryRegistry';
 import { isValidRegionCode } from './countryPeriods';
 import { calculateGenericV1 } from './engine';
 import { registerV2RulesetAdapters } from './rulesetRegistry';
@@ -174,19 +175,7 @@ const genericV2Wrapper: V2RulesetAdapter = {
     }
     return {
       ...base,
-      currency:
-        payload.currency ??
-        (payload.child.c === 'CH' || payload.child.c === 'LI'
-          ? 'CHF'
-          : payload.child.c === 'GB'
-            ? 'GBP'
-            : payload.child.c === 'US'
-              ? 'USD'
-              : payload.child.c === 'CA'
-                ? 'CAD'
-                : payload.child.c === 'AU'
-                  ? 'AUD'
-                  : 'EUR'),
+      currency: payload.currency ?? getManifestCurrencyForCountry(payload.child.c) ?? 'EUR',
       warnings,
       trace: [],
     };
@@ -233,19 +222,7 @@ const atStubV2Wrapper: V2RulesetAdapter = {
     }
     return {
       ...base,
-      currency:
-        payload.currency ??
-        (payload.child.c === 'CH' || payload.child.c === 'LI'
-          ? 'CHF'
-          : payload.child.c === 'GB'
-            ? 'GBP'
-            : payload.child.c === 'US'
-              ? 'USD'
-              : payload.child.c === 'CA'
-                ? 'CAD'
-                : payload.child.c === 'AU'
-                  ? 'AUD'
-                  : 'EUR'),
+      currency: payload.currency ?? getManifestCurrencyForCountry(payload.child.c) ?? 'EUR',
       warnings,
       trace: [],
     };

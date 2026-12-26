@@ -30,69 +30,6 @@ export type PresetHashResolution =
   | { action: 'create_new'; record: LocalScenarioRecord }
   | { action: 'slots_full' };
 
-const MODEL_META: Readonly<
-  Partial<Record<Exclude<PresetModelId, 'generic_v1'>, { country: IsoCountry; currency: CurrencyCode }>>
-> = {
-  at_v1: { country: 'AT', currency: 'EUR' },
-  de_v1: { country: 'DE', currency: 'EUR' },
-  ch_v1: { country: 'CH', currency: 'CHF' },
-  li_v1: { country: 'LI', currency: 'CHF' },
-  lu_v1: { country: 'LU', currency: 'EUR' },
-  be_v1: { country: 'BE', currency: 'EUR' },
-  it_v1: { country: 'IT', currency: 'EUR' },
-  fr_v1: { country: 'FR', currency: 'EUR' },
-  nl_v1: { country: 'NL', currency: 'EUR' },
-  ie_v1: { country: 'IE', currency: 'EUR' },
-  mt_v1: { country: 'MT', currency: 'EUR' },
-  uk_v1: { country: 'GB', currency: 'GBP' },
-  us_v1: { country: 'US', currency: 'USD' },
-  ca_v1: { country: 'CA', currency: 'CAD' },
-  au_v1: { country: 'AU', currency: 'AUD' },
-  es_v1: { country: 'ES', currency: 'EUR' },
-  nz_v1: { country: 'NZ', currency: 'NZD' },
-  dk_v1: { country: 'DK', currency: 'DKK' },
-  se_v1: { country: 'SE', currency: 'SEK' },
-  no_v1: { country: 'NO', currency: 'NOK' },
-  fi_v1: { country: 'FI', currency: 'EUR' },
-  is_v1: { country: 'IS', currency: 'ISK' },
-  hr_v1: { country: 'HR', currency: 'EUR' },
-  ba_v1: { country: 'BA', currency: 'BAM' },
-  rs_v1: { country: 'RS', currency: 'RSD' },
-  me_v1: { country: 'ME', currency: 'EUR' },
-  si_v1: { country: 'SI', currency: 'EUR' },
-};
-
-const COUNTRY_TO_MODEL: Readonly<Record<string, Exclude<PresetModelId, 'generic_v1'>>> = {
-  at: 'at_v1',
-  de: 'de_v1',
-  ch: 'ch_v1',
-  li: 'li_v1',
-  lu: 'lu_v1',
-  be: 'be_v1',
-  it: 'it_v1',
-  fr: 'fr_v1',
-  nl: 'nl_v1',
-  ie: 'ie_v1',
-  mt: 'mt_v1',
-  gb: 'uk_v1',
-  uk: 'uk_v1',
-  us: 'us_v1',
-  ca: 'ca_v1',
-  au: 'au_v1',
-  es: 'es_v1',
-  nz: 'nz_v1',
-  dk: 'dk_v1',
-  se: 'se_v1',
-  no: 'no_v1',
-  fi: 'fi_v1',
-  is: 'is_v1',
-  hr: 'hr_v1',
-  ba: 'ba_v1',
-  rs: 'rs_v1',
-  me: 'me_v1',
-  si: 'si_v1',
-};
-
 const LOCALE_SET: ReadonlySet<string> = new Set<Locale>([
   'de',
   'en',
@@ -137,11 +74,6 @@ function parseModelToken(
   if (lower === 'generic' || lower === 'generic_v1') {
     return { modelId: 'generic_v1' };
   }
-  if (lower in COUNTRY_TO_MODEL) {
-    const modelId = COUNTRY_TO_MODEL[lower];
-    const meta = MODEL_META[modelId];
-    if (meta) return { modelId, country: meta.country, currency: meta.currency };
-  }
   const manifestAliases = getManifestHashAliases();
   if (lower in manifestAliases) {
     const modelId = manifestAliases[lower];
@@ -149,11 +81,6 @@ function parseModelToken(
     if (manifest) {
       return { modelId, country: manifest.country, currency: manifest.currency };
     }
-  }
-  if (lower in MODEL_META) {
-    const modelId = lower as Exclude<PresetModelId, 'generic_v1'>;
-    const meta = MODEL_META[modelId];
-    if (meta) return { modelId, country: meta.country, currency: meta.currency };
   }
   const directManifest = getManifestByModelId(lower);
   if (directManifest) {

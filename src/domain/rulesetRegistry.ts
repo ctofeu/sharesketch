@@ -17,35 +17,7 @@ type ChildBenefitsCalculatorFn = (
 ) => ChildBenefitsSummary;
 
 function defaultCurrencyForPayload(payload: V2ScenarioPayload) {
-  return (
-    payload.currency ??
-    getManifestCurrencyForCountry(payload.child.c) ??
-    (payload.child.c === 'CH' || payload.child.c === 'LI'
-      ? 'CHF'
-      : payload.child.c === 'GB'
-        ? 'GBP'
-        : payload.child.c === 'US'
-          ? 'USD'
-          : payload.child.c === 'CA'
-            ? 'CAD'
-            : payload.child.c === 'AU'
-              ? 'AUD'
-              : payload.child.c === 'NZ'
-                ? 'NZD'
-                : payload.child.c === 'DK'
-                  ? 'DKK'
-                  : payload.child.c === 'SE'
-                    ? 'SEK'
-                    : payload.child.c === 'NO'
-                      ? 'NOK'
-                      : payload.child.c === 'IS'
-                        ? 'ISK'
-                        : payload.child.c === 'BA'
-                          ? 'BAM'
-                          : payload.child.c === 'RS'
-                            ? 'RSD'
-                            : 'EUR')
-  );
+  return payload.currency ?? getManifestCurrencyForCountry(payload.child.c) ?? 'EUR';
 }
 
 const genericV2Wrapper: V2RulesetAdapter = {

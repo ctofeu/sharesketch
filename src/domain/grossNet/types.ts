@@ -1,3 +1,4 @@
+import { getManifestByGrossNetCountry } from '../countryRegistry';
 import type { RulesetWarning } from '../rulesetAdapter';
 
 export const PRIVATE_GROSS_NET_KIND = 'sharesketch_gross_net_private' as const;
@@ -294,29 +295,11 @@ export interface PrivateGrossNetEnvelope {
 }
 
 export function defaultPaymentsForCountry(country: GrossNetCountry): 12 | 13 | 14 {
-  if (country === 'AT' || country === 'ES' || country === 'PT' || country === 'GR') return 14;
-  if (country === 'CH' || country === 'LI' || country === 'IT' || country === 'BE') return 13;
-  return 12;
+  return getManifestByGrossNetCountry(country)?.defaultPayments ?? 12;
 }
 
 export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
-  if (country === 'CH' || country === 'LI') return 'CHF';
-  if (country === 'UK') return 'GBP';
-  if (country === 'US') return 'USD';
-  if (country === 'CA') return 'CAD';
-  if (country === 'AU') return 'AUD';
-  if (country === 'NZ') return 'NZD';
-  if (country === 'DK') return 'DKK';
-  if (country === 'SE') return 'SEK';
-  if (country === 'NO') return 'NOK';
-  if (country === 'IS') return 'ISK';
-  if (country === 'BA') return 'BAM';
-  if (country === 'RS') return 'RSD';
-  if (country === 'PL') return 'PLN';
-  if (country === 'CZ') return 'CZK';
-  if (country === 'HU') return 'HUF';
-  if (country === 'RO') return 'RON';
-  return 'EUR';
+  return getManifestByGrossNetCountry(country)?.currency ?? 'EUR';
 }
 
 export function resolveChfToEurRate(rate: number | undefined): number {
@@ -334,7 +317,7 @@ export function resolveFxRateToEur(
     currency === 'CHF'
       ? input.chfToEurRate ?? input.fxRatesToEur?.CHF
       : input.fxRatesToEur?.[currency];
-  if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0.05 && candidate <= 20) {
+  if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0.0001 && candidate <= 20) {
     return candidate;
   }
   return DEFAULT_FX_TO_EUR_RATES[currency];
@@ -381,7 +364,7 @@ export function convertCurrencyAmount(
       return cur === 'CHF' ? resolveChfToEurRate(ratesOrChfRate) : DEFAULT_FX_TO_EUR_RATES[cur];
     }
     const candidate = ratesOrChfRate[cur];
-    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0.05 && candidate <= 20) {
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0.0001 && candidate <= 20) {
       return candidate;
     }
     return DEFAULT_FX_TO_EUR_RATES[cur];

@@ -35,6 +35,7 @@ import {
 import {
   convertCurrencyAmount,
   currencyForCountry,
+  GROSS_NET_POSITION_CURRENCIES,
   resolveAllFxRatesToEur,
   type AtGrossNetReliefs,
   type ChGrossNetReliefs,
@@ -118,9 +119,9 @@ function maybeWarnMixedCurrency(
   for (const w of mismatched) {
     if (w.posCurrency !== 'EUR') foreignSet.add(w.posCurrency);
   }
-  const usedForeign = (
-    ['CHF', 'USD', 'GBP', 'CAD', 'AUD', 'NZD', 'DKK', 'SEK', 'NOK', 'ISK', 'BAM', 'RSD'] as const
-  ).filter((c) => foreignSet.has(c));
+  const usedForeign = GROSS_NET_POSITION_CURRENCIES.filter(
+    (c): c is GrossNetForeignCurrency => c !== 'EUR' && foreignSet.has(c),
+  );
   const currenciesStr = usedForeign.join(', ');
   const onlyChf = usedForeign.length === 1 && usedForeign[0] === 'CHF';
 

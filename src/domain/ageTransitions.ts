@@ -16,35 +16,8 @@ export interface NextAgeTransition {
  * Returns `[]` for neutral `generic_v1` and models without explicit age-tier steps.
  */
 export function getAgeTierThresholds(modelId: RulesetModelId): readonly number[] {
-  switch (modelId) {
-    case 'at_v1':
-    case 'at_stub':
-    case 'li_v1':
-      return [6, 10, 15, 18];
-    case 'de_v1':
-    case 'ch_v1':
-    case 'lu_v1':
-    case 'nl_v1':
-    case 'us_v1':
-      return [6, 12, 18];
-    case 'se_v1':
-    case 'fi_v1':
-    case 'hr_v1':
-      return [7, 13, 18];
-    case 'no_v1':
-      return [6, 11, 15, 18];
-    case 'dk_v1':
-      return [3, 7, 15, 18];
-    case 'au_v1':
-    case 'nz_v1':
-      return [13, 18];
-    case 'ca_v1':
-      return [6, 18];
-    case 'si_v1':
-      return [6, 15, 18];
-    default:
-      return getManifestByModelId(modelId)?.ageTierThresholds ?? [];
-  }
+  const key = modelId === 'at_stub' ? 'at_v1' : modelId;
+  return getManifestByModelId(key)?.ageTierThresholds ?? [];
 }
 
 /**

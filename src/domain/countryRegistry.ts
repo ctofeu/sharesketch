@@ -1,3 +1,4 @@
+import type { GrossNetCountry } from './grossNet/types';
 import type { IsoCountry } from './types';
 import type { CurrencyCode, RulesetModelId } from './v2Types';
 
@@ -5,6 +6,7 @@ export type NationalRulesetModelId = Exclude<RulesetModelId, 'generic_v1' | 'at_
 
 export interface CountryManifestEntry {
   readonly country: IsoCountry;
+  readonly grossNetCountry: GrossNetCountry;
   readonly modelId: NationalRulesetModelId;
   readonly currency: CurrencyCode;
   readonly euMember: boolean;
@@ -19,14 +21,477 @@ export interface CountryManifestEntry {
   readonly modelLabelEn: string;
 }
 
+const WAVE_1_3_EU_MODEL_IDS = new Set<NationalRulesetModelId>([
+  'pl_v1',
+  'cz_v1',
+  'sk_v1',
+  'hu_v1',
+  'pt_v1',
+  'gr_v1',
+  'cy_v1',
+  'ro_v1',
+  'bg_v1',
+  'ee_v1',
+  'lv_v1',
+  'lt_v1',
+]);
+
 /**
- * Central manifest registry for newly added EU national models (Waves 1–3).
- * Consumed automatically by `rulesetRegistry.ts`, `tableMeta.ts`, `ageTransitions.ts`,
- * `detectCountry.ts`, `presetHash.ts`, and `App.tsx` so each new country needs minimal wiring.
+ * Central single-source-of-truth manifest registry for all 39 national models
+ * (27 EU member states + 12 non-EU jurisdictions).
+ * Consumed by `rulesetRegistry.ts`, `rulesetAdapter.ts`, `tableMeta.ts`, `ageTransitions.ts`,
+ * `detectCountry.ts`, `presetHash.ts`, `grossNet/types.ts`, and `App.tsx`.
  */
-export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
+export const COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
+  // ---- DACH (4) ----
+  {
+    country: 'AT',
+    grossNetCountry: 'AT',
+    modelId: 'at_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'dach',
+    defaultPayments: 14,
+    ageTierThresholds: [6, 10, 15, 18],
+    timezones: ['Europe/Vienna'],
+    hashAliases: ['at'],
+    tableFile: 'src/domain/rulesets/tables/atTables.ts',
+    modelLabelDe: 'Österreich · Regelbedarf (at_v1, EUR)',
+    modelLabelEn: 'Austria · Regelbedarf (at_v1, EUR)',
+  },
+  {
+    country: 'DE',
+    grossNetCountry: 'DE',
+    modelId: 'de_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'dach',
+    defaultPayments: 12,
+    ageTierThresholds: [6, 12, 18],
+    timezones: ['Europe/Berlin', 'Europe/Busingen'],
+    hashAliases: ['de'],
+    tableFile: 'src/domain/rulesets/tables/deTables.ts',
+    modelLabelDe: 'Deutschland · Düsseldorfer Tabelle (de_v1, EUR)',
+    modelLabelEn: 'Germany · Düsseldorf Table (de_v1, EUR)',
+  },
+  {
+    country: 'CH',
+    grossNetCountry: 'CH',
+    modelId: 'ch_v1',
+    currency: 'CHF',
+    euMember: false,
+    group: 'dach',
+    defaultPayments: 13,
+    defaultFxToEur: 1.06,
+    ageTierThresholds: [6, 12, 18],
+    timezones: ['Europe/Zurich'],
+    hashAliases: ['ch'],
+    tableFile: 'src/domain/rulesets/tables/chTables.ts',
+    modelLabelDe: 'Schweiz · Zweistufige Methode (ch_v1, CHF)',
+    modelLabelEn: 'Switzerland · Two-step method (ch_v1, CHF)',
+  },
+  {
+    country: 'LI',
+    grossNetCountry: 'LI',
+    modelId: 'li_v1',
+    currency: 'CHF',
+    euMember: false,
+    group: 'dach',
+    defaultPayments: 13,
+    defaultFxToEur: 1.06,
+    ageTierThresholds: [6, 10, 15, 18],
+    timezones: ['Europe/Vaduz'],
+    hashAliases: ['li'],
+    tableFile: 'src/domain/rulesets/tables/liTables.ts',
+    modelLabelDe: 'Liechtenstein · ABGB (li_v1, CHF)',
+    modelLabelEn: 'Liechtenstein · ABGB (li_v1, CHF)',
+  },
+  // ---- Europe legacy (19: 13 EU + 6 non-EU) ----
+  {
+    country: 'LU',
+    grossNetCountry: 'LU',
+    modelId: 'lu_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [6, 12, 18],
+    timezones: ['Europe/Luxembourg'],
+    hashAliases: ['lu'],
+    tableFile: 'src/domain/rulesets/tables/luTables.ts',
+    modelLabelDe: 'Luxemburg · CC (lu_v1, EUR)',
+    modelLabelEn: 'Luxembourg · CC (lu_v1, EUR)',
+  },
+  {
+    country: 'BE',
+    grossNetCountry: 'BE',
+    modelId: 'be_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 13,
+    ageTierThresholds: [],
+    timezones: ['Europe/Brussels'],
+    hashAliases: ['be'],
+    tableFile: 'src/domain/rulesets/tables/beTables.ts',
+    modelLabelDe: 'Belgien · Methode Renard (be_v1, EUR)',
+    modelLabelEn: 'Belgium · Renard method (be_v1, EUR)',
+  },
+  {
+    country: 'IT',
+    grossNetCountry: 'IT',
+    modelId: 'it_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 13,
+    ageTierThresholds: [],
+    timezones: ['Europe/Rome'],
+    hashAliases: ['it'],
+    tableFile: 'src/domain/rulesets/tables/itTables.ts',
+    modelLabelDe: 'Italien · CC (it_v1, EUR)',
+    modelLabelEn: 'Italy · CC (it_v1, EUR)',
+  },
+  {
+    country: 'FR',
+    grossNetCountry: 'FR',
+    modelId: 'fr_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [],
+    timezones: ['Europe/Paris'],
+    hashAliases: ['fr'],
+    tableFile: 'src/domain/rulesets/tables/frTables.ts',
+    modelLabelDe: 'Frankreich · Barème (fr_v1, EUR)',
+    modelLabelEn: 'France · Barème (fr_v1, EUR)',
+  },
+  {
+    country: 'NL',
+    grossNetCountry: 'NL',
+    modelId: 'nl_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [6, 12, 18],
+    timezones: ['Europe/Amsterdam'],
+    hashAliases: ['nl'],
+    tableFile: 'src/domain/rulesets/tables/nlTables.ts',
+    modelLabelDe: 'Niederlande · Tremanorm (nl_v1, EUR)',
+    modelLabelEn: 'Netherlands · Tremanorm (nl_v1, EUR)',
+  },
+  {
+    country: 'IE',
+    grossNetCountry: 'IE',
+    modelId: 'ie_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [],
+    timezones: ['Europe/Dublin'],
+    hashAliases: ['ie'],
+    tableFile: 'src/domain/rulesets/tables/ieTables.ts',
+    modelLabelDe: 'Irland · Family Law Act (ie_v1, EUR)',
+    modelLabelEn: 'Ireland · Family Law Act (ie_v1, EUR)',
+  },
+  {
+    country: 'MT',
+    grossNetCountry: 'MT',
+    modelId: 'mt_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [],
+    timezones: ['Europe/Malta'],
+    hashAliases: ['mt'],
+    tableFile: 'src/domain/rulesets/tables/mtTables.ts',
+    modelLabelDe: 'Malta · Civil Code (mt_v1, EUR)',
+    modelLabelEn: 'Malta · Civil Code (mt_v1, EUR)',
+  },
+  {
+    country: 'ES',
+    grossNetCountry: 'ES',
+    modelId: 'es_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 14,
+    ageTierThresholds: [],
+    timezones: ['Europe/Madrid', 'Atlantic/Canary', 'Africa/Ceuta'],
+    hashAliases: ['es'],
+    tableFile: 'src/domain/rulesets/tables/esTables.ts',
+    modelLabelDe: 'Spanien · CGPJ (es_v1, EUR)',
+    modelLabelEn: 'Spain · CGPJ (es_v1, EUR)',
+  },
+  {
+    country: 'DK',
+    grossNetCountry: 'DK',
+    modelId: 'dk_v1',
+    currency: 'DKK',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    defaultFxToEur: 0.134,
+    ageTierThresholds: [3, 7, 15, 18],
+    timezones: ['Europe/Copenhagen'],
+    hashAliases: ['dk'],
+    tableFile: 'src/domain/rulesets/tables/dkTables.ts',
+    modelLabelDe: 'Dänemark · Normalbidrag (dk_v1, DKK)',
+    modelLabelEn: 'Denmark · Normalbidrag (dk_v1, DKK)',
+  },
+  {
+    country: 'SE',
+    grossNetCountry: 'SE',
+    modelId: 'se_v1',
+    currency: 'SEK',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    defaultFxToEur: 0.088,
+    ageTierThresholds: [7, 13, 18],
+    timezones: ['Europe/Stockholm'],
+    hashAliases: ['se'],
+    tableFile: 'src/domain/rulesets/tables/seTables.ts',
+    modelLabelDe: 'Schweden · Försäkringskassan (se_v1, SEK)',
+    modelLabelEn: 'Sweden · Försäkringskassan (se_v1, SEK)',
+  },
+  {
+    country: 'NO',
+    grossNetCountry: 'NO',
+    modelId: 'no_v1',
+    currency: 'NOK',
+    euMember: false,
+    group: 'europe',
+    defaultPayments: 12,
+    defaultFxToEur: 0.086,
+    ageTierThresholds: [6, 11, 15, 18],
+    timezones: ['Europe/Oslo'],
+    hashAliases: ['no'],
+    tableFile: 'src/domain/rulesets/tables/noTables.ts',
+    modelLabelDe: 'Norwegen · NAV (no_v1, NOK)',
+    modelLabelEn: 'Norway · NAV (no_v1, NOK)',
+  },
+  {
+    country: 'FI',
+    grossNetCountry: 'FI',
+    modelId: 'fi_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [7, 13, 18],
+    timezones: ['Europe/Helsinki', 'Europe/Mariehamn'],
+    hashAliases: ['fi'],
+    tableFile: 'src/domain/rulesets/tables/fiTables.ts',
+    modelLabelDe: 'Finnland · OM (fi_v1, EUR)',
+    modelLabelEn: 'Finland · OM (fi_v1, EUR)',
+  },
+  {
+    country: 'IS',
+    grossNetCountry: 'IS',
+    modelId: 'is_v1',
+    currency: 'ISK',
+    euMember: false,
+    group: 'europe',
+    defaultPayments: 12,
+    defaultFxToEur: 0.0067,
+    ageTierThresholds: [],
+    timezones: ['Atlantic/Reykjavik'],
+    hashAliases: ['is'],
+    tableFile: 'src/domain/rulesets/tables/isTables.ts',
+    modelLabelDe: 'Island · Grunnlífeyrir (is_v1, ISK)',
+    modelLabelEn: 'Iceland · Grunnlífeyrir (is_v1, ISK)',
+  },
+  {
+    country: 'HR',
+    grossNetCountry: 'HR',
+    modelId: 'hr_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [7, 13, 18],
+    timezones: ['Europe/Zagreb'],
+    hashAliases: ['hr'],
+    tableFile: 'src/domain/rulesets/tables/hrTables.ts',
+    modelLabelDe: 'Kroatien · Obiteljski zakon (hr_v1, EUR)',
+    modelLabelEn: 'Croatia · Obiteljski zakon (hr_v1, EUR)',
+  },
+  {
+    country: 'BA',
+    grossNetCountry: 'BA',
+    modelId: 'ba_v1',
+    currency: 'BAM',
+    euMember: false,
+    group: 'europe',
+    defaultPayments: 12,
+    defaultFxToEur: 0.5113,
+    ageTierThresholds: [],
+    timezones: ['Europe/Sarajevo'],
+    hashAliases: ['ba'],
+    tableFile: 'src/domain/rulesets/tables/baTables.ts',
+    modelLabelDe: 'Bosnien und Herzegowina · PZ (ba_v1, BAM)',
+    modelLabelEn: 'Bosnia & Herzegovina · PZ (ba_v1, BAM)',
+  },
+  {
+    country: 'RS',
+    grossNetCountry: 'RS',
+    modelId: 'rs_v1',
+    currency: 'RSD',
+    euMember: false,
+    group: 'europe',
+    defaultPayments: 12,
+    defaultFxToEur: 0.00855,
+    ageTierThresholds: [],
+    timezones: ['Europe/Belgrade'],
+    hashAliases: ['rs'],
+    tableFile: 'src/domain/rulesets/tables/rsTables.ts',
+    modelLabelDe: 'Serbien · Porodični zakon (rs_v1, RSD)',
+    modelLabelEn: 'Serbia · Porodični zakon (rs_v1, RSD)',
+  },
+  {
+    country: 'ME',
+    grossNetCountry: 'ME',
+    modelId: 'me_v1',
+    currency: 'EUR',
+    euMember: false,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [],
+    timezones: ['Europe/Podgorica'],
+    hashAliases: ['me'],
+    tableFile: 'src/domain/rulesets/tables/meTables.ts',
+    modelLabelDe: 'Montenegro · Porodični zakon (me_v1, EUR)',
+    modelLabelEn: 'Montenegro · Porodični zakon (me_v1, EUR)',
+  },
+  {
+    country: 'SI',
+    grossNetCountry: 'SI',
+    modelId: 'si_v1',
+    currency: 'EUR',
+    euMember: true,
+    group: 'europe',
+    defaultPayments: 12,
+    ageTierThresholds: [6, 15, 18],
+    timezones: ['Europe/Ljubljana'],
+    hashAliases: ['si'],
+    tableFile: 'src/domain/rulesets/tables/siTables.ts',
+    modelLabelDe: 'Slowenien · DZ (si_v1, EUR)',
+    modelLabelEn: 'Slovenia · DZ (si_v1, EUR)',
+  },
+  {
+    country: 'GB',
+    grossNetCountry: 'UK',
+    modelId: 'uk_v1',
+    currency: 'GBP',
+    euMember: false,
+    group: 'europe',
+    defaultPayments: 12,
+    defaultFxToEur: 1.17,
+    ageTierThresholds: [],
+    timezones: ['Europe/London', 'Europe/Belfast'],
+    hashAliases: ['gb', 'uk'],
+    tableFile: 'src/domain/rulesets/tables/ukTables.ts',
+    modelLabelDe: 'Vereinigtes Königreich · CMS (uk_v1, GBP)',
+    modelLabelEn: 'United Kingdom · CMS (uk_v1, GBP)',
+  },
+  // ---- Global (4) ----
+  {
+    country: 'US',
+    grossNetCountry: 'US',
+    modelId: 'us_v1',
+    currency: 'USD',
+    euMember: false,
+    group: 'global',
+    defaultPayments: 12,
+    defaultFxToEur: 0.92,
+    ageTierThresholds: [6, 12, 18],
+    timezones: [
+      'America/New_York',
+      'America/Chicago',
+      'America/Denver',
+      'America/Los_Angeles',
+      'America/Phoenix',
+      'America/Anchorage',
+      'Pacific/Honolulu',
+      'America/Detroit',
+      'America/Indiana/Indianapolis',
+      'America/Boise',
+    ],
+    hashAliases: ['us'],
+    tableFile: 'src/domain/rulesets/tables/usTables.ts',
+    modelLabelDe: 'USA · Income Shares (us_v1, USD)',
+    modelLabelEn: 'United States · Income Shares (us_v1, USD)',
+  },
+  {
+    country: 'CA',
+    grossNetCountry: 'CA',
+    modelId: 'ca_v1',
+    currency: 'CAD',
+    euMember: false,
+    group: 'global',
+    defaultPayments: 12,
+    defaultFxToEur: 0.67,
+    ageTierThresholds: [6, 18],
+    timezones: [
+      'America/Toronto',
+      'America/Vancouver',
+      'America/Montreal',
+      'America/Edmonton',
+      'America/Winnipeg',
+      'America/Halifax',
+      'America/St_Johns',
+      'America/Regina',
+      'America/Moncton',
+      'America/Whitehorse',
+      'America/Yellowknife',
+      'America/Iqaluit',
+    ],
+    hashAliases: ['ca'],
+    tableFile: 'src/domain/rulesets/tables/caTables.ts',
+    modelLabelDe: 'Kanada · Federal Guidelines (ca_v1, CAD)',
+    modelLabelEn: 'Canada · Federal Guidelines (ca_v1, CAD)',
+  },
+  {
+    country: 'AU',
+    grossNetCountry: 'AU',
+    modelId: 'au_v1',
+    currency: 'AUD',
+    euMember: false,
+    group: 'global',
+    defaultPayments: 12,
+    defaultFxToEur: 0.61,
+    ageTierThresholds: [13, 18],
+    timezones: [],
+    hashAliases: ['au'],
+    tableFile: 'src/domain/rulesets/tables/auTables.ts',
+    modelLabelDe: 'Australien · Services Australia (au_v1, AUD)',
+    modelLabelEn: 'Australia · Services Australia (au_v1, AUD)',
+  },
+  {
+    country: 'NZ',
+    grossNetCountry: 'NZ',
+    modelId: 'nz_v1',
+    currency: 'NZD',
+    euMember: false,
+    group: 'global',
+    defaultPayments: 12,
+    defaultFxToEur: 0.56,
+    ageTierThresholds: [13, 18],
+    timezones: ['Pacific/Auckland', 'Pacific/Chatham'],
+    hashAliases: ['nz'],
+    tableFile: 'src/domain/rulesets/tables/nzTables.ts',
+    modelLabelDe: 'Neuseeland · IRD (nz_v1, NZD)',
+    modelLabelEn: 'New Zealand · IRD (nz_v1, NZD)',
+  },
+  // ---- EU Waves 1–3 (12) ----
   {
     country: 'PL',
+    grossNetCountry: 'PL',
     modelId: 'pl_v1',
     currency: 'PLN',
     euMember: true,
@@ -42,6 +507,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'CZ',
+    grossNetCountry: 'CZ',
     modelId: 'cz_v1',
     currency: 'CZK',
     euMember: true,
@@ -57,6 +523,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'SK',
+    grossNetCountry: 'SK',
     modelId: 'sk_v1',
     currency: 'EUR',
     euMember: true,
@@ -71,6 +538,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'HU',
+    grossNetCountry: 'HU',
     modelId: 'hu_v1',
     currency: 'HUF',
     euMember: true,
@@ -86,6 +554,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'PT',
+    grossNetCountry: 'PT',
     modelId: 'pt_v1',
     currency: 'EUR',
     euMember: true,
@@ -100,6 +569,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'GR',
+    grossNetCountry: 'GR',
     modelId: 'gr_v1',
     currency: 'EUR',
     euMember: true,
@@ -114,6 +584,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'CY',
+    grossNetCountry: 'CY',
     modelId: 'cy_v1',
     currency: 'EUR',
     euMember: true,
@@ -128,6 +599,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'RO',
+    grossNetCountry: 'RO',
     modelId: 'ro_v1',
     currency: 'RON',
     euMember: true,
@@ -143,6 +615,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'BG',
+    grossNetCountry: 'BG',
     modelId: 'bg_v1',
     currency: 'EUR',
     euMember: true,
@@ -157,6 +630,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'EE',
+    grossNetCountry: 'EE',
     modelId: 'ee_v1',
     currency: 'EUR',
     euMember: true,
@@ -171,6 +645,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'LV',
+    grossNetCountry: 'LV',
     modelId: 'lv_v1',
     currency: 'EUR',
     euMember: true,
@@ -185,6 +660,7 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
   {
     country: 'LT',
+    grossNetCountry: 'LT',
     modelId: 'lt_v1',
     currency: 'EUR',
     euMember: true,
@@ -199,18 +675,53 @@ export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] = [
   },
 ];
 
+/**
+ * Subset of the 12 EU national models added in Waves 1–3.
+ * Preserved so `App.tsx` keeps using localized `ui.model*Option` labels for legacy countries.
+ */
+export const NEW_EU_COUNTRY_MANIFESTS: readonly CountryManifestEntry[] =
+  COUNTRY_MANIFESTS.filter((entry) => WAVE_1_3_EU_MODEL_IDS.has(entry.modelId));
+
+const BY_MODEL_ID = new Map<string, CountryManifestEntry>(
+  COUNTRY_MANIFESTS.map((entry) => [entry.modelId, entry]),
+);
+const BY_COUNTRY = new Map<string, CountryManifestEntry>(
+  COUNTRY_MANIFESTS.map((entry) => [entry.country, entry]),
+);
+const BY_GROSS_NET_COUNTRY = new Map<string, CountryManifestEntry>(
+  COUNTRY_MANIFESTS.map((entry) => [entry.grossNetCountry, entry]),
+);
+
+const TIMEZONE_MAP: Record<string, IsoCountry> = {};
+const HASH_ALIAS_MAP: Record<string, NationalRulesetModelId> = {};
+for (const entry of COUNTRY_MANIFESTS) {
+  for (const tz of entry.timezones) {
+    TIMEZONE_MAP[tz] = entry.country;
+  }
+  HASH_ALIAS_MAP[entry.country.toLowerCase()] = entry.modelId;
+  for (const alias of entry.hashAliases) {
+    HASH_ALIAS_MAP[alias.toLowerCase()] = entry.modelId;
+  }
+}
+
 export function getManifestByModelId(
   modelId: string,
 ): CountryManifestEntry | undefined {
-  return NEW_EU_COUNTRY_MANIFESTS.find((entry) => entry.modelId === modelId);
+  return BY_MODEL_ID.get(modelId);
 }
 
 export function getManifestByCountry(
   country: string | undefined,
 ): CountryManifestEntry | undefined {
   if (!country) return undefined;
-  const upper = country.trim().toUpperCase();
-  return NEW_EU_COUNTRY_MANIFESTS.find((entry) => entry.country === upper);
+  return BY_COUNTRY.get(country.trim().toUpperCase());
+}
+
+export function getManifestByGrossNetCountry(
+  country: string | undefined,
+): CountryManifestEntry | undefined {
+  if (!country) return undefined;
+  return BY_GROSS_NET_COUNTRY.get(country.trim().toUpperCase());
 }
 
 export function getManifestCurrencyForCountry(
@@ -220,22 +731,9 @@ export function getManifestCurrencyForCountry(
 }
 
 export function getManifestTimezones(): Readonly<Record<string, IsoCountry>> {
-  const map: Record<string, IsoCountry> = {};
-  for (const entry of NEW_EU_COUNTRY_MANIFESTS) {
-    for (const tz of entry.timezones) {
-      map[tz] = entry.country;
-    }
-  }
-  return map;
+  return TIMEZONE_MAP;
 }
 
-export function getManifestHashAliases(): Readonly<Record<string, Exclude<RulesetModelId, 'generic_v1' | 'at_stub'>>> {
-  const map: Record<string, Exclude<RulesetModelId, 'generic_v1' | 'at_stub'>> = {};
-  for (const entry of NEW_EU_COUNTRY_MANIFESTS) {
-    map[entry.country.toLowerCase()] = entry.modelId;
-    for (const alias of entry.hashAliases) {
-      map[alias.toLowerCase()] = entry.modelId;
-    }
-  }
-  return map;
+export function getManifestHashAliases(): Readonly<Record<string, NationalRulesetModelId>> {
+  return HASH_ALIAS_MAP;
 }
