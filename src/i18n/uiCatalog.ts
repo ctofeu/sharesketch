@@ -424,6 +424,17 @@ export interface UiCatalog {
   collapseLabel: string;
   deltaPositivePrefix: string;
   deltaNegativePrefix: string;
+  exportScopeLabel: string;
+  exportScopeAll: string;
+  exportScopeGroupChildren: string;
+  exportScopeGroupParents: string;
+  exportScopeChildPrefix: string;
+  exportScopeParentPrefix: string;
+  exportScopeIncludedPrefix: string;
+  exportScopeExcludedPrefix: string;
+  exportScopeRenumberHint: string;
+  exportScopeObligationsHint: string;
+  exportScopeQrBadge: string;
 }
 
 export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
@@ -848,6 +859,17 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     collapseLabel: 'einklappen',
     deltaPositivePrefix: 'Positiv',
     deltaNegativePrefix: 'Negativ',
+    exportScopeLabel: 'Export-Fokus',
+    exportScopeAll: 'Alles (vollständig)',
+    exportScopeGroupChildren: 'Nur ein Kind',
+    exportScopeGroupParents: 'Fokus Elternteil',
+    exportScopeChildPrefix: 'Nur',
+    exportScopeParentPrefix: 'Fokus',
+    exportScopeIncludedPrefix: 'Enthält:',
+    exportScopeExcludedPrefix: 'Ausgeblendet:',
+    exportScopeRenumberHint: 'IDs werden anonymisiert neu nummeriert (keine Daten unbeteiligter Personen).',
+    exportScopeObligationsHint: 'Ausgeblendete Kinder werden als anonyme Anzahl weiterer Unterhaltspflichten berücksichtigt.',
+    exportScopeQrBadge: 'Gefilterter Auszug',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1269,6 +1291,17 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     collapseLabel: 'collapse',
     deltaPositivePrefix: 'Positive',
     deltaNegativePrefix: 'Negative',
+    exportScopeLabel: 'Export scope',
+    exportScopeAll: 'Everything (full scenario)',
+    exportScopeGroupChildren: 'Single child only',
+    exportScopeGroupParents: 'Focus on parent',
+    exportScopeChildPrefix: 'Only',
+    exportScopeParentPrefix: 'Focus',
+    exportScopeIncludedPrefix: 'Includes:',
+    exportScopeExcludedPrefix: 'Excluded:',
+    exportScopeRenumberHint: 'IDs are renumbered anonymously (no unrelated persons’ data included).',
+    exportScopeObligationsHint: 'Excluded children are counted anonymously as additional child obligations.',
+    exportScopeQrBadge: 'Filtered excerpt',
   },
   fr: UI_FR,
   it: UI_IT,

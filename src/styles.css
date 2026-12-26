@@ -1289,6 +1289,41 @@ textarea:focus-visible {
   border-top: 1px dashed var(--border);
 }
 
+.share-scope-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.share-scope-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.share-scope-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--info-border);
+  background: var(--primary-soft);
+  color: var(--info-text);
+  font-size: 0.8rem;
+}
+
+.share-scope-summary .hint-text {
+  color: var(--info-text);
+  opacity: 0.9;
+}
+
 .share-backup-details summary {
   cursor: pointer;
   font-size: 0.78rem;

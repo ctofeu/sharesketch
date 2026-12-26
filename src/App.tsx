@@ -37,6 +37,12 @@ import {
   genericV1Adapter,
   type RulesetModelId,
 } from './domain/rulesetAdapter';
+import {
+  buildScopedExportPayload,
+  encodeExportScopeKey,
+  listAvailableExportScopes,
+  type ExportScope,
+} from './domain/scopedExport';
 import { mergePartialImport, type V2PartialImportPayload } from './domain/partialImport';
 import {
   DEFAULT_COUNTRY,
@@ -238,6 +244,7 @@ export function App() {
   );
 
   const [showMonthly, setShowMonthly] = useState<boolean>(false);
+  const [exportScope, setExportScope] = useState<ExportScope>({ kind: 'all' });
   const [storageBackend, setStorageBackend] = useState<StorageBackend | null>(null);
   const [banner, setBanner] = useState<StatusBanner | null>(null);
   const [isQrOpen, setIsQrOpen] = useState<boolean>(false);
@@ -262,9 +269,78 @@ export function App() {
 
   const { payload, countryPeriods, localRegion, localLabel } = draft;
 
+  const activeAdapter = useMemo(
+    () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
+    [payload.modelId],
+  );
+  const primaryCountry = countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
+  const normalizedLocalRegion = normalizeRegionCode(localRegion);
+  const v2Result = useMemo(
+    () => calculateScenarioWithAdapter(payload, { localRegion: normalizedLocalRegion }),
+    [payload, normalizedLocalRegion],
+  );
+  const activeCurrency: CurrencyCode = v2Result.currency;
+  const childBenefits = useMemo(
+    () =>
+      computeChildBenefitsSummary(payload, v2Result, {
+        localRegion: normalizedLocalRegion,
+      }),
+    [payload, v2Result, normalizedLocalRegion],
+  );
+  const specialNeeds = useMemo(
+    () => computeSpecialNeedsSummary(payload, activeCurrency),
+    [payload, activeCurrency],
+  );
+
+  const availableExportScopes = useMemo(
+    () => listAvailableExportScopes(payload),
+    [payload],
+  );
+  const effectiveExportScope: ExportScope = useMemo(() => {
+    const key = encodeExportScopeKey(exportScope);
+    if (key === 'all') return { kind: 'all' };
+    return availableExportScopes.some((s) => encodeExportScopeKey(s) === key)
+      ? exportScope
+      : { kind: 'all' };
+  }, [availableExportScopes, exportScope]);
+  const scopedExport = useMemo(
+    () => buildScopedExportPayload(payload, effectiveExportScope),
+    [payload, effectiveExportScope],
+  );
+  const exportPayload = scopedExport.payload;
+  const exportResult = useMemo(
+    () =>
+      scopedExport.summary.isFiltered
+        ? calculateScenarioWithAdapter(exportPayload, { localRegion: normalizedLocalRegion })
+        : v2Result,
+    [scopedExport.summary.isFiltered, exportPayload, normalizedLocalRegion, v2Result],
+  );
+  const exportChildBenefits = useMemo(
+    () =>
+      scopedExport.summary.isFiltered
+        ? computeChildBenefitsSummary(exportPayload, exportResult, {
+            localRegion: normalizedLocalRegion,
+          })
+        : childBenefits,
+    [
+      scopedExport.summary.isFiltered,
+      exportPayload,
+      exportResult,
+      normalizedLocalRegion,
+      childBenefits,
+    ],
+  );
+  const exportSpecialNeeds = useMemo(
+    () =>
+      scopedExport.summary.isFiltered
+        ? computeSpecialNeedsSummary(exportPayload, exportResult.currency)
+        : specialNeeds,
+    [scopedExport.summary.isFiltered, exportPayload, exportResult.currency, specialNeeds],
+  );
+
   useEffect(() => {
     setPrintQr({ dataUrl: null, tooLong: false });
-  }, [payload]);
+  }, [exportPayload]);
 
   useEffect(() => {
     if (printTrigger === 0) return;
@@ -471,29 +547,6 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeSlotId, grossNetModalParentId, handleRedo, handleUndo, historyMap, isImportOpen, isQrOpen]);
 
-  const activeAdapter = useMemo(
-    () => getRulesetAdapter(payload.modelId) ?? genericV1Adapter,
-    [payload.modelId],
-  );
-  const primaryCountry = countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
-  const normalizedLocalRegion = normalizeRegionCode(localRegion);
-  const v2Result = useMemo(
-    () => calculateScenarioWithAdapter(payload, { localRegion: normalizedLocalRegion }),
-    [payload, normalizedLocalRegion],
-  );
-  const activeCurrency: CurrencyCode = v2Result.currency;
-  const childBenefits = useMemo(
-    () =>
-      computeChildBenefitsSummary(payload, v2Result, {
-        localRegion: normalizedLocalRegion,
-      }),
-    [payload, v2Result, normalizedLocalRegion],
-  );
-  const specialNeeds = useMemo(
-    () => computeSpecialNeedsSummary(payload, activeCurrency),
-    [payload, activeCurrency],
-  );
-
   const flushActiveRecord = useCallback((): LocalScenarioRecord => {
     const record = buildLocalRecord(activeSlotId, payload, countryPeriods, localRegion, localLabel);
     upsertSlotInState(record);
@@ -506,6 +559,7 @@ export function App() {
     flushActiveRecord();
     const target = slots.find((s) => s.id === slotId);
     if (!target) return;
+    setExportScope({ kind: 'all' });
     applyRecordToEditor(target, false);
   };
 
@@ -1261,6 +1315,7 @@ export function App() {
     };
     commitDraftChange(() => freshDraft);
     setShowMonthly(false);
+    setExportScope({ kind: 'all' });
     setBanner(null);
     if (window.location.hash) {
       window.history.replaceState(null, '', getBaseUrlWithoutHash());
@@ -1275,13 +1330,21 @@ export function App() {
   };
 
   const handleExportJson = () => {
-    const v1Compat = toV1IfCompatible(payload);
-    const json = v1Compat ? exportScenarioJson(v1Compat, true) : exportScenarioV2Json(payload, true);
+    const v1Compat = toV1IfCompatible(exportPayload);
+    const json = v1Compat
+      ? exportScenarioJson(v1Compat, true)
+      : exportScenarioV2Json(exportPayload, true);
+    const scopeSuffix =
+      effectiveExportScope.kind === 'child'
+        ? `-${effectiveExportScope.childId}`
+        : effectiveExportScope.kind === 'parent'
+          ? `-${effectiveExportScope.parentId}`
+          : '';
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sharesketch-${payload.year}.json`;
+    a.download = `sharesketch-${exportPayload.year}${scopeSuffix}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1291,8 +1354,10 @@ export function App() {
 
   const handleCopyUrl = async () => {
     const base = getBaseUrlWithoutHash();
-    const v1Compat = toV1IfCompatible(payload);
-    const encoded = v1Compat ? encodeShareUrl(v1Compat, base) : encodeShareV2Url(payload, base);
+    const v1Compat = toV1IfCompatible(exportPayload);
+    const encoded = v1Compat
+      ? encodeShareUrl(v1Compat, base)
+      : encodeShareV2Url(exportPayload, base);
     if (!encoded.ok) {
       setBanner({ tone: 'warn', text: ui.statusUrlTooLong });
       return;
@@ -1310,12 +1375,12 @@ export function App() {
 
   const handlePrint = async () => {
     const baseUrl = getBaseUrlWithoutHash();
-    const v1Compat = toV1IfCompatible(payload);
+    const v1Compat = toV1IfCompatible(exportPayload);
     try {
       const { generateShareQrSvg, generateShareV2QrSvg } = await import('./codec/qrExport');
       const res = v1Compat
         ? await generateShareQrSvg(v1Compat, baseUrl)
-        : await generateShareV2QrSvg(payload, baseUrl);
+        : await generateShareV2QrSvg(exportPayload, baseUrl);
       if (res.ok) {
         setPrintQr({
           dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(res.svg)}`,
@@ -1378,6 +1443,7 @@ export function App() {
     setDraft(freshDraft);
     setHistoryMap(initSlotHistory(createHistoryMap(), DEFAULT_SCENARIO_ID, freshDraft));
     setShowMonthly(false);
+    setExportScope({ kind: 'all' });
     setBanner({ tone: 'ok', text: ui.statusAllLocalDataCleared });
   };
 
@@ -1577,6 +1643,11 @@ export function App() {
 
       <ShareBar
         ui={ui}
+        locale={locale}
+        availableScopes={availableExportScopes}
+        activeScope={effectiveExportScope}
+        scopedSummary={scopedExport.summary}
+        onChangeScope={setExportScope}
         onOpenPrompts={() => setIsPromptsOpen(true)}
         onExportJson={handleExportJson}
         onOpenImportJson={() => setIsImportOpen(true)}
@@ -1607,8 +1678,9 @@ export function App() {
       <Suspense fallback={null}>
         {isQrOpen && (
           <QrModal
-            payload={payload}
+            payload={exportPayload}
             baseUrl={getBaseUrlWithoutHash()}
+            isScoped={scopedExport.summary.isFiltered}
             ui={ui}
             onClose={() => setIsQrOpen(false)}
             onFallbackExportJson={handleExportJson}
@@ -1664,13 +1736,13 @@ export function App() {
       </Suspense>
 
       <PrintSummarySheet
-        payload={payload}
-        result={v2Result}
-        childBenefits={childBenefits}
-        specialNeeds={specialNeeds}
+        payload={exportPayload}
+        result={exportResult}
+        childBenefits={exportChildBenefits}
+        specialNeeds={exportSpecialNeeds}
         primaryCountry={primaryCountry}
         localRegion={normalizedLocalRegion}
-        localLabel={localLabel}
+        localLabel={scopedExport.summary.isFiltered ? undefined : localLabel}
         locale={locale}
         ui={ui}
         qrDataUrl={printQr.dataUrl}

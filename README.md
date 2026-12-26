@@ -18,7 +18,8 @@ Client-only scenario and compensation sketch calculator for income shares, care 
 - **Sharing & local-only backup:**
   - URL hash (`#s=z.<base64url(deflate-raw(json))>`, 2500-char guard with `cp` trimming & JSON fallback) and SVG QR code (`errorCorrectionLevel: "L"`).
   - Backward-compatible `v: 1` export when no V2-only features are active; strict validation for `v: 1`, `v: 2`, and `partial: true` imports (stripping optional Markdown code fences).
-  - Separate local-only **Store Backup (JSON)** (includes local `region`/`label`; rejected by share importers).
+  - **Optional scoped export (`src/domain/scopedExport.ts`):** When a scenario has multiple children, extra parents, or spousal claims, a compact **Export scope** selector appears in the share bar to export strictly by **single child** (excluding unrelated parents, other children, and all spousal claims) or **parent focus** (only shared children and direct spousal claims involving that parent). Exported IDs are anonymously renumbered (`parent_a..`, `child_1..`) across JSON, URL, QR, and A4 printouts (draft labels omitted); in `at_v1`/`de_v1`/`li_v1`, excluded children are counted anonymously as `otherChildObligations`.
+  - Separate local-only **Store Backup (JSON)** (collapsed in the share bar; always full and includes local `region`/`label`; rejected by share importers).
 - **Ruleset adapters (`generic_v1`, `at_v1`, `de_v1`, `ch_v1`, `li_v1`, `lu_v1`, `be_v1`, `it_v1`):**
   - Header selector switches between `generic_v1` (neutral proportional sketch) and non-binding national draft adapters using versioned `2025`/`2026` tables:
     - **AT (`at_v1`, EUR):** Percentage method, `Regelbedarf`, `Luxusgrenze`, competing deductions, extended contact / Wechselmodell, maintenance-neutral **Familienbonus Plus** & **Unterhaltsabsetzbetrag** hints, `Anspannungsgrundsatz`, `Sonderbedarf`, and `18+` self-sufficiency notes.
@@ -73,7 +74,7 @@ Client-only scenario and compensation sketch calculator for income shares, care 
 
 - `SPECS.md` — Consolidated specification (V1/V2, AT/DE/CH, Gross-to-Net, FX opt-in, privacy/DSGVO/revDSG, legal scope, official links, prompt library).
 - `specs/v2-ruleset-adapter.md`, `specs/v2-at-ruleset.md`, `specs/v2-de-ruleset.md`, `specs/v2-ch-ruleset.md`, `specs/v2-gross-net-calculator.md` — Ruleset & Gross-to-Net specifications and reference test cases.
-- `src/domain/` — Pure `generic_v1` & V2 engines, `RulesetAdapter` + `at_stub` + `rulesets/{at,de,ch}Ruleset.ts` + versioned tables, `childBenefits.ts`, `grossNet/`, `birthDate.ts`, `v2Migration.ts`, `v2Mutations.ts`, `partialImport.ts`, `scenarioCompare.ts`, `calculator.ts`, and unit tests.
+- `src/domain/` — Pure `generic_v1` & V2 engines, `RulesetAdapter` + `at_stub` + `rulesets/{at,de,ch}Ruleset.ts` + versioned tables, `childBenefits.ts`, `grossNet/`, `birthDate.ts`, `v2Migration.ts`, `v2Mutations.ts`, `scopedExport.ts`, `partialImport.ts`, `scenarioCompare.ts`, `calculator.ts`, and unit tests.
 - `src/services/` — Opt-in ECB exchange-rate fetcher (`ecbFxRates.ts`, `api.frankfurter.dev`) and unit tests.
 - `src/storage/` — Pseudonymized `IndexedDB` stores (`scenarios` + `gross_net_private`, `DB_VERSION = 2`) with in-memory fallback and local-only Store Backup helpers.
 - `src/codec/` — V1/V2 URL-hash codecs, 2500-char guard, SVG QR export, strict JSON import/export.

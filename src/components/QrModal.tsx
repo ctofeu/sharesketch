@@ -7,6 +7,7 @@ import type { UiCatalog } from '../i18n/uiCatalog';
 interface QrModalProps {
   payload: V2ScenarioPayload;
   baseUrl: string;
+  isScoped?: boolean;
   ui: UiCatalog;
   onClose: () => void;
   onFallbackExportJson: () => void;
@@ -15,6 +16,7 @@ interface QrModalProps {
 export function QrModal({
   payload,
   baseUrl,
+  isScoped,
   ui,
   onClose,
   onFallbackExportJson,
@@ -69,10 +71,17 @@ export function QrModal({
             <h2 id="qr-modal-title">{ui.qrModalTitle}</h2>
             <p className="modal-subtitle">{ui.qrModalSubtitle}</p>
           </div>
-          {qrResult && (
-            <span className={`badge ${qrResult.ok ? 'badge-model' : 'badge-memory'}`}>
-              {ui.qrCharCount}: {qrResult.length} / {qrResult.maxLength}
-            </span>
+          {(qrResult || isScoped) && (
+            <div className="gross-net-badges">
+              {isScoped && (
+                <span className="badge badge-local">{ui.exportScopeQrBadge}</span>
+              )}
+              {qrResult && (
+                <span className={`badge ${qrResult.ok ? 'badge-model' : 'badge-memory'}`}>
+                  {ui.qrCharCount}: {qrResult.length} / {qrResult.maxLength}
+                </span>
+              )}
+            </div>
           )}
         </div>
 

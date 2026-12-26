@@ -14,6 +14,7 @@ import { calculateGrossNet } from '../domain/grossNet/engine';
 import { createDefaultGrossNetInput } from '../domain/grossNet/types';
 import { importScenarioOrPartialJson } from '../domain/partialImport';
 import { calculateScenarioWithAdapter } from '../domain/rulesetAdapter';
+import { buildScopedExportPayload } from '../domain/scopedExport';
 import { DEFAULT_SCENARIO_ID } from '../domain/types';
 import { toV1IfCompatible } from '../domain/v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../domain/v2Types';
@@ -427,5 +428,65 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     expect(manifest.scope).toBe('./');
     expect(manifest.display).toBe('standalone');
     expect(manifest.icons[0].src).toBe('./icon.svg');
+  });
+
+  it('Flow 6: SSR-renders PrintSummarySheet for scoped parent_c excerpt without leaking parent_b or unrelated spousal', () => {
+    const patchwork: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'generic_v1',
+      year: 2026,
+      child: { id: 'child_1', birth: '2016-01', careShareA: 0.5 },
+      children: [
+        {
+          id: 'child_2',
+          birth: '2020-05',
+          careShareA: 0.4,
+          parentShares: { parent_a: 0.4, parent_c: 0.6 },
+          parentPcts: { parent_a: 18, parent_c: 15 },
+        },
+      ],
+      parents: {
+        a: { netAnnual: 50000, pct: 20 },
+        b: { netAnnual: 77777, pct: 18 },
+      },
+      extraParents: [{ id: 'parent_c', netAnnual: 42000, pct: 15 }],
+      spousal: {
+        enabled: true,
+        mode: 'manual',
+        manualAnnual: 3600,
+        manualPayer: 'parent_a',
+      },
+      extraSpousals: [
+        {
+          enabled: true,
+          mode: 'manual',
+          parentIds: ['parent_a', 'parent_c'],
+          manualAnnual: 2400,
+          manualPayer: 'parent_c',
+        },
+      ],
+    };
+
+    const scoped = buildScopedExportPayload(patchwork, { kind: 'parent', parentId: 'parent_c' });
+    const result = calculateScenarioWithAdapter(scoped.payload);
+    const benefits = computeChildBenefitsSummary(scoped.payload, result);
+
+    const html = renderToStaticMarkup(
+      <PrintSummarySheet
+        payload={scoped.payload}
+        result={result}
+        childBenefits={benefits}
+        primaryCountry="AT"
+        locale="de"
+        ui={UI_CATALOG.de}
+      />,
+    );
+
+    expect(html).not.toContain('77.777');
+    expect(html).not.toContain('77777');
+    expect(html).not.toContain('3.600');
+    expect(html).not.toContain('Elternteil C');
+    expect(html).toContain('2.400');
+    expect(html).toContain('42.000');
   });
 });
