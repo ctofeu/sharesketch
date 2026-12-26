@@ -15,7 +15,7 @@ export function SpartanCalculator({ payload, showMonthly, ui }: SpartanCalculato
   const [showFormula, setShowFormula] = useState(false);
   const [hasError, setHasError] = useState(false);
   const supportsFormula =
-    payload.v !== 2 || payload.modelId === 'generic_v1' || payload.modelId === 'at_stub';
+    payload.v !== 2 || payload.modelId === 'generic_v1';
 
   const scenarioFormula = useMemo(
     () => buildScenarioExpression(payload, { monthly: showMonthly }),

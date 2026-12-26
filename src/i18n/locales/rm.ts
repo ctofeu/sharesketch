@@ -858,8 +858,6 @@ export const BUNDLE_RM: LocaleBundle = {
   switch (warning.code) {
     case 'generic_non_binding':
       return 'Model proporziunal generic nunliant (generic_v1).';
-    case 'at_stub_placeholder':
-      return 'Tegnaplazza AT nunliant; naginas reglas austriacas n’èn anc activas.';
     case 'local_region_not_exported':
       return str('region')
         ? `La regiun ${str('region')} resta strictamain locala e na vegn betg exportada.`

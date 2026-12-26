@@ -139,7 +139,6 @@ const LEGAL_BS: LegalCatalog = {
 
 const WARNINGS_BS: Readonly<Record<string, string>> = {
     "generic_non_binding": "Neobavezujući generički proporcionalni model (generic_v1).",
-    "at_stub_placeholder": "Neobavezujući AT rezervirani model bez zakonskih formula.",
     "local_region_not_exported": "Lokalna regija se čuva isključivo lokalno i ne dijeli se.",
     "at_anspannung_info": "Napomena o fiktivnom prihodu (AT, § 231 ABGB): ne simulira se automatski.",
     "de_anspannung_info": "Napomena o obavezi rada (DE, § 1603 BGB): ne simulira se automatski.",

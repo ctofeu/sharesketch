@@ -60,57 +60,8 @@ const genericV2Wrapper: V2RulesetAdapter = {
   },
 };
 
-const atStubV2Wrapper: V2RulesetAdapter = {
-  modelId: 'at_stub',
-  supportedCountries: ['AT'],
-  defaultCurrency: 'EUR',
-  calculate(payload: V2ScenarioPayload, context?: RulesetContext): V2RulesetCalculationResult {
-    const base = calculateScenarioV2(payload);
-    const warnings: RulesetWarning[] = [
-      {
-        code: 'at_stub_placeholder',
-        severity: 'warning',
-        message: 'Non-binding AT stub placeholder; use at_v1 for Austrian calculation rules.',
-        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-      },
-    ];
-    if (context?.localRegion && isValidRegionCode(context.localRegion)) {
-      warnings.push({
-        code: 'local_region_not_exported',
-        severity: 'info',
-        message: 'Local region is stored locally only and excluded from shared payloads.',
-      });
-    }
-    return {
-      ...base,
-      currency: defaultCurrencyForPayload(payload),
-      warnings,
-      trace: [],
-    };
-  },
-  warnings(_payload: V2ScenarioPayload, context?: RulesetContext): readonly RulesetWarning[] {
-    const out: RulesetWarning[] = [
-      {
-        code: 'at_stub_placeholder',
-        severity: 'warning',
-        message: 'Non-binding AT stub placeholder; no Austrian legal calculation rules are implemented yet.',
-        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-      },
-    ];
-    if (context?.localRegion && isValidRegionCode(context.localRegion)) {
-      out.push({
-        code: 'local_region_not_exported',
-        severity: 'info',
-        message: 'Local region is stored locally only and excluded from shared payloads.',
-      });
-    }
-    return out;
-  },
-};
-
 const loadedAdapters = new Map<RulesetModelId, V2RulesetAdapter>([
   ['generic_v1', genericV2Wrapper],
-  ['at_stub', atStubV2Wrapper],
 ]);
 const inFlightAdapters = new Map<RulesetModelId, Promise<V2RulesetAdapter>>();
 
@@ -145,8 +96,6 @@ async function importNationalAdapter(modelId: RulesetModelId): Promise<V2Ruleset
   switch (modelId) {
     case 'generic_v1':
       return genericV2Wrapper;
-    case 'at_stub':
-      return atStubV2Wrapper;
     case 'at_v1':
       return (await import('./rulesets/atRuleset')).atV1Adapter;
     case 'de_v1':

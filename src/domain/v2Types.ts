@@ -3,7 +3,6 @@ import type { AgeBracket, CountryPeriod, FlowDirection, IsoCountry, ParentInput 
 
 export type RulesetModelId =
   | 'generic_v1'
-  | 'at_stub'
   | 'at_v1'
   | 'de_v1'
   | 'ch_v1'
@@ -46,7 +45,6 @@ export type RulesetModelId =
 
 export const KNOWN_RULESET_MODEL_IDS: ReadonlySet<RulesetModelId> = new Set<RulesetModelId>([
   'generic_v1',
-  'at_stub',
   'at_v1',
   'de_v1',
   'ch_v1',

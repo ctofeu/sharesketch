@@ -2,7 +2,7 @@ import type { GrossNetCountry } from './grossNet/types';
 import type { IsoCountry } from './types';
 import type { CurrencyCode, RulesetModelId } from './v2Types';
 
-export type NationalRulesetModelId = Exclude<RulesetModelId, 'generic_v1' | 'at_stub'>;
+export type NationalRulesetModelId = Exclude<RulesetModelId, 'generic_v1'>;
 
 export interface CountryManifestEntry {
   readonly country: IsoCountry;

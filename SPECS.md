@@ -12,14 +12,14 @@ Statischer, client-only Ausgleichs- und Szenario-Rechner (**ShareSketch**) für 
 - Mehrsprachigkeit (i18n) für alle **28** Amtssprachen der unterstützten Länder (**`de`, `en`, `fr`, `it`, `nl`, `lb`, `rm`, `es`, `da`, `sv`, `nb`, `fi`, `is`, `hr`, `bs`, `sr`, `sl`, `pl`, `cs`, `sk`, `hu`, `ro`, `bg`, `pt`, `el`, `et`, `lv`, `lt`**) via Header-`<select>` und Browser-Spracherkennung, lokale regionale Gliederung und länderbezogene Rulesets (strikt ohne `lang` oder `region` im Share-Payload).
 
 ### Bereits umgesetzte V2-Erweiterungen (progressiv, abwärtskompatibel)
-- `RulesetAdapter`-Schnittstelle (`src/domain/rulesetAdapter.ts`) inkl. `at_stub`-Platzhalter (`specs/v2-ruleset-adapter.md`).
+- `RulesetAdapter`-Schnittstelle (`src/domain/rulesetAdapter.ts`, `specs/v2-ruleset-adapter.md`).
 - **Mehrere Kinder (`child_1..8`)**, **mehrere Elternteile (`parent_a..f`)** für Patchwork und 3+ Co-Parenting, **Verhältnismodus** mit `In % umrechnen`, beliebiges Entfernen mit automatischer Umnummerierung.
 - **Direktzahlung an das Kind (`direct_to_child`)** ohne Verrechnung gegen Ehegattenunterhalt.
 - **Mehrere Ehegattenunterhalts-Ansprüche (`spousal` + `extraSpousals[]`, bis zu 6)** als eigene Tabs für beliebige 2er-Paare, strikt paarweise getrennt.
 - **Optionales Geburtsdatum (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`)** alternativ zur Altersgruppe.
 - **Lokale Entwürfe (`IndexedDB`-Slots, bis zu 10)** mit Variantenvergleich und RAM-Undo/Redo je Entwurf.
 - **Vorlagenbibliothek & anonymisierter (Teil-)Import (`partial: true`)** (siehe Abschnitt 9).
-- **Länder-Adapter (`39` nationale Modelle — 100 % EU `27/27`, `41` registrierte Adapter inkl. `generic_v1` & `at_stub`) mit versionierten Tabellen (`2025–2027` u. a. für `AT`/`DE`/`CH`/`PL`/`CZ`/`SK`/`HU`/`PT`/`BG`/`EE`/`LV`/`LT`, `2025–2026` für die übrigen)** (`src/domain/countryRegistry.ts`, `src/domain/rulesets/declarativeRuleset.ts`):
+- **Länder-Adapter (`39` nationale Modelle — 100 % EU `27/27`, `40` registrierte Adapter inkl. `generic_v1`) mit versionierten Tabellen (`2025–2027` u. a. für `AT`/`DE`/`CH`/`PL`/`CZ`/`SK`/`HU`/`PT`/`BG`/`EE`/`LV`/`LT`, `2025–2026` für die übrigen)** (`src/domain/countryRegistry.ts`, `src/domain/rulesets/declarativeRuleset.ts`):
   - **AT (`at_v1`, EUR):** Prozentmethode, `Regelbedarf`, `Luxusgrenze`, Konkurrenzabzüge, Kontakte/Wechselmodell, unterhaltsneutraler **Familienbonus Plus** (inkl. Hinweis ab 2027 zur Aufteilung ab 4 J.) & **Unterhaltsabsetzbetrag** (OGH), **Anspannungsgrundsatz**, **Sonderbedarf** & **Selbsterhaltungsfähigkeit (18+)**.
   - **DE (`de_v1`, EUR):** `Düsseldorfer Tabelle` (15 Gruppen, inkl. offizieller **2027**-Tabelle), `Kindergeld`, aktiver `Bedarfskontrollbetrag`-Step-down, `Mangelfall` nach **Einsatzbetrag-Methode & Rangfolge (§ 1609 BGB: Minderjährige vor 18+)**, **Erwerbsobliegenheit** & **Mehr-/Sonderbedarf**.
   - **CH (`ch_v1`, CHF):** Zweistufige Methode (`BGE 147 III 265`) mit expliziter Aufschlüsselung **`Barunterhalt` vs. `Betreuungsunterhalt` & `Überschussanteil`** (Ergebnisansicht & Druckblatt), `Manko`-Schutz, `Familienzulagen` (Bund + **14 Kantone:** `CH-ZH`, `CH-GE`, `CH-ZG`, `CH-VD`, `CH-BS`, `CH-BE`, `CH-AG`, `CH-LU`, `CH-SG`, `CH-TI`, `CH-BL`, `CH-VS`, `CH-TG`, `CH-FR`), **Schulstufenmodell** (hypothetisches Einkommen) & **Art. 286 Abs. 3 ZGB**.

@@ -139,7 +139,6 @@ const LEGAL_SV: LegalCatalog = {
 
 const WARNINGS_SV: Readonly<Record<string, string>> = {
     "generic_non_binding": "Ej bindande generisk proportionsmodell (generic_v1).",
-    "at_stub_placeholder": "Ej bindande AT-platshållare utan aktiva lagregler.",
     "local_region_not_exported": "Lokal region lagras endast lokalt och delas aldrig.",
     "at_anspannung_info": "Notering om fiktiv inkomst (AT, § 231 ABGB): simuleras inte automatiskt.",
     "de_anspannung_info": "Notering om förvärvsplikt (DE, § 1603 BGB): simuleras inte automatiskt.",

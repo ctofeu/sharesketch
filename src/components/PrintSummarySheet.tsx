@@ -192,12 +192,11 @@ export function PrintSummarySheet({
   );
   const showChildBenefitsCard =
     childBenefits.items.length > 0 &&
-    ((payload.modelId !== 'generic_v1' && payload.modelId !== 'at_stub') ||
-      childBenefits.poolEnabled);
+    (payload.modelId !== 'generic_v1' || childBenefits.poolEnabled);
   const fmt = (amount: number) => formatCurrency(amount, locale, result.currency);
   const allParents = getAllV2Parents(payload);
   const allChildren = getAllV2Children(payload);
-  const isGeneric = payload.modelId === 'generic_v1' || payload.modelId === 'at_stub';
+  const isGeneric = payload.modelId === 'generic_v1';
   const generatedAt = new Intl.DateTimeFormat(getIntlLocaleTag(locale), {
     dateStyle: 'medium',
   }).format(new Date());

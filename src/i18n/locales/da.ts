@@ -139,7 +139,6 @@ const LEGAL_DA: LegalCatalog = {
 
 const WARNINGS_DA: Readonly<Record<string, string>> = {
     "generic_non_binding": "Uforpligtende generisk proportionsmodel (generic_v1).",
-    "at_stub_placeholder": "Uforpligtende AT-pladsholder uden aktive lovformler.",
     "local_region_not_exported": "Lokal region gemmes kun lokalt og deles aldrig.",
     "at_anspannung_info": "Bemærkning om skønnet indtægtsevne (AT, § 231 ABGB): simuleres ikke automatisk.",
     "de_anspannung_info": "Bemærkning om skærpet arbejdspligt (DE, § 1603 BGB): simuleres ikke automatisk.",

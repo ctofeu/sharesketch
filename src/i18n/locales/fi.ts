@@ -139,7 +139,6 @@ const LEGAL_FI: LegalCatalog = {
 
 const WARNINGS_FI: Readonly<Record<string, string>> = {
     "generic_non_binding": "Ei-sitova yleinen suhteellinen malli (generic_v1).",
-    "at_stub_placeholder": "Ei-sitova AT-paikkamerkki ilman aktiivisia laskentasääntöjä.",
     "local_region_not_exported": "Paikallinen alue tallennetaan vain laitteelle eikä sitä jaeta.",
     "at_anspannung_info": "Huomio laskennallisesta tulosta (AT, § 231 ABGB): ei simuloida automaattisesti.",
     "de_anspannung_info": "Huomio työvelvollisuudesta (DE, § 1603 BGB): ei simuloida automaattisesti.",

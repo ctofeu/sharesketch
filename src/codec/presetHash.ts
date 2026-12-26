@@ -13,7 +13,7 @@ import {
 import type { Locale } from '../i18n/locale';
 import { createNextSlotId, MAX_LOCAL_SLOTS } from '../storage/scenarioStore';
 
-export type PresetModelId = Exclude<RulesetModelId, 'at_stub'>;
+export type PresetModelId = RulesetModelId;
 
 export interface ParsedPresetHash {
   modelId?: PresetModelId;

@@ -4,14 +4,13 @@ import { decodeShareHash, encodeShareUrl, exportScenarioJson } from '../../codec
 import { createScenarioStore } from '../../storage/scenarioStore';
 import { calculateGenericV1 } from '../engine';
 import {
-  atStubAdapter,
   genericV1Adapter,
   getRulesetAdapter,
   listRulesetAdapters,
 } from '../rulesetAdapter';
 import { createDefaultScenario, DEFAULT_SCENARIO_ID } from '../types';
 
-describe('RulesetAdapter contract & stub registration', () => {
+describe('RulesetAdapter contract & registration', () => {
   it('keeps generic_v1 adapter intact and identical to calculateGenericV1', () => {
     const payload = createDefaultScenario();
     const adapter = getRulesetAdapter('generic_v1');
@@ -22,17 +21,9 @@ describe('RulesetAdapter contract & stub registration', () => {
     expect(adapter?.warnings(payload).map((w) => w.code)).toContain('generic_non_binding');
   });
 
-  it('registers at_stub as a non-binding AT placeholder with no legal formulas', () => {
-    const payload = createDefaultScenario();
-    const snapshot = structuredClone(payload);
-    const adapter = getRulesetAdapter('at_stub');
-
-    expect(adapter).toBe(atStubAdapter);
-    expect(adapter?.modelId).toBe('at_stub');
-    expect(adapter?.supportedCountries).toEqual(['AT']);
+  it('registers all 40 adapters (generic_v1 + 39 national models) and rejects unknown ids', () => {
     expect(listRulesetAdapters().map((a) => a.modelId)).toEqual([
       'generic_v1',
-      'at_stub',
       'at_v1',
       'de_v1',
       'ch_v1',
@@ -73,25 +64,7 @@ describe('RulesetAdapter contract & stub registration', () => {
       'lv_v1',
       'lt_v1',
     ]);
-
-    // Placeholder delegates math unchanged to generic_v1 and does not mutate input
-    expect(adapter?.calculate(payload)).toEqual(calculateGenericV1(payload));
-    expect(payload).toEqual(snapshot);
-
-    const warnings = adapter?.warnings(payload, { localRegion: 'AT-9' }) ?? [];
-    expect(warnings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          code: 'at_stub_placeholder',
-          severity: 'warning',
-          originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-        }),
-        expect.objectContaining({
-          code: 'local_region_not_exported',
-          severity: 'info',
-        }),
-      ]),
-    );
+    expect(getRulesetAdapter('at_stub')).toBeUndefined();
     expect(getRulesetAdapter('unknown_model')).toBeUndefined();
   });
 

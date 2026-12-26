@@ -187,7 +187,7 @@ export function ScenarioForm({
     allSpousals.length > 0 ? Math.min(activeSpousalIndex, allSpousals.length - 1) : 0;
   const activeChild = allChildren[safeChildIndex];
   const activeChildResult = result.childSupport.perChild[safeChildIndex];
-  const isNationalModel = payload.modelId !== 'generic_v1' && payload.modelId !== 'at_stub';
+  const isNationalModel = payload.modelId !== 'generic_v1';
   const usesOtherChildObligations =
     payload.modelId === 'at_v1' ||
     payload.modelId === 'de_v1' ||
@@ -220,7 +220,6 @@ export function ScenarioForm({
   const showBenefitRecipient = isNationalModel || payload.childBenefitsPoolMode === true;
   const showTaxCreditRecipient =
     payload.modelId === 'at_v1' ||
-    payload.modelId === 'at_stub' ||
     (payload.modelId === 'generic_v1' &&
       payload.childBenefitsPoolMode === true &&
       (countryPeriods[0]?.[0] ?? 'AT') === 'AT');

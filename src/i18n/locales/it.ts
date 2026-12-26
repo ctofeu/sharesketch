@@ -858,8 +858,6 @@ export const BUNDLE_IT: LocaleBundle = {
   switch (warning.code) {
     case 'generic_non_binding':
       return 'Modello proporzionale generico non vincolante (generic_v1).';
-    case 'at_stub_placeholder':
-      return 'Segnaposto AT non vincolante; regole di calcolo austriache non ancora attive.';
     case 'local_region_not_exported':
       return str('region')
         ? `La regione ${str('region')} resta strettamente locale ed è esclusa dai link condivisi.`

@@ -5,7 +5,7 @@ import {
 import type { IsoCountry } from '../domain/types';
 import type { CurrencyCode, RulesetModelId } from '../domain/v2Types';
 
-export type NationalRulesetModelId = Exclude<RulesetModelId, 'generic_v1' | 'at_stub'>;
+export type NationalRulesetModelId = Exclude<RulesetModelId, 'generic_v1'>;
 
 export interface LocalCountryDetection {
   country: IsoCountry;

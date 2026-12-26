@@ -139,7 +139,6 @@ const LEGAL_IS: LegalCatalog = {
 
 const WARNINGS_IS: Readonly<Record<string, string>> = {
     "generic_non_binding": "Óbindandi almennt hlutfallslíkan (generic_v1).",
-    "at_stub_placeholder": "Óbindandi AT-staðgengill án virkra lagareglna.",
     "local_region_not_exported": "Staðbundið svæði vistast aðeins hér og er aldrei deilt.",
     "at_anspannung_info": "Athugasemd um áætlaða tekjugetu (AT, § 231 ABGB): ekki hermt sjálfvirkt.",
     "de_anspannung_info": "Athugasemd um atvinnuskyldu (DE, § 1603 BGB): ekki hermt sjálfvirkt.",

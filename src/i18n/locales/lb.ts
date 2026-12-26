@@ -858,8 +858,6 @@ export const BUNDLE_LB: LocaleBundle = {
   switch (warning.code) {
     case 'generic_non_binding':
       return 'Onverbindleche generesche Proportiounsmodell (generic_v1).';
-    case 'at_stub_placeholder':
-      return 'Onverbindlechen AT-Plazhaler; et si nach keng éisträichesch Reegelen aktiv.';
     case 'local_region_not_exported':
       return str('region')
         ? `Regioun ${str('region')} bleift strikt lokal a gëtt net a Share-Linken exportéiert.`

@@ -55,7 +55,7 @@ describe('V2 migration, validation & share codec', () => {
   it('roundtrips V2 direct_to_child + spousal payload and calculation via #s=z....', () => {
     const payload: V2ScenarioPayload = {
       ...createDefaultV2Scenario(),
-      modelId: 'at_stub',
+      modelId: 'at_v1',
       child: {
         id: 'child_1',
         ageBracket: '19+',

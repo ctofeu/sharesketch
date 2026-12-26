@@ -807,7 +807,7 @@ export function App() {
   const buildGrossNetContext = useCallback(
     (parentId: string): GrossNetScenarioContext => {
       const countryRaw: string =
-        payload.modelId === 'at_v1' || payload.modelId === 'at_stub'
+        payload.modelId === 'at_v1'
           ? 'AT'
           : payload.modelId === 'de_v1'
             ? 'DE'
@@ -944,7 +944,7 @@ export function App() {
         parentId,
         country,
         scenarioCountry:
-          payload.modelId === 'at_v1' || payload.modelId === 'at_stub'
+          payload.modelId === 'at_v1'
             ? 'AT'
             : payload.modelId === 'de_v1'
               ? 'DE'
@@ -1061,7 +1061,7 @@ export function App() {
 
   const handleModelChange = (modelId: RulesetModelId) => {
     const prevModelId = payload.modelId;
-    const prevIsNational = prevModelId !== 'generic_v1' && prevModelId !== 'at_stub';
+    const prevIsNational = prevModelId !== 'generic_v1';
     const prevCurrency = activeCurrency;
     const nextCurrency: CurrencyCode =
       modelId === 'ch_v1' || modelId === 'li_v1'
@@ -1089,7 +1089,6 @@ export function App() {
                             : modelId === 'rs_v1'
                               ? 'RSD'
                               : modelId === 'at_v1' ||
-                              modelId === 'at_stub' ||
                               modelId === 'de_v1' ||
                               modelId === 'lu_v1' ||
                               modelId === 'be_v1' ||
@@ -1134,7 +1133,7 @@ export function App() {
     const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
 
     commitDraftChange((prev) => {
-      if (modelId === 'generic_v1' && prev.payload.modelId !== 'generic_v1' && prev.payload.modelId !== 'at_stub') {
+      if (modelId === 'generic_v1' && prev.payload.modelId !== 'generic_v1') {
         const carried = carryOverNationalToGeneric(prev.payload, v2Result);
         const carriedCountry = carried.child.c ?? prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
         const nextPeriods: CountryPeriod[] =
@@ -1149,7 +1148,7 @@ export function App() {
       }
 
       const nextCountry =
-        modelId === 'at_v1' || modelId === 'at_stub'
+        modelId === 'at_v1'
           ? 'AT'
           : modelId === 'de_v1'
             ? 'DE'

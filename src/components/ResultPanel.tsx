@@ -195,7 +195,7 @@ export function ResultPanel({
   );
   const showChildBenefitsCard =
     childBenefits.items.length > 0 &&
-    ((modelId !== 'generic_v1' && modelId !== 'at_stub') || childBenefits.poolEnabled);
+    (modelId !== 'generic_v1' || childBenefits.poolEnabled);
   const fmt = (amount: number) => formatCurrency(amount, locale, currency);
   const sortedPerChild = [...childSupport.perChild].sort((a, b) =>
     compareNaturalId(a.childId, b.childId),

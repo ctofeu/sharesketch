@@ -221,7 +221,7 @@ describe('shareCodec', () => {
   it('rejects v: 2 payloads strictly on JSON and compressed hash import without throwing', () => {
     const v2Variants = [
       { ...createDefaultScenario(), v: 2 },
-      { ...createDefaultScenario(), v: 2, modelId: 'at_stub' },
+      { ...createDefaultScenario(), v: 2, modelId: 'at_v1' },
       { ...createDefaultScenario(), v: 2, region: 'AT-9', lang: 'de' },
     ];
 

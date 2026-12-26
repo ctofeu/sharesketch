@@ -129,36 +129,6 @@ export const genericV1Adapter: RulesetAdapter = {
   },
 };
 
-/**
- * Non-binding Austrian stub adapter placeholder (deprecated compatibility alias).
- * Contains no legal formulas; delegates math unchanged to `generic_v1`.
- */
-export const atStubAdapter: RulesetAdapter = {
-  modelId: 'at_stub',
-  supportedCountries: ['AT'],
-  calculate(payload: V1ScenarioPayload): CalculationResult {
-    return calculateGenericV1(payload);
-  },
-  warnings(_payload: V1ScenarioPayload, context?: RulesetContext): readonly RulesetWarning[] {
-    const out: RulesetWarning[] = [
-      {
-        code: 'at_stub_placeholder',
-        severity: 'warning',
-        message: 'Non-binding AT stub placeholder; no Austrian legal calculation rules are implemented yet.',
-        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-      },
-    ];
-    if (context?.localRegion && isValidRegionCode(context.localRegion)) {
-      out.push({
-        code: 'local_region_not_exported',
-        severity: 'info',
-        message: 'Local region is stored locally only and excluded from shared payloads.',
-      });
-    }
-    return out;
-  },
-};
-
 const genericV2Wrapper: V2RulesetAdapter = {
   modelId: 'generic_v1',
   supportedCountries: '*',
@@ -199,51 +169,8 @@ const genericV2Wrapper: V2RulesetAdapter = {
   },
 };
 
-const atStubV2Wrapper: V2RulesetAdapter = {
-  modelId: 'at_stub',
-  supportedCountries: ['AT'],
-  defaultCurrency: 'EUR',
-  calculate(payload: V2ScenarioPayload, context?: RulesetContext): V2RulesetCalculationResult {
-    const base = calculateScenarioV2(payload);
-    const warnings: RulesetWarning[] = [
-      {
-        code: 'at_stub_placeholder',
-        severity: 'warning',
-        message: 'Non-binding AT stub placeholder; use at_v1 for Austrian calculation rules.',
-        originalTerm: 'Kindesunterhalt / Naturalunterhalt',
-      },
-    ];
-    if (context?.localRegion && isValidRegionCode(context.localRegion)) {
-      warnings.push({
-        code: 'local_region_not_exported',
-        severity: 'info',
-        message: 'Local region is stored locally only and excluded from shared payloads.',
-      });
-    }
-    return {
-      ...base,
-      currency: payload.currency ?? getManifestCurrencyForCountry(payload.child.c) ?? 'EUR',
-      warnings,
-      trace: [],
-    };
-  },
-  warnings(_payload: V2ScenarioPayload, context?: RulesetContext): readonly RulesetWarning[] {
-    return atStubAdapter.warnings(
-      {
-        v: 1,
-        modelId: 'generic_v1',
-        year: 2026,
-        child: { id: 'child_1', careShareA: 0.5 },
-        parents: { a: { netAnnual: 0, pct: 0 }, b: { netAnnual: 0, pct: 0 } },
-      },
-      context,
-    );
-  },
-};
-
 export const RULESET_ADAPTERS: Readonly<Record<RulesetModelId, RulesetAdapter>> = {
   generic_v1: genericV1Adapter,
-  at_stub: atStubAdapter,
   at_v1: {
     modelId: 'at_v1',
     supportedCountries: ['AT'],
@@ -512,7 +439,6 @@ export const RULESET_ADAPTERS: Readonly<Record<RulesetModelId, RulesetAdapter>> 
 
 export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapter>> = {
   generic_v1: genericV2Wrapper,
-  at_stub: atStubV2Wrapper,
   at_v1: atV1Adapter,
   de_v1: deV1Adapter,
   ch_v1: chV1Adapter,

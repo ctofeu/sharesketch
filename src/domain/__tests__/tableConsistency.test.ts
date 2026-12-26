@@ -18,7 +18,7 @@ const ALL_TABLE_KEYS = [
   'pl', 'cz', 'sk', 'hu', 'pt', 'gr', 'cy', 'ro', 'bg', 'ee', 'lv', 'lt',
 ] as const;
 
-const ALL_NATIONAL_MODEL_IDS: readonly Exclude<RulesetModelId, 'generic_v1' | 'at_stub'>[] = [
+const ALL_NATIONAL_MODEL_IDS: readonly Exclude<RulesetModelId, 'generic_v1'>[] = [
   'at_v1',
   'de_v1',
   'ch_v1',

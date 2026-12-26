@@ -796,8 +796,6 @@ export const BUNDLE_FR: LocaleBundle = {
   switch (warning.code) {
     case 'generic_non_binding':
       return 'Modèle proportionnel générique sans engagement (generic_v1).';
-    case 'at_stub_placeholder':
-      return 'Espace réservé AT sans engagement ; aucune règle autrichienne n’est encore active.';
     case 'local_region_not_exported':
       return str('region')
         ? `La région ${str('region')} reste strictement locale et n’est pas exportée dans les liens partagés.`

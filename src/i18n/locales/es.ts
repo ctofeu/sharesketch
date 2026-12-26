@@ -139,7 +139,6 @@ const LEGAL_ES: LegalCatalog = {
 
 const WARNINGS_ES: Readonly<Record<string, string>> = {
     "generic_non_binding": "Modelo proporcional genérico no vinculante (generic_v1).",
-    "at_stub_placeholder": "Marcador AT no vinculante sin fórmulas legales activas.",
     "local_region_not_exported": "La región local se guarda solo en este dispositivo y nunca se comparte.",
     "at_anspannung_info": "Nota sobre capacidad de ganancia imputada (AT, § 231 ABGB): no se simula automáticamente.",
     "de_anspannung_info": "Nota sobre obligación laboral intensificada (DE, § 1603 BGB): no se simula automáticamente.",

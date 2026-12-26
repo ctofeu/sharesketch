@@ -16,8 +16,7 @@ export interface NextAgeTransition {
  * Returns `[]` for neutral `generic_v1` and models without explicit age-tier steps.
  */
 export function getAgeTierThresholds(modelId: RulesetModelId): readonly number[] {
-  const key = modelId === 'at_stub' ? 'at_v1' : modelId;
-  return getManifestByModelId(key)?.ageTierThresholds ?? [];
+  return getManifestByModelId(modelId)?.ageTierThresholds ?? [];
 }
 
 /**

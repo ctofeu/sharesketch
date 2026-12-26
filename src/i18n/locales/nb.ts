@@ -139,7 +139,6 @@ const LEGAL_NB: LegalCatalog = {
 
 const WARNINGS_NB: Readonly<Record<string, string>> = {
     "generic_non_binding": "Uforpliktende generisk proporsjonsmodell (generic_v1).",
-    "at_stub_placeholder": "Uforpliktende AT-plassholder uten aktive lovregler.",
     "local_region_not_exported": "Lokal region lagres kun lokalt og deles aldri.",
     "at_anspannung_info": "Merknad om skjønnsmessig inntekt (AT, § 231 ABGB): simuleres ikke automatisk.",
     "de_anspannung_info": "Merknad om arbeidsplikt (DE, § 1603 BGB): simuleres ikke automatisk.",

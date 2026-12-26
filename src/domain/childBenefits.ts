@@ -196,7 +196,7 @@ function round2(value: number): number {
 }
 
 function resolveCountry(payload: V2ScenarioPayload): BenefitCountryCode {
-  if (payload.modelId === 'at_v1' || payload.modelId === 'at_stub') return 'AT';
+  if (payload.modelId === 'at_v1') return 'AT';
   if (payload.modelId === 'de_v1') return 'DE';
   if (payload.modelId === 'ch_v1') return 'CH';
   if (payload.modelId === 'li_v1') return 'LI';

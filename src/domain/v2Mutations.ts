@@ -508,7 +508,7 @@ export function carryOverNationalToGeneric(
   }
 
   const countryCode =
-    payload.modelId === 'at_v1' || payload.modelId === 'at_stub'
+    payload.modelId === 'at_v1'
       ? 'AT'
       : payload.modelId === 'de_v1'
         ? 'DE'

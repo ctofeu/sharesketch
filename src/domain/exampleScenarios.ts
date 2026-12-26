@@ -65,7 +65,6 @@ function countryForModel(modelId: RulesetModelId): IsoCountry {
     case 'si_v1':
       return 'SI';
     case 'at_v1':
-    case 'at_stub':
     case 'generic_v1':
     default:
       return 'AT';
@@ -83,7 +82,7 @@ export function buildExampleScenario(
 ): { payload: V2ScenarioPayload; countryPeriods: CountryPeriod[] } {
   const safeYear = Math.max(1990, Math.min(2200, Math.round(year)));
   const country = countryForModel(activeModelId);
-  const isGeneric = activeModelId === 'generic_v1' || activeModelId === 'at_stub';
+  const isGeneric = activeModelId === 'generic_v1';
   const countryPeriods: CountryPeriod[] = [[country]];
 
   if (id === 'residenz') {

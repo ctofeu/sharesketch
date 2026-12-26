@@ -858,8 +858,6 @@ export const BUNDLE_NL: LocaleBundle = {
   switch (warning.code) {
     case 'generic_non_binding':
       return 'Vrijblijvend generiek proportioneel model (generic_v1).';
-    case 'at_stub_placeholder':
-      return 'Vrijblijvende AT-plaatshouder; er zijn nog geen Oostenrijkse rekenregels actief.';
     case 'local_region_not_exported':
       return str('region')
         ? `Regio ${str('region')} blijft strikt lokaal en wordt niet geëxporteerd in deellinks.`

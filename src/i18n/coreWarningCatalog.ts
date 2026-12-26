@@ -42,8 +42,6 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
     switch (warning.code) {
       case 'generic_non_binding':
         return 'Unverbindliches generisches Proportionsmodell (generic_v1).';
-      case 'at_stub_placeholder':
-        return 'Unverbindlicher AT-Platzhalter; es sind noch keine österreichischen Rechenregeln aktiv.';
       case 'local_region_not_exported':
         return str(p, 'region')
           ? `Region ${str(p, 'region')} bleibt strikt lokal und wird nicht in Share-Links exportiert.`
@@ -443,8 +441,6 @@ export function formatCoreRulesetWarning(warning: RulesetWarning, locale: 'de' |
   switch (warning.code) {
     case 'generic_non_binding':
       return 'Non-binding generic proportional model (generic_v1).';
-    case 'at_stub_placeholder':
-      return 'Non-binding AT stub placeholder; no Austrian legal calculation rules are implemented yet.';
     case 'local_region_not_exported':
       return str(p, 'region')
         ? `Region ${str(p, 'region')} stays strictly local and is excluded from shared links.`
