@@ -51,6 +51,12 @@ Add a new year entry (e.g. `2027`) for each native engine:
 - `SE_GROSS_NET_TABLES` (municipal/national tax, *grundavdrag*, *jobbskatteavdrag*, *brytpunkt*)
 - `NO_GROSS_NET_TABLES` (*trygdeavgift*, *trinnskatt*, *minstefradrag*, *personfradrag*)
 - `FI_GROSS_NET_TABLES` (national progressive tax, municipal average, TyEL/unemployment/health rates)
+- `BE_GROSS_NET_TABLES` (RSZ/ONSS, tax-free allowance, progressive brackets, municipal surtax)
+- `IT_GROSS_NET_TABLES` (INPS caps & rates, 3-tier IRPEF, employment credit, *addizionali*)
+- `LU_GROSS_NET_TABLES` (social security cap, Class 1 progressive brackets, solidarity surcharge)
+- `LI_GROSS_NET_TABLES` (AHV/IV/FAK/ALV, BVG coordination threshold, state + municipal surcharge)
+- `IE_GROSS_NET_TABLES` (PAYE bands & credits, PRSI, USC brackets & exemption)
+- `NZ_GROSS_NET_TABLES` (PAYE brackets, ACC Earners' Levy & cap)
 
 ## 3. Update & Verification Procedure
 

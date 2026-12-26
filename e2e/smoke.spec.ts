@@ -207,4 +207,123 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
   });
+
+  test('exports a privacy-scoped child extract without unrelated parent or spousal claims', async ({
+    browser,
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    await page.locator('.slots-actions select').selectOption('patchwork');
+    await expect(page.locator('#export-scope-select')).toBeVisible();
+
+    await page.locator('#export-scope-select').selectOption('child:child_2');
+    await expect(page.locator('.share-scope-summary')).toBeVisible();
+
+    await page.locator('.share-bar button.btn-primary').click();
+    const copiedUrl = await page.evaluate(() => navigator.clipboard.readText());
+    const decoded = decodeShareHash(copiedUrl);
+
+    expect(decoded).not.toHaveProperty('extraParents');
+    expect(decoded).not.toHaveProperty('spousal');
+    expect(decoded).not.toHaveProperty('spousals');
+    expect(decoded).not.toHaveProperty('children');
+    expect((decoded.child as { id?: string } | undefined)?.id).toBe('child_1');
+
+    const freshContext = await browser.newContext();
+    const freshPage = await freshContext.newPage();
+    const freshErrors = trackErrors(freshPage);
+    await freshPage.goto(copiedUrl);
+
+    await expect(freshPage.locator('.parent-card')).toHaveCount(2);
+    expect(freshErrors.pageErrors).toEqual([]);
+    expect(freshErrors.consoleErrors).toEqual([]);
+    await freshContext.close();
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test('handles patchwork (3+ parents) and spousal support tab updates', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    await page.locator('.slots-actions select').selectOption('patchwork');
+    await expect(page.locator('.parent-card')).toHaveCount(3);
+
+    // Click the first spousal tab (already present in patchwork example)
+    await page.locator('.tab-strip button[role="tab"]', { hasText: /Ehegatten|Spousal/i }).first().click();
+    const spousalInput = page.locator('#spousal-manual-amount');
+    await expect(spousalInput).toBeVisible();
+    await spousalInput.fill('2400');
+    await spousalInput.blur();
+
+    await expect(page.locator('.result-panel, .results-column, main')).toContainText(/2[.,\s]?400/);
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test('opens QR modal with SVG image, closes with Escape, and renders safe print summary', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    await page.locator('.slots-actions select').selectOption('residenz');
+
+    // Open QR modal (5th button inside .share-actions)
+    const shareButtons = page.locator('.share-actions button');
+    await shareButtons.nth(4).click();
+
+    const qrDialog = page.locator('[role="dialog"][aria-labelledby="qr-modal-title"]');
+    await expect(qrDialog).toBeVisible();
+    const qrImg = qrDialog.locator('img[src^="data:image/svg+xml"]');
+    await expect(qrImg).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(qrDialog).toBeHidden();
+
+    // Check A4 print summary DOM exists and leaks no private gross-net marker
+    const printSheet = page.locator('article.print-summary-sheet');
+    await expect(printSheet).toBeAttached();
+    const printText = await printSheet.textContent();
+    expect(printText ?? '').not.toContain('gross_net_private');
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test('supports skip link, Escape closing Prompt Library, and Ctrl+Z undo', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+
+    const skipLink = page.locator('a.skip-link');
+    await expect(skipLink).toHaveAttribute('href', '#main-content');
+    await skipLink.focus();
+    await expect(skipLink).toBeFocused();
+
+    // Open Prompt Library modal (1st button inside .share-actions)
+    await page.locator('.share-actions button').first().click();
+    const promptDialog = page.locator('[role="dialog"][aria-labelledby="prompt-modal-title"]');
+    await expect(promptDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(promptDialog).toBeHidden();
+
+    // Load example, blur select, and press Ctrl+Z to undo back to neutral
+    const parentANet = page.locator('#parent-a-net');
+    const exampleSelect = page.locator('.slots-actions select');
+    await exampleSelect.selectOption('residenz');
+    await expect(parentANet).not.toHaveValue('0');
+
+    await page.locator('header h1').first().click();
+    await page.keyboard.press('Control+z');
+    await expect(parentANet).toHaveValue('0');
+
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
 });
