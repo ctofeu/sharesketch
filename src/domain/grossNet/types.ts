@@ -4,7 +4,7 @@ export const PRIVATE_GROSS_NET_KIND = 'sharesketch_gross_net_private' as const;
 export const MAX_GROSS_NET_POSITIONS = 12;
 export const DEFAULT_CHF_TO_EUR_RATE = 1.06;
 
-export type GrossNetCurrency = 'EUR' | 'CHF';
+export type GrossNetCurrency = 'EUR' | 'CHF' | 'GBP' | 'USD';
 export type GrossNetPositionCurrency = 'EUR' | 'CHF' | 'USD' | 'GBP' | 'CAD' | 'AUD';
 export type GrossNetForeignCurrency = Exclude<GrossNetPositionCurrency, 'EUR'>;
 export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] = [
@@ -22,7 +22,7 @@ export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, n
   CAD: 0.67,
   AUD: 0.61,
 };
-export type GrossNetCountry = 'AT' | 'DE' | 'CH';
+export type GrossNetCountry = 'AT' | 'DE' | 'CH' | 'UK' | 'US' | 'FR' | 'NL';
 export type GrossNetPositionKind =
   | 'employed'
   | 'self_employed'
@@ -77,6 +77,14 @@ export interface ChGrossNetReliefs {
   customBvgAnnual?: number;
 }
 
+export interface UsGrossNetReliefs {
+  headOfHousehold: boolean;
+}
+
+export interface FrGrossNetReliefs {
+  childParts: number;
+}
+
 export interface GrossNetInput {
   country: GrossNetCountry;
   year: number;
@@ -86,6 +94,8 @@ export interface GrossNetInput {
   at?: AtGrossNetReliefs;
   de?: DeGrossNetReliefs;
   ch?: ChGrossNetReliefs;
+  us?: UsGrossNetReliefs;
+  fr?: FrGrossNetReliefs;
   extraTaxDeductibleAnnual: number;
   extraTaxCreditAnnual: number;
   customMaintenanceAdjustmentAnnual: number;
@@ -124,7 +134,7 @@ export interface GrossNetPositionResult {
 export interface GrossNetResult {
   country: GrossNetCountry;
   tableYear: number;
-  currency: 'EUR' | 'CHF';
+  currency: GrossNetCurrency;
   grossTotalAnnual: number;
   socialSecurityAnnual: number;
   taxableBaseAnnual: number;
@@ -153,7 +163,10 @@ export function defaultPaymentsForCountry(country: GrossNetCountry): 12 | 13 | 1
 }
 
 export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
-  return country === 'CH' ? 'CHF' : 'EUR';
+  if (country === 'CH') return 'CHF';
+  if (country === 'UK') return 'GBP';
+  if (country === 'US') return 'USD';
+  return 'EUR';
 }
 
 export function resolveChfToEurRate(rate: number | undefined): number {
@@ -293,6 +306,9 @@ export function defaultChReliefs(context: GrossNetScenarioContext): ChGrossNetRe
 }
 
 export function createDefaultGrossNetInput(context: GrossNetScenarioContext): GrossNetInput {
+  const totalChildren = context.childrenUnder18Count + context.children18PlusCount;
+  const frChildParts =
+    totalChildren <= 0 ? 0 : totalChildren === 1 ? 0.5 : totalChildren === 2 ? 1 : 1 + (totalChildren - 2);
   return {
     country: context.country,
     year: context.year,
@@ -300,6 +316,8 @@ export function createDefaultGrossNetInput(context: GrossNetScenarioContext): Gr
     at: defaultAtReliefs(context),
     de: defaultDeReliefs(context),
     ch: defaultChReliefs(context),
+    us: { headOfHousehold: context.isPrimaryCarerAnyChild && totalChildren > 0 },
+    fr: { childParts: frChildParts },
     extraTaxDeductibleAnnual: 0,
     extraTaxCreditAnnual: 0,
     customMaintenanceAdjustmentAnnual: 0,

@@ -54,21 +54,34 @@ describe('private Gross-to-Net codec, share rejection & storage (positions schem
     });
     expect(importPrivateGrossNetJson(badFx).ok).toBe(false);
 
-    // USD / GBP + fxRatesToEur roundtrip and strict rejection
+    // USD / GBP / CAD / AUD + fxRatesToEur roundtrip and strict rejection
     const fxMulti = {
       ...input,
-      fxRatesToEur: { USD: 0.91, GBP: 1.18 },
+      country: 'US' as const,
+      us: { headOfHousehold: true },
+      fr: { childParts: 1 },
+      fxRatesToEur: { USD: 0.91, GBP: 1.18, CAD: 0.68, AUD: 0.62 },
       positions: [
         { id: 'pos_1', kind: 'employed' as const, basis: 'gross' as const, amount: 4000, multiplier: 12, currency: 'USD' as const },
         { id: 'pos_2', kind: 'other_net' as const, basis: 'net' as const, amount: 500, multiplier: 12, currency: 'GBP' as const },
+        { id: 'pos_3', kind: 'other_net' as const, basis: 'net' as const, amount: 300, multiplier: 12, currency: 'CAD' as const },
+        { id: 'pos_4', kind: 'other_net' as const, basis: 'net' as const, amount: 200, multiplier: 12, currency: 'AUD' as const },
       ],
     };
     const parsedMulti = importPrivateGrossNetJson(exportPrivateGrossNetJson(fxMulti, false));
     expect(parsedMulti.ok).toBe(true);
     if (parsedMulti.ok) {
-      expect(parsedMulti.input.fxRatesToEur).toEqual({ USD: 0.91, GBP: 1.18 });
-      expect(parsedMulti.input.positions[0].currency).toBe('USD');
-      expect(parsedMulti.input.positions[1].currency).toBe('GBP');
+      expect(parsedMulti.input.country).toBe('US');
+      expect(parsedMulti.input.us?.headOfHousehold).toBe(true);
+      expect(parsedMulti.input.fr?.childParts).toBe(1);
+      expect(parsedMulti.input.fxRatesToEur).toEqual({
+        USD: 0.91,
+        GBP: 1.18,
+        CAD: 0.68,
+        AUD: 0.62,
+      });
+      expect(parsedMulti.input.positions[2].currency).toBe('CAD');
+      expect(parsedMulti.input.positions[3].currency).toBe('AUD');
     }
 
     const badFxKey = JSON.stringify({

@@ -4,6 +4,10 @@ import {
   resolveAtGrossNetTable,
   resolveChGrossNetTable,
   resolveDeGrossNetTable,
+  resolveFrGrossNetTable,
+  resolveNlGrossNetTable,
+  resolveUkGrossNetTable,
+  resolveUsGrossNetTable,
   type DeGrossNetTable,
 } from './tables';
 import {
@@ -92,7 +96,7 @@ function maybeWarnMixedCurrency(
   for (const w of mismatched) {
     if (w.posCurrency !== 'EUR') foreignSet.add(w.posCurrency);
   }
-  const usedForeign = (['CHF', 'USD', 'GBP'] as const).filter((c) => foreignSet.has(c));
+  const usedForeign = (['CHF', 'USD', 'GBP', 'CAD', 'AUD'] as const).filter((c) => foreignSet.has(c));
   const currenciesStr = usedForeign.join(', ');
   const onlyChf = usedForeign.length === 1 && usedForeign[0] === 'CHF';
 
@@ -793,8 +797,374 @@ function calculateChGrossNet(input: GrossNetInput, localRegion?: string): GrossN
   };
 }
 
+// ---- UK (GBP) ----
+function calculateUkGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveUkGrossNetTable(input.year);
+  if (fallbackUsed) {
+    warnings.push({
+      code: 'table_year_fallback',
+      severity: 'info',
+      message: `No UK gross-net table for ${input.year}; using ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
+    });
+  }
+  warnings.push({
+    code: 'uk_gn_orientation_hint',
+    severity: 'info',
+    message: 'UK PAYE/NI orientation uses England/Wales/NI bands (Scotland income tax bands differ).',
+    originalTerm: 'HMRC PAYE / NI',
+  });
+
+  const calcCurrency = currencyForCountry('UK');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    const annual = w.rawAnnual;
+    if (w.pos.kind === 'employed') {
+      const mainSlice = Math.max(0, Math.min(annual, table.niUpperEarningsLimit) - table.niPrimaryThreshold);
+      const upperSlice = Math.max(0, annual - table.niUpperEarningsLimit);
+      w.sv = round2(mainSlice * table.niClass1MainRate + upperSlice * table.niClass1UpperRate);
+    } else if (w.pos.kind === 'self_employed') {
+      const mainSlice = Math.max(0, Math.min(annual, table.niUpperEarningsLimit) - table.niPrimaryThreshold);
+      const upperSlice = Math.max(0, annual - table.niUpperEarningsLimit);
+      w.sv = round2(mainSlice * table.niClass4MainRate + upperSlice * table.niClass4UpperRate);
+    }
+    w.regularTaxable = annual;
+  }
+
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawIncomeTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const adjustedNetIncome = Math.max(0, rawIncomeTotal - clampNonNeg(input.extraTaxDeductibleAnnual));
+
+  const taperReduction =
+    adjustedNetIncome > table.taperStart ? (adjustedNetIncome - table.taperStart) / 2 : 0;
+  const personalAllowance = Math.max(0, table.personalAllowance - taperReduction);
+  const taxableBaseAnnual = round2(Math.max(0, adjustedNetIncome - personalAllowance));
+
+  const basicSlice = Math.min(taxableBaseAnnual, table.basicUpper - table.personalAllowance);
+  const higherSlice = Math.max(0, Math.min(adjustedNetIncome, table.higherUpper) - table.basicUpper);
+  const additionalSlice = Math.max(0, adjustedNetIncome - table.higherUpper);
+  const incomeTaxGross = round2(
+    basicSlice * table.basicRate + higherSlice * table.higherRate + additionalSlice * table.additionalRate,
+  );
+
+  const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, share) => {
+    w.regularTax = share;
+  });
+
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
+    ? input.customMaintenanceAdjustmentAnnual
+    : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
+
+  return {
+    country: 'UK',
+    tableYear: table.year,
+    currency: calcCurrency,
+    grossTotalAnnual,
+    socialSecurityAnnual: socialSecurityTotal,
+    taxableBaseAnnual,
+    incomeTaxAnnual: incomeTaxGross,
+    taxCreditsAppliedAnnual: creditsApplied,
+    actualNetAnnual: sumPosNet,
+    actualNetMonthly: round2(sumPosNet / 12),
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet),
+    maintenanceNetAnnual,
+    maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
+    positionResults,
+    warnings,
+  };
+}
+
+// ---- US (USD) ----
+function calculateUsGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveUsGrossNetTable(input.year);
+  if (fallbackUsed) {
+    warnings.push({
+      code: 'table_year_fallback',
+      severity: 'info',
+      message: `No US gross-net table for ${input.year}; using ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
+    });
+  }
+  warnings.push({
+    code: 'us_gn_state_tax_hint',
+    severity: 'info',
+    message: 'Federal tax + FICA only — state/local income taxes are not modeled.',
+    originalTerm: 'Federal IRS + FICA',
+  });
+
+  const calcCurrency = currencyForCountry('US');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+
+  let halfSeDeduction = 0;
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    const annual = w.rawAnnual;
+    if (w.pos.kind === 'employed') {
+      const ss = Math.min(annual, table.ssWageBase) * table.ssEmployeeRate;
+      const med =
+        annual * table.medicareEmployeeRate +
+        Math.max(0, annual - table.additionalMedicareThreshold) * table.additionalMedicareRate;
+      w.sv = round2(ss + med);
+    } else if (w.pos.kind === 'self_employed') {
+      const seTax = annual * table.seEffectiveRate;
+      w.sv = round2(seTax);
+      halfSeDeduction += seTax * table.seDeductionFactor;
+    }
+    w.regularTaxable = annual;
+  }
+
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawIncomeTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const isHoh = Boolean(input.us?.headOfHousehold);
+  const stdDeduction = isHoh ? table.stdDeductionHoh : table.stdDeductionSingle;
+  const brackets = isHoh ? table.hohBrackets : table.singleBrackets;
+
+  const taxableBaseAnnual = round2(
+    Math.max(
+      0,
+      rawIncomeTotal - halfSeDeduction - stdDeduction - clampNonNeg(input.extraTaxDeductibleAnnual),
+    ),
+  );
+  const incomeTaxGross = round2(computeAtTariffTax(taxableBaseAnnual, brackets));
+  const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, share) => {
+    w.regularTax = share;
+  });
+
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
+    ? input.customMaintenanceAdjustmentAnnual
+    : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
+
+  return {
+    country: 'US',
+    tableYear: table.year,
+    currency: calcCurrency,
+    grossTotalAnnual,
+    socialSecurityAnnual: socialSecurityTotal,
+    taxableBaseAnnual,
+    incomeTaxAnnual: incomeTaxGross,
+    taxCreditsAppliedAnnual: creditsApplied,
+    actualNetAnnual: sumPosNet,
+    actualNetMonthly: round2(sumPosNet / 12),
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet),
+    maintenanceNetAnnual,
+    maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
+    positionResults,
+    warnings,
+  };
+}
+
+// ---- FR (EUR) ----
+function calculateFrGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveFrGrossNetTable(input.year);
+  if (fallbackUsed) {
+    warnings.push({
+      code: 'table_year_fallback',
+      severity: 'info',
+      message: `No FR gross-net table for ${input.year}; using ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
+    });
+  }
+  const childParts = Math.max(0, input.fr?.childParts ?? 0);
+  const totalParts = 1 + childParts;
+  warnings.push({
+    code: 'fr_gn_quotient_hint',
+    severity: 'info',
+    message: `France orientation uses quotient familial (${totalParts} parts) and flat cotisations (~22% salarié / ~30% indépendant).`,
+    originalTerm: 'Quotient familial / IR (FR)',
+    params: { parts: totalParts },
+  });
+
+  const calcCurrency = currencyForCountry('FR');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    const annual = w.rawAnnual;
+    if (w.pos.kind === 'employed') {
+      w.sv = round2(annual * table.cotisationsSalarieRate);
+      const netBeforeAbat = Math.max(0, annual - w.sv);
+      const abat = Math.min(netBeforeAbat * table.abattementSalarieRate, table.abattementSalarieCap);
+      w.regularTaxable = Math.max(0, netBeforeAbat - abat);
+    } else if (w.pos.kind === 'self_employed') {
+      w.sv = round2(annual * table.cotisationsIndependantRate);
+      w.regularTaxable = Math.max(0, annual - w.sv);
+    } else {
+      w.regularTaxable = annual;
+    }
+  }
+
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawTaxableTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const taxableBaseAnnual = round2(
+    Math.max(0, rawTaxableTotal - clampNonNeg(input.extraTaxDeductibleAnnual)),
+  );
+
+  const singlePartTax = computeAtTariffTax(taxableBaseAnnual, table.brackets);
+  const splitTax =
+    totalParts > 1
+      ? computeAtTariffTax(taxableBaseAnnual / totalParts, table.brackets) * totalParts
+      : singlePartTax;
+  const maxAdvantage = (childParts / 0.5) * table.maxAdvantagePerHalfPart;
+  const incomeTaxGross = round2(Math.max(splitTax, singlePartTax - maxAdvantage));
+
+  const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, share) => {
+    w.regularTax = share;
+  });
+
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
+    ? input.customMaintenanceAdjustmentAnnual
+    : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
+
+  return {
+    country: 'FR',
+    tableYear: table.year,
+    currency: calcCurrency,
+    grossTotalAnnual,
+    socialSecurityAnnual: socialSecurityTotal,
+    taxableBaseAnnual,
+    incomeTaxAnnual: incomeTaxGross,
+    taxCreditsAppliedAnnual: creditsApplied,
+    actualNetAnnual: sumPosNet,
+    actualNetMonthly: round2(sumPosNet / 12),
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet),
+    maintenanceNetAnnual,
+    maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
+    positionResults,
+    warnings,
+  };
+}
+
+// ---- NL (EUR) ----
+function calculateNlGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveNlGrossNetTable(input.year);
+  if (fallbackUsed) {
+    warnings.push({
+      code: 'table_year_fallback',
+      severity: 'info',
+      message: `No NL gross-net table for ${input.year}; using ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
+    });
+  }
+  warnings.push({
+    code: 'nl_gn_korting_hint',
+    severity: 'info',
+    message:
+      'NL Box 1 orientation includes algemene heffingskorting, arbeidskorting, and self-employed zelfstandigenaftrek/MKB-winstvrijstelling.',
+    originalTerm: 'Box 1 / Heffingskortingen (NL)',
+  });
+
+  const calcCurrency = currencyForCountry('NL');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+
+  let hasWorkIncome = false;
+  let seProfitTotal = 0;
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    if (w.pos.kind === 'employed' && w.rawAnnual > 0) hasWorkIncome = true;
+    if (w.pos.kind === 'self_employed' && w.rawAnnual > 0) {
+      hasWorkIncome = true;
+      seProfitTotal += w.rawAnnual;
+    }
+    w.regularTaxable = w.rawAnnual;
+  }
+
+  let seDeduction = 0;
+  if (seProfitTotal > 0) {
+    const afterZelf = Math.max(0, seProfitTotal - table.zelfstandigenaftrek);
+    const mkb = afterZelf * table.mkbWinstvrijstellingRate;
+    seDeduction = Math.min(seProfitTotal, table.zelfstandigenaftrek + mkb);
+  }
+
+  const rawTaxableTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const taxableBaseAnnual = round2(
+    Math.max(0, rawTaxableTotal - seDeduction - clampNonNeg(input.extraTaxDeductibleAnnual)),
+  );
+
+  const incomeTaxGross = round2(computeAtTariffTax(taxableBaseAnnual, table.brackets));
+  const ahk = Math.max(
+    0,
+    table.ahkMax - Math.max(0, taxableBaseAnnual - table.ahkPhaseOutStart) * table.ahkPhaseOutRate,
+  );
+  const ak = hasWorkIncome
+    ? Math.max(
+        0,
+        Math.min(
+          table.akMax,
+          taxableBaseAnnual <= table.akPhaseOutStart
+            ? (taxableBaseAnnual / Math.max(1, table.akPhaseOutStart)) * table.akMax
+            : table.akMax - (taxableBaseAnnual - table.akPhaseOutStart) * table.akPhaseOutRate,
+        ),
+      )
+    : 0;
+  const creditsApplied = round2(
+    Math.min(incomeTaxGross, ahk + ak + clampNonNeg(input.extraTaxCreditAnnual)),
+  );
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, share) => {
+    w.regularTax = share;
+  });
+
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
+    ? input.customMaintenanceAdjustmentAnnual
+    : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
+
+  return {
+    country: 'NL',
+    tableYear: table.year,
+    currency: calcCurrency,
+    grossTotalAnnual,
+    socialSecurityAnnual: 0,
+    taxableBaseAnnual,
+    incomeTaxAnnual: incomeTaxGross,
+    taxCreditsAppliedAnnual: creditsApplied,
+    actualNetAnnual: sumPosNet,
+    actualNetMonthly: round2(sumPosNet / 12),
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet),
+    maintenanceNetAnnual,
+    maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
+    positionResults,
+    warnings,
+  };
+}
+
 /**
- * Pure, deterministic position-based gross-to-net calculator for AT, DE, and CH.
+ * Pure, deterministic position-based gross-to-net calculator for AT, DE, CH, UK, US, FR, and NL.
  * Aggregates taxes & social security across all positions and attributes shares back cleanly.
  */
 export function calculateGrossNet(
@@ -803,5 +1173,9 @@ export function calculateGrossNet(
 ): GrossNetResult {
   if (input.country === 'DE') return calculateDeGrossNet(input, localRegion);
   if (input.country === 'CH') return calculateChGrossNet(input, localRegion);
+  if (input.country === 'UK') return calculateUkGrossNet(input);
+  if (input.country === 'US') return calculateUsGrossNet(input);
+  if (input.country === 'FR') return calculateFrGrossNet(input);
+  if (input.country === 'NL') return calculateNlGrossNet(input);
   return calculateAtGrossNet(input);
 }

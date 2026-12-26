@@ -326,3 +326,235 @@ export function estimateChEffectiveTaxRatePct(
   const regionFactor = CH_TAX_REGION_FACTORS[region] ?? 1.0;
   return Math.min(34, Math.max(0, Math.round(curve * regionFactor * 10) / 10));
 }
+
+// ---- UK (GBP) ----
+export interface UkGrossNetTable {
+  readonly year: number;
+  readonly personalAllowance: number;
+  readonly taperStart: number;
+  readonly basicUpper: number;
+  readonly higherUpper: number;
+  readonly basicRate: number;
+  readonly higherRate: number;
+  readonly additionalRate: number;
+  readonly niPrimaryThreshold: number;
+  readonly niUpperEarningsLimit: number;
+  readonly niClass1MainRate: number;
+  readonly niClass1UpperRate: number;
+  readonly niClass4MainRate: number;
+  readonly niClass4UpperRate: number;
+}
+
+const UK_BASE_GN: Omit<UkGrossNetTable, 'year'> = {
+  personalAllowance: 12570,
+  taperStart: 100000,
+  basicUpper: 50270,
+  higherUpper: 125140,
+  basicRate: 0.2,
+  higherRate: 0.4,
+  additionalRate: 0.45,
+  niPrimaryThreshold: 12570,
+  niUpperEarningsLimit: 50270,
+  niClass1MainRate: 0.08,
+  niClass1UpperRate: 0.02,
+  niClass4MainRate: 0.06,
+  niClass4UpperRate: 0.02,
+};
+
+export const UK_GROSS_NET_TABLES: Readonly<Record<number, UkGrossNetTable>> = {
+  2025: { year: 2025, ...UK_BASE_GN },
+  2026: { year: 2026, ...UK_BASE_GN },
+};
+
+export function resolveUkGrossNetTable(year: number) {
+  return resolveNearestTable(UK_GROSS_NET_TABLES, year);
+}
+
+// ---- US (USD) ----
+export interface UsTaxBracket {
+  readonly upperBound: number;
+  readonly rate: number;
+}
+
+export interface UsGrossNetTable {
+  readonly year: number;
+  readonly stdDeductionSingle: number;
+  readonly stdDeductionHoh: number;
+  readonly singleBrackets: readonly UsTaxBracket[];
+  readonly hohBrackets: readonly UsTaxBracket[];
+  readonly ssWageBase: number;
+  readonly ssEmployeeRate: number;
+  readonly medicareEmployeeRate: number;
+  readonly additionalMedicareThreshold: number;
+  readonly additionalMedicareRate: number;
+  readonly seEffectiveRate: number;
+  readonly seDeductionFactor: number;
+}
+
+export const US_GROSS_NET_TABLES: Readonly<Record<number, UsGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    stdDeductionSingle: 15000,
+    stdDeductionHoh: 22500,
+    singleBrackets: [
+      { upperBound: 11925, rate: 0.1 },
+      { upperBound: 48475, rate: 0.12 },
+      { upperBound: 103350, rate: 0.22 },
+      { upperBound: 197300, rate: 0.24 },
+      { upperBound: 250525, rate: 0.32 },
+      { upperBound: 626350, rate: 0.35 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.37 },
+    ],
+    hohBrackets: [
+      { upperBound: 17000, rate: 0.1 },
+      { upperBound: 64850, rate: 0.12 },
+      { upperBound: 103350, rate: 0.22 },
+      { upperBound: 197300, rate: 0.24 },
+      { upperBound: 250500, rate: 0.32 },
+      { upperBound: 626350, rate: 0.35 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.37 },
+    ],
+    ssWageBase: 176100,
+    ssEmployeeRate: 0.062,
+    medicareEmployeeRate: 0.0145,
+    additionalMedicareThreshold: 200000,
+    additionalMedicareRate: 0.009,
+    seEffectiveRate: 0.1413,
+    seDeductionFactor: 0.5,
+  },
+  2026: {
+    year: 2026,
+    stdDeductionSingle: 15750,
+    stdDeductionHoh: 23625,
+    singleBrackets: [
+      { upperBound: 12400, rate: 0.1 },
+      { upperBound: 50400, rate: 0.12 },
+      { upperBound: 105700, rate: 0.22 },
+      { upperBound: 201775, rate: 0.24 },
+      { upperBound: 256225, rate: 0.32 },
+      { upperBound: 640600, rate: 0.35 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.37 },
+    ],
+    hohBrackets: [
+      { upperBound: 17700, rate: 0.1 },
+      { upperBound: 67450, rate: 0.12 },
+      { upperBound: 105700, rate: 0.22 },
+      { upperBound: 201775, rate: 0.24 },
+      { upperBound: 256200, rate: 0.32 },
+      { upperBound: 640600, rate: 0.35 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.37 },
+    ],
+    ssWageBase: 184500,
+    ssEmployeeRate: 0.062,
+    medicareEmployeeRate: 0.0145,
+    additionalMedicareThreshold: 200000,
+    additionalMedicareRate: 0.009,
+    seEffectiveRate: 0.1413,
+    seDeductionFactor: 0.5,
+  },
+};
+
+export function resolveUsGrossNetTable(year: number) {
+  return resolveNearestTable(US_GROSS_NET_TABLES, year);
+}
+
+// ---- FR (EUR) ----
+export interface FrGrossNetTable {
+  readonly year: number;
+  readonly cotisationsSalarieRate: number;
+  readonly cotisationsIndependantRate: number;
+  readonly abattementSalarieRate: number;
+  readonly abattementSalarieCap: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly maxAdvantagePerHalfPart: number;
+}
+
+export const FR_GROSS_NET_TABLES: Readonly<Record<number, FrGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    cotisationsSalarieRate: 0.22,
+    cotisationsIndependantRate: 0.3,
+    abattementSalarieRate: 0.1,
+    abattementSalarieCap: 14426,
+    brackets: [
+      { upperBound: 11497, rate: 0 },
+      { upperBound: 29315, rate: 0.11 },
+      { upperBound: 83823, rate: 0.3 },
+      { upperBound: 180294, rate: 0.41 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.45 },
+    ],
+    maxAdvantagePerHalfPart: 1791,
+  },
+  2026: {
+    year: 2026,
+    cotisationsSalarieRate: 0.22,
+    cotisationsIndependantRate: 0.3,
+    abattementSalarieRate: 0.1,
+    abattementSalarieCap: 14714,
+    brackets: [
+      { upperBound: 11727, rate: 0 },
+      { upperBound: 29901, rate: 0.11 },
+      { upperBound: 85499, rate: 0.3 },
+      { upperBound: 183900, rate: 0.41 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.45 },
+    ],
+    maxAdvantagePerHalfPart: 1827,
+  },
+};
+
+export function resolveFrGrossNetTable(year: number) {
+  return resolveNearestTable(FR_GROSS_NET_TABLES, year);
+}
+
+// ---- NL (EUR) ----
+export interface NlGrossNetTable {
+  readonly year: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly ahkMax: number;
+  readonly ahkPhaseOutStart: number;
+  readonly ahkPhaseOutRate: number;
+  readonly akMax: number;
+  readonly akPhaseOutStart: number;
+  readonly akPhaseOutRate: number;
+  readonly zelfstandigenaftrek: number;
+  readonly mkbWinstvrijstellingRate: number;
+}
+
+export const NL_GROSS_NET_TABLES: Readonly<Record<number, NlGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    brackets: [
+      { upperBound: 38441, rate: 0.3582 },
+      { upperBound: 76817, rate: 0.3748 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.495 },
+    ],
+    ahkMax: 3068,
+    ahkPhaseOutStart: 28406,
+    ahkPhaseOutRate: 0.06337,
+    akMax: 5599,
+    akPhaseOutStart: 43071,
+    akPhaseOutRate: 0.0651,
+    zelfstandigenaftrek: 2470,
+    mkbWinstvrijstellingRate: 0.127,
+  },
+  2026: {
+    year: 2026,
+    brackets: [
+      { upperBound: 38883, rate: 0.3582 },
+      { upperBound: 78426, rate: 0.3748 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.495 },
+    ],
+    ahkMax: 3115,
+    ahkPhaseOutStart: 29000,
+    ahkPhaseOutRate: 0.06337,
+    akMax: 5685,
+    akPhaseOutStart: 43900,
+    akPhaseOutRate: 0.0651,
+    zelfstandigenaftrek: 1200,
+    mkbWinstvrijstellingRate: 0.127,
+  },
+};
+
+export function resolveNlGrossNetTable(year: number) {
+  return resolveNearestTable(NL_GROSS_NET_TABLES, year);
+}

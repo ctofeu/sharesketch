@@ -272,6 +272,14 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
         return 'Vermerk Zusatzkosten (AU): Schulgebühren und außerordentliche Kosten erfordern eigene Vereinbarungen oder Gerichtsbeschlüsse.';
       case 'au_spousal_sketch_info':
         return 'Skizze Ehegattenunterhalt (AU): 30 % der Differenz nach Kindesunterhalt (ohne Bedarfs-/Leistungsfähigkeitsprüfung).';
+      case 'uk_gn_orientation_hint':
+        return 'UK PAYE/NI-Orientierung nutzt die Tarife für England/Wales/NI (Schottland weicht ab).';
+      case 'us_gn_state_tax_hint':
+        return 'Nur US-Bundessteuer (IRS) + FICA — Bundesstaats-/Kommunalsteuern sind nicht enthalten.';
+      case 'fr_gn_quotient_hint':
+        return `Frankreich-Orientierung mit Quotient familial (${str(p, 'parts')} Parts) und Pauschalsätzen (~22 % Salarié / ~30 % Indépendant).`;
+      case 'nl_gn_korting_hint':
+        return 'NL Box-1-Orientierung inkl. algemene heffingskorting, arbeidskorting sowie zelfstandigenaftrek/MKB-winstvrijstelling.';
       default:
         return warning.message;
     }
@@ -513,6 +521,14 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
       return 'Extraordinary expenses note (AU): School fees and major extras require binding agreements or court orders.';
     case 'au_spousal_sketch_info':
       return 'Australian spousal maintenance sketch: 30% of post-child difference (need and capacity factors excluded).';
+    case 'uk_gn_orientation_hint':
+      return 'UK PAYE/NI orientation uses England/Wales/NI bands (Scotland income tax bands differ).';
+    case 'us_gn_state_tax_hint':
+      return 'Federal IRS tax + FICA only — state and local income taxes are not modeled.';
+    case 'fr_gn_quotient_hint':
+      return `France orientation uses quotient familial (${str(p, 'parts')} parts) and flat cotisations (~22% employed / ~30% self-employed).`;
+    case 'nl_gn_korting_hint':
+      return 'NL Box 1 orientation includes algemene heffingskorting, arbeidskorting, and self-employed zelfstandigenaftrek/MKB-winstvrijstelling.';
     default:
       return warning.message;
   }

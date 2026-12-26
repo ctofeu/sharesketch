@@ -241,6 +241,14 @@ export function formatExtraLocaleWarning(
         return 'Note frais extraordinaires (AU) : frais scolaires et majeurs convenus séparément.';
       case 'au_spousal_sketch_info':
         return 'Ébauche pension entre époux (AU) : 30 % de l’écart après entretien des enfants.';
+      case 'uk_gn_orientation_hint':
+        return 'Orientation PAYE/NI UK (Angleterre/Pays de Galles/NI ; l’Écosse diffère).';
+      case 'us_gn_state_tax_hint':
+        return 'Impôt fédéral IRS + FICA uniquement (impôts d’État non modélisés).';
+      case 'fr_gn_quotient_hint':
+        return `Orientation FR : quotient familial (${ctx.str('parts')} parts) et cotisations forfaitaires (~22 % / ~30 %).`;
+      case 'nl_gn_korting_hint':
+        return 'Orientation NL Box 1 incluant heffingskortingen et déductions indépendants.';
       default:
         return warning.message;
     }
@@ -472,6 +480,14 @@ export function formatExtraLocaleWarning(
         return 'Nota spese straordinarie (AU): rette scolastiche e spese extra regolate separatamente.';
       case 'au_spousal_sketch_info':
         return 'Bozza assegno coniugale (AU): 30 % della differenza dopo il mantenimento figli.';
+      case 'uk_gn_orientation_hint':
+        return 'Orientamento PAYE/NI UK (Inghilterra/Galles/NI; la Scozia differisce).';
+      case 'us_gn_state_tax_hint':
+        return 'Solo imposta federale IRS + FICA (imposte statali non modellate).';
+      case 'fr_gn_quotient_hint':
+        return `Orientamento FR: quotient familial (${ctx.str('parts')} quote) e contributi forfettari (~22 % / ~30 %).`;
+      case 'nl_gn_korting_hint':
+        return 'Orientamento NL Box 1 con heffingskortingen e deduzioni autonomi.';
       default:
         return warning.message;
     }
@@ -703,6 +719,14 @@ export function formatExtraLocaleWarning(
         return 'Opmerking extra kosten (AU): schoolgeld en bijzondere kosten apart geregeld.';
       case 'au_spousal_sketch_info':
         return 'Schets partneralimentatie (AU): 30 % van het verschil na kinderalimentatie.';
+      case 'uk_gn_orientation_hint':
+        return 'VK PAYE/NI-oriëntatie (Engeland/Wales/NI; Schotland wijkt af).';
+      case 'us_gn_state_tax_hint':
+        return 'Alleen federale IRS-belasting + FICA (staatsbelasting niet opgenomen).';
+      case 'fr_gn_quotient_hint':
+        return `FR-oriëntatie: quotient familial (${ctx.str('parts')} parts) en forfaitaire premies (~22 % / ~30 %).`;
+      case 'nl_gn_korting_hint':
+        return 'NL Box 1-oriëntatie incl. algemene heffingskorting, arbeidskorting en ondernemersaftrek.';
       default:
         return warning.message;
     }
@@ -932,6 +956,14 @@ export function formatExtraLocaleWarning(
         return 'Hiweis extra Käschten (AU): Schoulkäschten a speziell Käschte gi separat gereegelt.';
       case 'au_spousal_sketch_info':
         return 'Skizz Ehegattenunterhalt (AU): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'uk_gn_orientation_hint':
+        return 'UK PAYE/NI-Orientéierung (England/Wales/NI; Schottland wäicht of).';
+      case 'us_gn_state_tax_hint':
+        return 'Nëmmen US-Bundessteier (IRS) + FICA (Bundesstaatssteieren net abegraff).';
+      case 'fr_gn_quotient_hint':
+        return `FR-Orientéierung: quotient familial (${ctx.str('parts')} Parts) an ongeféier ~22 % / ~30 % Cotisatiounen.`;
+      case 'nl_gn_korting_hint':
+        return 'NL Box 1-Orientéierung inkl. heffingskortingen a Selbstännegen-Ofzich.';
       default:
         return warning.message;
     }
@@ -1161,6 +1193,14 @@ export function formatExtraLocaleWarning(
       return 'Nota custs extraordinaris (AU): custs da scola e specials reglads separadamain.';
     case 'au_spousal_sketch_info':
       return 'Sboz mantegniment conjugal (AU): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'uk_gn_orientation_hint':
+      return 'Orientaziun PAYE/NI UK (Engalterra/Wales/NI; Scozia differescha).';
+    case 'us_gn_state_tax_hint':
+      return 'Mo taglia federala IRS + FICA (taglias statalas betg resguardadas).';
+    case 'fr_gn_quotient_hint':
+      return `Orientaziun FR: quotient familial (${ctx.str('parts')} parts) e cotisaziuns pauschalas (~22 % / ~30 %).`;
+    case 'nl_gn_korting_hint':
+      return 'Orientaziun NL Box 1 cun heffingskortingen e deducziuns per independents.';
     default:
       return warning.message;
   }

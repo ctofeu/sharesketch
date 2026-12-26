@@ -273,4 +273,112 @@ describe('calculateGrossNet (position-based AT/DE/CH)', () => {
     expect(zh).toBeLessThan(be);
     expect(be).toBeLessThan(ge);
   });
+
+  it('computes UK (GBP) PAYE & NI with personal allowance taper over 100k', () => {
+    const mid = calculateGrossNet(
+      makeInput({
+        country: 'UK',
+        year: 2026,
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 5000, multiplier: 12 }],
+      }),
+    );
+    expect(mid.currency).toBe('GBP');
+    expect(mid.socialSecurityAnnual).toBeGreaterThan(3000);
+    expect(mid.incomeTaxAnnual).toBeGreaterThan(10000);
+    expect(mid.warnings.some((w) => w.code === 'uk_gn_orientation_hint')).toBe(true);
+
+    const high = calculateGrossNet(
+      makeInput({
+        country: 'UK',
+        year: 2026,
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 11000, multiplier: 12 }],
+      }),
+    );
+    // Personal allowance fully tapered above £125,140
+    expect(high.taxableBaseAnnual).toBe(132000);
+  });
+
+  it('computes US (USD) Federal tax + FICA and Head of Household benefit', () => {
+    const single = calculateGrossNet(
+      makeInput({
+        country: 'US',
+        year: 2026,
+        us: { headOfHousehold: false },
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 7500, multiplier: 12 }],
+      }),
+    );
+    const hoh = calculateGrossNet(
+      makeInput({
+        country: 'US',
+        year: 2026,
+        us: { headOfHousehold: true },
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 7500, multiplier: 12 }],
+      }),
+    );
+    expect(single.currency).toBe('USD');
+    expect(single.warnings.some((w) => w.code === 'us_gn_state_tax_hint')).toBe(true);
+    expect(hoh.incomeTaxAnnual).toBeLessThan(single.incomeTaxAnnual);
+    expect(hoh.maintenanceNetAnnual).toBeGreaterThan(single.maintenanceNetAnnual);
+  });
+
+  it('computes FR (EUR) cotisations + quotient familial child parts', () => {
+    const noKids = calculateGrossNet(
+      makeInput({
+        country: 'FR',
+        year: 2026,
+        fr: { childParts: 0 },
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 5000, multiplier: 12 }],
+      }),
+    );
+    const withKids = calculateGrossNet(
+      makeInput({
+        country: 'FR',
+        year: 2026,
+        fr: { childParts: 1 },
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 5000, multiplier: 12 }],
+      }),
+    );
+    expect(noKids.currency).toBe('EUR');
+    expect(noKids.warnings.some((w) => w.code === 'fr_gn_quotient_hint')).toBe(true);
+    expect(withKids.incomeTaxAnnual).toBeLessThan(noKids.incomeTaxAnnual);
+  });
+
+  it('computes NL (EUR) Box 1 with heffingskortingen and self-employed deductions', () => {
+    const emp = calculateGrossNet(
+      makeInput({
+        country: 'NL',
+        year: 2026,
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 5000, multiplier: 12 }],
+      }),
+    );
+    const se = calculateGrossNet(
+      makeInput({
+        country: 'NL',
+        year: 2026,
+        positions: [{ id: 'pos_1', kind: 'self_employed', basis: 'gross', amount: 60000, multiplier: 1 }],
+      }),
+    );
+    expect(emp.currency).toBe('EUR');
+    expect(emp.taxCreditsAppliedAnnual).toBeGreaterThan(3000);
+    expect(emp.warnings.some((w) => w.code === 'nl_gn_korting_hint')).toBe(true);
+    expect(se.taxableBaseAnnual).toBeLessThan(emp.taxableBaseAnnual);
+  });
+
+  it('converts CAD and AUD positions cleanly in EUR calculation', () => {
+    const res = calculateGrossNet(
+      makeInput({
+        country: 'AT',
+        year: 2026,
+        fxRatesToEur: { CAD: 0.7, AUD: 0.6 },
+        positions: [
+          { id: 'pos_1', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 1, currency: 'CAD' },
+          { id: 'pos_2', kind: 'other_net', basis: 'net', amount: 1000, multiplier: 1, currency: 'AUD' },
+        ],
+      }),
+    );
+    expect(res.maintenanceNetAnnual).toBeCloseTo(1300, 2);
+    expect(res.warnings.find((w) => w.code === 'gross_net_fx_applied')?.params?.currencies).toBe(
+      'CAD, AUD',
+    );
+  });
 });

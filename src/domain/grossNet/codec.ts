@@ -10,6 +10,7 @@ import {
   type DeGrossNetReliefs,
   type DeTaxClass,
   type DeWorkExpensesMode,
+  type FrGrossNetReliefs,
   type GrossNetAmountBasis,
   type GrossNetCountry,
   type GrossNetForeignCurrency,
@@ -18,6 +19,7 @@ import {
   type GrossNetPositionCurrency,
   type GrossNetPositionKind,
   type PrivateGrossNetEnvelope,
+  type UsGrossNetReliefs,
 } from './types';
 
 export type PrivateGrossNetValidationResult =
@@ -34,6 +36,8 @@ const INPUT_ALLOWED_KEYS = new Set([
   'at',
   'de',
   'ch',
+  'us',
+  'fr',
   'extraTaxDeductibleAnnual',
   'extraTaxCreditAnnual',
   'customMaintenanceAdjustmentAnnual',
@@ -77,7 +81,7 @@ const POSITION_CURRENCIES = new Set<GrossNetPositionCurrency>([
   'AUD',
 ]);
 const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>(['CHF', 'USD', 'GBP', 'CAD', 'AUD']);
-const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH']);
+const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH', 'UK', 'US', 'FR', 'NL']);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
   'employed',
   'self_employed',
@@ -415,6 +419,42 @@ export function validatePrivateGrossNetInput(raw: unknown): PrivateGrossNetValid
       : raw.customMaintenanceAdjustmentAnnual;
   }
 
+  let us: UsGrossNetReliefs | undefined;
+  if (raw.us !== undefined) {
+    if (!isPlainObject(raw.us)) {
+      issues.push({ path: 'input.us', code: 'invalid_type', message: 'input.us must be an object.' });
+    } else {
+      checkAllowedKeys(raw.us, new Set(['headOfHousehold']), 'input.us', issues);
+      if (typeof raw.us.headOfHousehold !== 'boolean') {
+        issues.push({
+          path: 'input.us.headOfHousehold',
+          code: 'invalid_type',
+          message: 'input.us.headOfHousehold must be a boolean.',
+        });
+      } else {
+        us = { headOfHousehold: raw.us.headOfHousehold };
+      }
+    }
+  }
+
+  let fr: FrGrossNetReliefs | undefined;
+  if (raw.fr !== undefined) {
+    if (!isPlainObject(raw.fr)) {
+      issues.push({ path: 'input.fr', code: 'invalid_type', message: 'input.fr must be an object.' });
+    } else {
+      checkAllowedKeys(raw.fr, new Set(['childParts']), 'input.fr', issues);
+      if (!isFiniteNumber(raw.fr.childParts) || raw.fr.childParts < 0 || raw.fr.childParts > 12) {
+        issues.push({
+          path: 'input.fr.childParts',
+          code: 'invalid_number',
+          message: 'input.fr.childParts must be between 0 and 12.',
+        });
+      } else {
+        fr = { childParts: raw.fr.childParts };
+      }
+    }
+  }
+
   if (issues.length > 0) return { ok: false, issues };
 
   const out: GrossNetInput = {
@@ -426,6 +466,8 @@ export function validatePrivateGrossNetInput(raw: unknown): PrivateGrossNetValid
     ...(at ? { at } : {}),
     ...(de ? { de } : {}),
     ...(ch ? { ch } : {}),
+    ...(us ? { us } : {}),
+    ...(fr ? { fr } : {}),
     extraTaxDeductibleAnnual,
     extraTaxCreditAnnual,
     customMaintenanceAdjustmentAnnual,

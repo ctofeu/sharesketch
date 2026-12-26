@@ -322,6 +322,10 @@ export function GrossNetModal({
               <option value="AT">AT · EUR</option>
               <option value="DE">DE · EUR</option>
               <option value="CH">CH · CHF</option>
+              <option value="FR">FR · EUR</option>
+              <option value="NL">NL · EUR</option>
+              <option value="UK">UK · GBP</option>
+              <option value="US">US · USD</option>
             </select>
             <span className="badge badge-model">{result.tableYear}</span>
             {context.localRegion && (
@@ -347,7 +351,11 @@ export function GrossNetModal({
         {context.scenarioCountry &&
           context.scenarioCountry !== 'AT' &&
           context.scenarioCountry !== 'DE' &&
-          context.scenarioCountry !== 'CH' && (
+          context.scenarioCountry !== 'CH' &&
+          context.scenarioCountry !== 'FR' &&
+          context.scenarioCountry !== 'NL' &&
+          context.scenarioCountry !== 'GB' &&
+          context.scenarioCountry !== 'US' && (
             <div className="direct-child-notice" role="note">
               {ui.gnApproxCountryNotice
                 .replace('{country}', context.scenarioCountry)
