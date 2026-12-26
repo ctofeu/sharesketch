@@ -15,7 +15,7 @@ import { UI_CATALOG } from '../uiCatalog';
 import { formatRulesetWarning } from '../warningCatalog';
 
 describe('i18n catalogs & locale separation', () => {
-  it('keeps UI_CATALOG keys complete across all 7 official locales', () => {
+  it('keeps UI_CATALOG keys complete across all 17 official locales', () => {
     const deKeys = Object.keys(UI_CATALOG.de).sort();
     for (const locale of SUPPORTED_LOCALES) {
       const keys = Object.keys(UI_CATALOG[locale.code]).sort();
@@ -26,7 +26,7 @@ describe('i18n catalogs & locale separation', () => {
     }
   });
 
-  it('keeps LEGAL_CATALOG separated with jurisdiction original terms and required disclaimer across all 7 locales', () => {
+  it('keeps LEGAL_CATALOG separated with jurisdiction original terms and required disclaimer across all 17 locales', () => {
     expect(LEGAL_CATALOG.de.nonBindingDisclaimer).toContain('unverbindlich');
     expect(LEGAL_CATALOG.de.nonBindingDisclaimer).toContain('kein Rechtsrat');
     expect(LEGAL_CATALOG.en.nonBindingDisclaimer.toLowerCase()).toContain('non-binding');
@@ -91,7 +91,44 @@ describe('i18n catalogs & locale separation', () => {
     expect(json).not.toContain('"lang"');
   });
 
-  it('formats unified parent/child names and sorts naturally across all 7 locales', () => {
+  it('provides full native UI, legal/privacy, and warning translations for all 10 extra2 locales', () => {
+    const extra2Locales = ['es', 'da', 'sv', 'nb', 'fi', 'is', 'hr', 'bs', 'sr', 'sl'] as const;
+    const uiKeys = [
+      'shareBarTitle',
+      'exportScopeLabel',
+      'grossNetModalTitle',
+      'benefitsCardTitle',
+      'ageTransitionTitle',
+      'printSheetTitle',
+    ] as const;
+    const legalKeys = [
+      'privacyClientOnly',
+      'privacyFragmentCaveat',
+      'privacyLlmRedaction',
+    ] as const;
+    const sampleWarning: RulesetWarning = {
+      code: 'at_anspannung_info',
+      severity: 'warning',
+      message: 'fallback',
+      params: { triggered: 1, parentIds: 'parent_a' },
+    };
+
+    for (const locale of extra2Locales) {
+      for (const k of uiKeys) {
+        expect(UI_CATALOG[locale][k], `${locale}.${k}`).not.toBe(UI_CATALOG.en[k]);
+      }
+      for (const k of legalKeys) {
+        expect(LEGAL_CATALOG[locale][k], `${locale}.${k}`).not.toBe(LEGAL_CATALOG.en[k]);
+      }
+      const msg = formatRulesetWarning(sampleWarning, locale);
+      expect(msg.startsWith('['), `${locale} warning should not use [Prefix] wrapper: ${msg}`).toBe(
+        false,
+      );
+      expect(msg).not.toBe(formatRulesetWarning(sampleWarning, 'en'));
+    }
+  });
+
+  it('formats unified parent/child names and sorts naturally across all 17 locales', () => {
     expect(formatParentName('parent_a', 'de')).toBe('Elternteil A');
     expect(formatParentName('parent_c', 'en')).toBe('Parent C');
     expect(formatParentName('parent_a', 'fr')).toBe('Parent A');
@@ -114,7 +151,7 @@ describe('i18n catalogs & locale separation', () => {
     ]);
   });
 
-  it('localizes ruleset and gross-to-net warnings in all 7 locales', () => {
+  it('localizes ruleset and gross-to-net warnings in all 17 locales', () => {
     const samples: RulesetWarning[] = [
       {
         code: 'at_anspannung_info',
