@@ -340,6 +340,7 @@ export const UI_FR: UiCatalog = {
   gnFxRateLabel: 'Taux de change (1 CHF =)',
   gnConvertToScenarioLabel: 'Conversion vers la devise du scénario',
   gnBtnApplyConvertedLabel: 'Appliquer en {currency}',
+  gnApproxCountryNotice: 'Note : pour {country}, le calculateur Brut→Net utilise actuellement l’approximation {engine} (ajustez via des positions nettes ou déductions si besoin).',
   currencySwitchWarnPrefix: 'Devise modifiée',
   currencySwitchWarnSuffix: 'Les montants existants n’ont pas été convertis automatiquement — veuillez vérifier.',
   gnBtnFetchEcbLatest: 'Cours BCE du jour',

@@ -17,6 +17,7 @@ import { calculateScenarioWithAdapter } from '../domain/rulesetAdapter';
 import { DEFAULT_SCENARIO_ID } from '../domain/types';
 import { toV1IfCompatible } from '../domain/v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../domain/v2Types';
+import { LEGAL_CATALOG } from '../i18n/legalCatalog';
 import { SUPPORTED_LOCALES } from '../i18n/locale';
 import { UI_CATALOG } from '../i18n/uiCatalog';
 import { fetchEcbLatestRate } from '../services/ecbFxRates';
@@ -288,8 +289,42 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
       expect(html).toContain(ui.spousalSketchAt33);
       expect(html).toContain(ui.benefitsPoolResultTitle);
       expect(html).toContain(ui.specialNeedsCardTitle);
+      expect(html).toContain(LEGAL_CATALOG[locale].jurisdictions.AT.note);
+      expect(html).toContain(LEGAL_CATALOG[locale].legalScopeNote);
+      expect(html).not.toContain(LEGAL_CATALOG[locale].modelScopeNote);
       expect(html).toContain('https://www.ris.bka.gv.at');
     }
+
+    const genericPayload: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'generic_v1',
+      year: 2026,
+      child: { id: 'child_1', careShareA: 0.5, c: 'AT' },
+      parents: {
+        a: { netAnnual: 40000, pct: 20 },
+        b: { netAnnual: 20000, pct: 20 },
+      },
+    };
+    const genericResult = calculateScenarioWithAdapter(genericPayload);
+    const genericBenefits = computeChildBenefitsSummary(genericPayload, genericResult);
+    const genericHtml = renderToStaticMarkup(
+      <ResultPanel
+        result={genericResult}
+        modelId="generic_v1"
+        primaryCountry="AT"
+        showMonthly={false}
+        onToggleMonthly={() => undefined}
+        childBenefits={genericBenefits}
+        onToggleChildBenefitsPool={() => undefined}
+        locale="de"
+        ui={UI_CATALOG.de}
+      />,
+    );
+    expect(genericHtml).toContain(LEGAL_CATALOG.de.modelScopeNote);
+    expect(genericHtml).toContain(LEGAL_CATALOG.de.jurisdictions.generic.label);
+    expect(genericHtml).not.toContain('https://www.ris.bka.gv.at');
+    expect(genericHtml).not.toContain(UI_CATALOG.de.benefitsCardTitle);
+    expect(genericHtml).not.toContain('Unverbindliches generisches Proportionsmodell');
   });
 
   it('Flow 4: mocks ECB FX for USD/GBP, computes Gross-to-Net, rejects private JSON in share/backup importers, and roundtrips IndexedDB stores', async () => {

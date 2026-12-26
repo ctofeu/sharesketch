@@ -340,6 +340,7 @@ export const UI_IT: UiCatalog = {
   gnFxRateLabel: 'Tasso di cambio (1 CHF =)',
   gnConvertToScenarioLabel: 'Conversione nella valuta dello scenario',
   gnBtnApplyConvertedLabel: 'Applica in {currency}',
+  gnApproxCountryNotice: 'Nota: per {country} il calcolatore Lordo→Netto utilizza attualmente l’approssimazione {engine} (adatta tramite voci nette o deduzioni se necessario).',
   currencySwitchWarnPrefix: 'Valuta modificata',
   currencySwitchWarnSuffix: 'Gli importi esistenti non sono stati convertiti automaticamente — verifica i valori.',
   gnBtnFetchEcbLatest: 'Tasso BCE giornaliero',

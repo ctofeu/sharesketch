@@ -345,6 +345,7 @@ export interface UiCatalog {
   gnFxRateLabel: string;
   gnConvertToScenarioLabel: string;
   gnBtnApplyConvertedLabel: string;
+  gnApproxCountryNotice: string;
   currencySwitchWarnPrefix: string;
   currencySwitchWarnSuffix: string;
   gnBtnFetchEcbLatest: string;
@@ -768,6 +769,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnFxRateLabel: 'Wechselkurs (1 CHF =)',
     gnConvertToScenarioLabel: 'Übernahme in Szenario-Währung',
     gnBtnApplyConvertedLabel: 'In {currency} übernehmen',
+    gnApproxCountryNotice: 'Hinweis: Für {country} nutzt der Brutto-Netto-Rechner aktuell die {engine}-Näherung (Steuer/SV bei Bedarf als Netto-Position oder Abzug anpassen).',
     currencySwitchWarnPrefix: 'Währung gewechselt',
     currencySwitchWarnSuffix: 'Bestehende Beträge wurden nicht automatisch umgerechnet — bitte Werte prüfen.',
     gnBtnFetchEcbLatest: 'EZB-Tageskurs laden',
@@ -1188,6 +1190,7 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     gnFxRateLabel: 'Exchange rate (1 CHF =)',
     gnConvertToScenarioLabel: 'Apply in scenario currency',
     gnBtnApplyConvertedLabel: 'Apply in {currency}',
+    gnApproxCountryNotice: 'Note: For {country}, the Gross-to-Net calculator currently uses the {engine} approximation (adjust via net positions or custom deductions if needed).',
     currencySwitchWarnPrefix: 'Currency changed',
     currencySwitchWarnSuffix: 'Existing amounts were not auto-converted — please review values.',
     gnBtnFetchEcbLatest: 'Load ECB daily rate',

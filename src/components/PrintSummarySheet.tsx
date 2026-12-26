@@ -99,7 +99,16 @@ export function PrintSummarySheet({
   qrTooLong,
 }: PrintSummarySheetProps) {
   const legal = LEGAL_CATALOG[locale];
-  const jurisdiction = legal.jurisdictions[resolveJurisdictionKey(primaryCountry)];
+  const jurisdictionKey =
+    payload.modelId === 'generic_v1' ? 'generic' : resolveJurisdictionKey(primaryCountry);
+  const jurisdiction = legal.jurisdictions[jurisdictionKey];
+  const visibleWarnings = result.warnings.filter(
+    (w) => !(payload.modelId === 'generic_v1' && w.code === 'generic_non_binding'),
+  );
+  const showChildBenefitsCard =
+    childBenefits.items.length > 0 &&
+    ((payload.modelId !== 'generic_v1' && payload.modelId !== 'at_stub') ||
+      childBenefits.poolEnabled);
   const fmt = (amount: number) => formatCurrency(amount, locale, result.currency);
   const allParents = getAllV2Parents(payload);
   const allChildren = getAllV2Children(payload);
@@ -224,7 +233,7 @@ export function PrintSummarySheet({
                   {ui.childFlowBadge}: {formatFlowArrow(t.from, t.to, locale)}
                 </span>
                 <strong>
-                  {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)}/Mo)
+                  {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)} {ui.grossNetPerMonthSuffix})
                 </strong>
               </div>
             ))
@@ -239,7 +248,7 @@ export function PrintSummarySheet({
                     {claim.sketchCode ? ` (${spousalSketchLabel(claim.sketchCode, ui)})` : ''}
                   </span>
                   <strong>
-                    {fmt(claim.transfer.annualAmount)} ({fmt(claim.transfer.monthlyAmount)}/Mo)
+                    {fmt(claim.transfer.annualAmount)} ({fmt(claim.transfer.monthlyAmount)} {ui.grossNetPerMonthSuffix})
                   </strong>
                 </div>
               ) : null,
@@ -281,13 +290,13 @@ export function PrintSummarySheet({
                     <tr key={`pch-${c.childId}`}>
                       <td>{formatChildName(c.childId, locale)}</td>
                       <td className="num">
-                        {fmt(bd.barunterhaltAnnual)} ({fmt(bd.barunterhaltAnnual / 12)}/Mo)
+                        {fmt(bd.barunterhaltAnnual)} ({fmt(bd.barunterhaltAnnual / 12)} {ui.grossNetPerMonthSuffix})
                       </td>
                       <td className="num">
-                        {fmt(bd.betreuungsunterhaltAnnual)} ({fmt(bd.betreuungsunterhaltAnnual / 12)}/Mo)
+                        {fmt(bd.betreuungsunterhaltAnnual)} ({fmt(bd.betreuungsunterhaltAnnual / 12)} {ui.grossNetPerMonthSuffix})
                       </td>
                       <td className="num">
-                        {fmt(bd.surplusShareAnnual)} ({fmt(bd.surplusShareAnnual / 12)}/Mo)
+                        {fmt(bd.surplusShareAnnual)} ({fmt(bd.surplusShareAnnual / 12)} {ui.grossNetPerMonthSuffix})
                       </td>
                     </tr>
                   );
@@ -363,7 +372,7 @@ export function PrintSummarySheet({
         </section>
       )}
 
-      {childBenefits.items.length > 0 && (
+      {showChildBenefitsCard && (
         <section className="print-box">
           <h2>
             {ui.benefitsCardTitle} ({childBenefits.country} · {childBenefits.currency})
@@ -433,7 +442,7 @@ export function PrintSummarySheet({
                 <div key={`pp-${idx}`} className="print-flow-row">
                   <span>{formatFlowArrow(t.from, t.to, locale)}</span>
                   <strong>
-                    {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)}/Mo)
+                    {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)} {ui.grossNetPerMonthSuffix})
                   </strong>
                 </div>
               ))}
@@ -441,7 +450,7 @@ export function PrintSummarySheet({
                 <div key={`pd-${idx}`} className="print-flow-row">
                   <span>{formatFlowArrow(t.from, t.to, locale)}</span>
                   <strong>
-                    {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)}/Mo)
+                    {fmt(t.annualAmount)} ({fmt(t.monthlyAmount)} {ui.grossNetPerMonthSuffix})
                   </strong>
                 </div>
               ))}
@@ -450,11 +459,11 @@ export function PrintSummarySheet({
         </section>
       )}
 
-      {result.warnings.length > 0 && (
+      {visibleWarnings.length > 0 && (
         <section className="print-box">
           <h2>{ui.warningsTitle}</h2>
           <ul className="print-warnings">
-            {result.warnings.map((w, idx) => (
+            {visibleWarnings.map((w, idx) => (
               <li key={`${w.code}-${idx}`}>
                 {w.originalTerm ? <em>[{w.originalTerm}] </em> : null}
                 {formatRulesetWarning(w, locale)}

@@ -340,6 +340,7 @@ export const UI_NL: UiCatalog = {
   gnFxRateLabel: 'Wisselkoers (1 CHF =)',
   gnConvertToScenarioLabel: 'Overname in scenariovaluta',
   gnBtnApplyConvertedLabel: 'Overnemen in {currency}',
+  gnApproxCountryNotice: 'Opmerking: voor {country} gebruikt de Bruto→Netto-rekenaar momenteel de {engine}-benadering (pas zonodig aan via nettoposten of aftrekken).',
   currencySwitchWarnPrefix: 'Valuta gewijzigd',
   currencySwitchWarnSuffix: 'Bestaande bedragen zijn niet automatisch omgerekend — controleer de waarden.',
   gnBtnFetchEcbLatest: 'ECB-dagkoers laden',

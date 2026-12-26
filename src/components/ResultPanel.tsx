@@ -94,10 +94,17 @@ export function ResultPanel({
   ui,
 }: ResultPanelProps) {
   const legal = LEGAL_CATALOG[locale];
-  const jurisdictionKey = resolveJurisdictionKey(primaryCountry);
+  const jurisdictionKey =
+    modelId === 'generic_v1' ? 'generic' : resolveJurisdictionKey(primaryCountry);
   const jurisdiction = legal.jurisdictions[jurisdictionKey];
 
   const { childSupport, spousalSupport, parentNetSummaries, parentTotals, currency, warnings, trace, shortfalls } = result;
+  const visibleWarnings = warnings.filter(
+    (w) => !(modelId === 'generic_v1' && w.code === 'generic_non_binding'),
+  );
+  const showChildBenefitsCard =
+    childBenefits.items.length > 0 &&
+    ((modelId !== 'generic_v1' && modelId !== 'at_stub') || childBenefits.poolEnabled);
   const fmt = (amount: number) => formatCurrency(amount, locale, currency);
   const sortedPerChild = [...childSupport.perChild].sort((a, b) =>
     compareNaturalId(a.childId, b.childId),
@@ -259,7 +266,7 @@ export function ResultPanel({
                   <div className="direct-leg-amount">
                     <strong>{fmt(participants[0][1].contribution)}</strong>
                     {showMonthly && (
-                      <span>{fmt(participants[0][1].contribution / 12)} / mo</span>
+                      <span>{fmt(participants[0][1].contribution / 12)} {ui.grossNetPerMonthSuffix}</span>
                     )}
                   </div>
                   <div className="flow-arrow" aria-hidden="true">→</div>
@@ -272,7 +279,7 @@ export function ResultPanel({
                   <div className="direct-leg-amount">
                     <strong>{fmt(participants[1][1].contribution)}</strong>
                     {showMonthly && (
-                      <span>{fmt(participants[1][1].contribution / 12)} / mo</span>
+                      <span>{fmt(participants[1][1].contribution / 12)} {ui.grossNetPerMonthSuffix}</span>
                     )}
                   </div>
                   <div className="flow-node active-payer">
@@ -290,7 +297,7 @@ export function ResultPanel({
                     </span>
                     <strong>
                       {fmt(info.contribution)}
-                      {showMonthly ? ` (${fmt(info.contribution / 12)} / mo)` : ''}
+                      {showMonthly ? ` (${fmt(info.contribution / 12)} ${ui.grossNetPerMonthSuffix})` : ''}
                     </strong>
                   </div>
                 ))}
@@ -403,7 +410,7 @@ export function ResultPanel({
               <strong>{ui.netSummaryTitle.replace('parent_a ↔ parent_b', nPairLabel)}</strong>
               <span>
                 {nArrow} {nSummaryText}: {fmt(summary.annualNet)}
-                {showMonthly ? ` (${fmt(summary.monthlyNet)} / mo)` : ''}
+                {showMonthly ? ` (${fmt(summary.monthlyNet)} ${ui.grossNetPerMonthSuffix})` : ''}
               </span>
             </div>
             <span className="hint-text">{ui.netSummaryNote}</span>
@@ -542,19 +549,19 @@ export function ResultPanel({
                       <td className="num">
                         {fmt(bd.barunterhaltAnnual)}
                         {showMonthly ? (
-                          <div className="hint-text">{fmt(bd.barunterhaltAnnual / 12)}/Mo</div>
+                          <div className="hint-text">{fmt(bd.barunterhaltAnnual / 12)} {ui.grossNetPerMonthSuffix}</div>
                         ) : null}
                       </td>
                       <td className="num">
                         {fmt(bd.betreuungsunterhaltAnnual)}
                         {showMonthly ? (
-                          <div className="hint-text">{fmt(bd.betreuungsunterhaltAnnual / 12)}/Mo</div>
+                          <div className="hint-text">{fmt(bd.betreuungsunterhaltAnnual / 12)} {ui.grossNetPerMonthSuffix}</div>
                         ) : null}
                       </td>
                       <td className="num">
                         {fmt(bd.surplusShareAnnual)}
                         {showMonthly ? (
-                          <div className="hint-text">{fmt(bd.surplusShareAnnual / 12)}/Mo</div>
+                          <div className="hint-text">{fmt(bd.surplusShareAnnual / 12)} {ui.grossNetPerMonthSuffix}</div>
                         ) : null}
                       </td>
                     </tr>
@@ -621,14 +628,14 @@ export function ResultPanel({
                   <td className="num">
                     {fmt(item.totalAnnual)}
                     {showMonthly ? (
-                      <div className="hint-text">{fmt(item.totalMonthly)}/Mo</div>
+                      <div className="hint-text">{fmt(item.totalMonthly)} {ui.grossNetPerMonthSuffix}</div>
                     ) : null}
                   </td>
                   <td>
                     {item.shares
                       .map((s) => {
                         const name = formatParentName(s.parentId, locale);
-                        return `${name} (${formatPercent(s.sharePct, locale)} %): ${fmt(s.annualAmount)}${showMonthly ? ` (${fmt(s.monthlyAmount)}/Mo)` : ''}`;
+                        return `${name} (${formatPercent(s.sharePct, locale)} %): ${fmt(s.annualAmount)}${showMonthly ? ` (${fmt(s.monthlyAmount)} ${ui.grossNetPerMonthSuffix})` : ''}`;
                       })
                       .join(' · ')}
                   </td>
@@ -649,7 +656,7 @@ export function ResultPanel({
         </div>
       )}
 
-      {childBenefits.items.length > 0 && (
+      {showChildBenefitsCard && (
         <div className="benefits-card">
           <div className="benefits-card-header">
             <strong>{ui.benefitsCardTitle}</strong>
@@ -688,7 +695,7 @@ export function ResultPanel({
                     <td className="num">
                       {fmt(item.amountAnnual)}
                       {showMonthly ? (
-                        <div className="hint-text">{fmt(item.amountMonthly)}/Mo</div>
+                        <div className="hint-text">{fmt(item.amountMonthly)} {ui.grossNetPerMonthSuffix}</div>
                       ) : null}
                     </td>
                     <td>{recipientText}</td>
@@ -742,7 +749,7 @@ export function ResultPanel({
                   <span>{formatFlowArrow(t.from, t.to, locale)}</span>
                   <strong>
                     {fmt(t.annualAmount)}
-                    {showMonthly ? ` (${fmt(t.monthlyAmount)}/Mo)` : ''}
+                    {showMonthly ? ` (${fmt(t.monthlyAmount)} ${ui.grossNetPerMonthSuffix})` : ''}
                   </strong>
                 </div>
               ))}
@@ -751,7 +758,7 @@ export function ResultPanel({
                   <span>{formatFlowArrow(t.from, t.to, locale)}</span>
                   <strong>
                     {fmt(t.annualAmount)}
-                    {showMonthly ? ` (${fmt(t.monthlyAmount)}/Mo)` : ''}
+                    {showMonthly ? ` (${fmt(t.monthlyAmount)} ${ui.grossNetPerMonthSuffix})` : ''}
                   </strong>
                 </div>
               ))}
@@ -760,11 +767,11 @@ export function ResultPanel({
         </div>
       )}
 
-      {warnings.length > 0 && (
+      {visibleWarnings.length > 0 && (
         <div className="warnings-box" role="note">
           <strong>{ui.warningsTitle}</strong>
           <ul className="issue-list">
-            {warnings.map((w, idx) => (
+            {visibleWarnings.map((w, idx) => (
               <li key={`${w.code}-${idx}`}>
                 {w.originalTerm ? <em>[{w.originalTerm}] </em> : null}
                 {formatRulesetWarning(w, locale)}
@@ -791,7 +798,8 @@ export function ResultPanel({
 
       <div className="disclaimer-box" role="note">
         <strong>{legal.nonBindingDisclaimer}</strong>
-        <span>{legal.modelScopeNote}</span>
+        <span>{modelId === 'generic_v1' ? legal.modelScopeNote : jurisdiction.note}</span>
+        <span>{legal.legalScopeNote}</span>
         <div className="jurisdiction-meta">
           {ui.jurisdictionLabel}: {jurisdiction.label} (<code>{modelId}</code>) · {ui.originalTermLabel}:{' '}
           <em>{jurisdiction.originalTerm}</em>

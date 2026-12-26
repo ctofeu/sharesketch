@@ -594,6 +594,22 @@ export function App() {
         slotId: activeSlotId,
         parentId,
         country,
+        scenarioCountry:
+          payload.modelId === 'at_v1' || payload.modelId === 'at_stub'
+            ? 'AT'
+            : payload.modelId === 'de_v1'
+              ? 'DE'
+              : payload.modelId === 'ch_v1'
+                ? 'CH'
+                : payload.modelId === 'li_v1'
+                  ? 'LI'
+                  : payload.modelId === 'lu_v1'
+                    ? 'LU'
+                    : payload.modelId === 'be_v1'
+                      ? 'BE'
+                      : payload.modelId === 'it_v1'
+                        ? 'IT'
+                        : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
         year: payload.year,
         currency: activeCurrency,
         ...(normalizedLocalRegion ? { localRegion: normalizedLocalRegion } : {}),
@@ -741,7 +757,8 @@ export function App() {
     const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
     commitDraftChange((prev) => {
       const nextPayload: V2ScenarioPayload = { ...prev.payload };
-      if (nextCurrency === 'EUR' && (prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY) !== 'CH') {
+      const baseCountry = prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+      if (nextCurrency === 'EUR' && baseCountry !== 'CH' && baseCountry !== 'LI') {
         delete nextPayload.currency;
       } else {
         nextPayload.currency = nextCurrency;
@@ -891,16 +908,10 @@ export function App() {
   const handleAgeBracketChange = (childIndex: number, ageBracket: AgeBracket | undefined) => {
     commitDraftChange((prev) => {
       if (childIndex === 0) {
-        const child: V2ScenarioPayload['child'] = {
-          id: prev.payload.child.id,
-          careShareA: prev.payload.child.careShareA,
-        };
+        const child: V2ScenarioPayload['child'] = { ...prev.payload.child };
+        delete child.birth;
         if (ageBracket !== undefined) child.ageBracket = ageBracket;
-        if (prev.payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-        if (prev.payload.child.parentShares) child.parentShares = { ...prev.payload.child.parentShares };
-        if (prev.payload.child.parentPcts) child.parentPcts = { ...prev.payload.child.parentPcts };
-        if (prev.payload.child.c !== undefined) child.c = prev.payload.child.c;
-        if (prev.payload.child.cp !== undefined) child.cp = prev.payload.child.cp;
+        else delete child.ageBracket;
         return { ...prev, payload: { ...prev.payload, child } };
       }
       const extras = [...(prev.payload.children ?? [])];
@@ -919,20 +930,13 @@ export function App() {
     commitDraftChange(
       (prev) => {
         if (childIndex === 0) {
-          const child: V2ScenarioPayload['child'] = {
-            id: prev.payload.child.id,
-            careShareA: prev.payload.child.careShareA,
-          };
+          const child: V2ScenarioPayload['child'] = { ...prev.payload.child };
           if (birth !== undefined) {
             child.birth = birth;
-          } else if (prev.payload.child.ageBracket !== undefined) {
-            child.ageBracket = prev.payload.child.ageBracket;
+            delete child.ageBracket;
+          } else {
+            delete child.birth;
           }
-          if (prev.payload.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-          if (prev.payload.child.parentShares) child.parentShares = { ...prev.payload.child.parentShares };
-          if (prev.payload.child.parentPcts) child.parentPcts = { ...prev.payload.child.parentPcts };
-          if (prev.payload.child.c !== undefined) child.c = prev.payload.child.c;
-          if (prev.payload.child.cp !== undefined) child.cp = prev.payload.child.cp;
           return { ...prev, payload: { ...prev.payload, child } };
         }
         const extras = [...(prev.payload.children ?? [])];
@@ -1113,17 +1117,9 @@ export function App() {
   const handlePayoutModeChange = (childIndex: number, mode: ChildPayoutMode) => {
     commitDraftChange((prev) => {
       if (childIndex === 0) {
-        const child: V2ScenarioPayload['child'] = {
-          id: prev.payload.child.id,
-          careShareA: prev.payload.child.careShareA,
-        };
-        if (prev.payload.child.ageBracket !== undefined) child.ageBracket = prev.payload.child.ageBracket;
-        if (prev.payload.child.birth !== undefined) child.birth = prev.payload.child.birth;
+        const child: V2ScenarioPayload['child'] = { ...prev.payload.child };
         if (mode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-        if (prev.payload.child.parentShares) child.parentShares = { ...prev.payload.child.parentShares };
-        if (prev.payload.child.parentPcts) child.parentPcts = { ...prev.payload.child.parentPcts };
-        if (prev.payload.child.c !== undefined) child.c = prev.payload.child.c;
-        if (prev.payload.child.cp !== undefined) child.cp = prev.payload.child.cp;
+        else delete child.payoutMode;
         return { ...prev, payload: { ...prev.payload, child } };
       }
       const extras = [...(prev.payload.children ?? [])];

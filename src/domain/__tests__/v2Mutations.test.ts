@@ -188,4 +188,44 @@ describe('v2Mutations', () => {
       },
     ]);
   });
+
+  it('preserves specialNeedsAnnual across child/parent removal and childBenefitsPoolMode across spousal removal', () => {
+    const scenario: V2ScenarioPayload = {
+      ...createDefaultV2Scenario(),
+      modelId: 'at_v1',
+      childBenefitsPoolMode: true,
+      child: {
+        id: 'child_1',
+        careShareA: 0.5,
+        specialNeedsAnnual: 900,
+      },
+      children: [
+        {
+          id: 'child_2',
+          careShareA: 0.4,
+          specialNeedsAnnual: 1200,
+        },
+      ],
+      extraParents: [{ id: 'parent_c', netAnnual: 30000, pct: 0 }],
+      spousal: {
+        enabled: true,
+        mode: 'manual',
+        manualAnnual: 1000,
+        manualPayer: 'parent_a',
+      },
+    };
+
+    const afterRemoveChild = removeChildAndRenumber(scenario, 0);
+    expect(afterRemoveChild.child.specialNeedsAnnual).toBe(1200);
+    expect(afterRemoveChild.childBenefitsPoolMode).toBe(true);
+
+    const afterRemoveParent = removeParentAndRenumber(scenario, 'parent_c');
+    expect(afterRemoveParent.child.specialNeedsAnnual).toBe(900);
+    expect(afterRemoveParent.children?.[0].specialNeedsAnnual).toBe(1200);
+    expect(afterRemoveParent.childBenefitsPoolMode).toBe(true);
+
+    const afterRemoveSpousal = removeSpousalAndRenumber(scenario, 0);
+    expect(afterRemoveSpousal.childBenefitsPoolMode).toBe(true);
+    expect(afterRemoveSpousal.spousal).toBeUndefined();
+  });
 });

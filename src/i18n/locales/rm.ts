@@ -340,6 +340,7 @@ export const UI_RM: UiCatalog = {
   gnFxRateLabel: 'Curs da stgomi (1 CHF =)',
   gnConvertToScenarioLabel: 'Conversiun en la valuta dal scenari',
   gnBtnApplyConvertedLabel: 'Applitgar en {currency}',
+  gnApproxCountryNotice: 'Nota: per {country} dovra il calculatur Brut→Net actualmain l’approssimaziun {engine} (adattai sche necessari cun posiziuns nettas u deducziuns).',
   currencySwitchWarnPrefix: 'Valuta midada',
   currencySwitchWarnSuffix: 'Imports existents n’èn betg vegnids convertids automaticamain — controllai las valurs.',
   gnBtnFetchEcbLatest: 'Curs BCE dal di',

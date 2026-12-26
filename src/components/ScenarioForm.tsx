@@ -5,6 +5,7 @@ import {
   formatBirthDate,
   parseBirthDate,
 } from '../domain/birthDate';
+import { SUPPORTED_CH_CANTON_CODES } from '../domain/rulesets/tables/chTables';
 import { AGE_BRACKETS, type AgeBracket, type CountryPeriod } from '../domain/types';
 import {
   addParentToChildShares,
@@ -84,6 +85,23 @@ interface ScenarioFormProps {
   onOpenGrossNet?: (parentId: string) => void;
 }
 
+function regionSuggestionsForCountry(code: string): readonly string[] {
+  switch (code) {
+    case 'CH':
+      return SUPPORTED_CH_CANTON_CODES;
+    case 'BE':
+      return ['BE-DG', 'BE-WLG'];
+    case 'IT':
+      return ['IT-BZ'];
+    case 'AT':
+      return ['AT-1', 'AT-2', 'AT-3', 'AT-4', 'AT-5', 'AT-6', 'AT-7', 'AT-8', 'AT-9'];
+    case 'DE':
+      return ['DE-BW', 'DE-BY', 'DE-BE', 'DE-HH', 'DE-HE', 'DE-NI', 'DE-NW', 'DE-SN'];
+    default:
+      return [];
+  }
+}
+
 function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, value));
@@ -156,6 +174,25 @@ export function ScenarioForm({
   const activeChild = allChildren[safeChildIndex];
   const activeChildResult = result.childSupport.perChild[safeChildIndex];
   const isNationalModel = payload.modelId !== 'generic_v1' && payload.modelId !== 'at_stub';
+  const usesOtherChildObligations =
+    payload.modelId === 'at_v1' || payload.modelId === 'de_v1' || payload.modelId === 'li_v1';
+  const usesChildcareCost =
+    payload.modelId === 'de_v1' ||
+    payload.modelId === 'ch_v1' ||
+    payload.modelId === 'lu_v1' ||
+    payload.modelId === 'be_v1' ||
+    payload.modelId === 'it_v1';
+  const hasActiveRegionalEffect =
+    payload.modelId === 'ch_v1' ||
+    payload.modelId === 'be_v1' ||
+    payload.modelId === 'it_v1';
+  const showBenefitRecipient = isNationalModel || payload.childBenefitsPoolMode === true;
+  const showTaxCreditRecipient =
+    payload.modelId === 'at_v1' ||
+    payload.modelId === 'at_stub' ||
+    (payload.modelId === 'generic_v1' &&
+      payload.childBenefitsPoolMode === true &&
+      (countryPeriods[0]?.[0] ?? 'AT') === 'AT');
   const fmt = (amount: number) => formatCurrency(amount, locale, currency);
   const ageWheelRef = useWheelStep<HTMLSelectElement>((deltaSteps) => {
     const currentIndex = ageOptions.indexOf(activeChild.ageBracket);
@@ -239,24 +276,28 @@ export function ScenarioForm({
             />
           </div>
         )}
-        <div className="parent-card-preview">
-          <span>{ui.autoObligationsLabel}</span>
-          <strong>{formatAutoObligations(pid)}</strong>
-        </div>
-        <div className="field">
-          <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel}</label>
-          <WheelNumberInput
-            id={`${pid}-other-obl`}
-            min={0}
-            max={20}
-            step={1}
-            value={parentData.otherChildObligations ?? 0}
-            onValueChange={(next) =>
-              onParentExtraChange(pid, { otherChildObligations: Math.round(next) })
-            }
-          />
-          <span className="hint-text">{ui.autoObligationsHint}</span>
-        </div>
+        {usesOtherChildObligations && (
+          <>
+            <div className="parent-card-preview">
+              <span>{ui.autoObligationsLabel}</span>
+              <strong>{formatAutoObligations(pid)}</strong>
+            </div>
+            <div className="field">
+              <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel}</label>
+              <WheelNumberInput
+                id={`${pid}-other-obl`}
+                min={0}
+                max={20}
+                step={1}
+                value={parentData.otherChildObligations ?? 0}
+                onValueChange={(next) =>
+                  onParentExtraChange(pid, { otherChildObligations: Math.round(next) })
+                }
+              />
+              <span className="hint-text">{ui.autoObligationsHint}</span>
+            </div>
+          </>
+        )}
       </>
     );
   };
@@ -438,6 +479,51 @@ export function ScenarioForm({
   const hasMidYearSwitch = countryPeriods.length >= 2;
   const period1: CountryPeriod = countryPeriods[0] ?? ['AT'];
   const period2: CountryPeriod = countryPeriods[1] ?? ['DE', `${payload.year}-07`, `${payload.year}-12`];
+  const regionSuggestions = regionSuggestionsForCountry(period1[0]);
+
+  const renderRegionField = () => (
+    <div className="field">
+      <label htmlFor="region-local">
+        <span>{ui.regionLocalLabel}</span>
+        <span className="badge badge-local">{ui.regionLocalBadge}</span>
+      </label>
+      <input
+        id="region-local"
+        type="text"
+        list={regionSuggestions.length > 0 ? 'region-suggestions' : undefined}
+        maxLength={6}
+        value={localRegion}
+        placeholder={
+          regionSuggestions.length > 0 ? regionSuggestions[0] : ui.regionLocalPlaceholder
+        }
+        onChange={(e) => onLocalRegionChange(e.target.value.toUpperCase())}
+      />
+      {regionSuggestions.length > 0 && (
+        <datalist id="region-suggestions">
+          {regionSuggestions.map((code) => (
+            <option key={code} value={code} />
+          ))}
+        </datalist>
+      )}
+      <span className="hint-text">
+        {period1[0] === 'AT'
+          ? ui.regionHintAt
+          : period1[0] === 'DE'
+            ? ui.regionHintDe
+            : period1[0] === 'CH'
+              ? ui.regionHintCh
+              : period1[0] === 'LI'
+                ? ui.regionHintLi
+                : period1[0] === 'LU'
+                  ? ui.regionHintLu
+                  : period1[0] === 'BE'
+                    ? ui.regionHintBe
+                    : period1[0] === 'IT'
+                      ? ui.regionHintIt
+                      : ui.regionHintGeneric}
+      </span>
+    </div>
+  );
 
   const handlePrimaryCountryChange = (raw: string) => {
     const code = raw.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
@@ -1243,7 +1329,7 @@ export function ScenarioForm({
             />
           </div>
           {isNationalModel && (
-            <div className="field-row-2">
+            <div className={usesChildcareCost ? 'field-row-2' : 'field'}>
               <div className="field">
                 <label htmlFor="child-own-income">
                   {ui.childOwnIncomeLabel} ({currency})
@@ -1259,71 +1345,75 @@ export function ScenarioForm({
                   }
                 />
               </div>
-              <div className="field">
-                <label htmlFor="child-care-cost">
-                  {ui.childcareCostLabel} ({currency})
-                </label>
-                <WheelNumberInput
-                  id="child-care-cost"
-                  min={0}
-                  step={100}
-                  shiftStep={1000}
-                  value={activeChild.childcareCostAnnual ?? 0}
-                  onValueChange={(next) =>
-                    onChildExtraChange(safeChildIndex, { childcareCostAnnual: next })
-                  }
-                />
-              </div>
+              {usesChildcareCost && (
+                <div className="field">
+                  <label htmlFor="child-care-cost">
+                    {ui.childcareCostLabel} ({currency})
+                  </label>
+                  <WheelNumberInput
+                    id="child-care-cost"
+                    min={0}
+                    step={100}
+                    shiftStep={1000}
+                    value={activeChild.childcareCostAnnual ?? 0}
+                    onValueChange={(next) =>
+                      onChildExtraChange(safeChildIndex, { childcareCostAnnual: next })
+                    }
+                  />
+                </div>
+              )}
             </div>
           )}
-          <div className="field-row-2">
-            <div className="field">
-              <label htmlFor="child-benefit-recipient">{ui.benefitRecipientLabel}</label>
-              <select
-                id="child-benefit-recipient"
-                value={activeChild.benefitRecipient ?? ''}
-                onChange={(e) =>
-                  onChildExtraChange(safeChildIndex, {
-                    benefitRecipient: e.target.value || undefined,
-                  })
-                }
-              >
-                <option value="">{ui.benefitRecipientDefault}</option>
-                {activeChild.parentIds.map((pid) => (
-                  <option key={pid} value={pid}>
-                    {formatParentName(pid, locale)}
-                  </option>
-                ))}
-                <option value="split">{ui.benefitRecipientSplit}</option>
-                <option value="child">{activeChildLabel}</option>
-              </select>
+          {(showBenefitRecipient || showTaxCreditRecipient) && (
+            <div className={showBenefitRecipient && showTaxCreditRecipient ? 'field-row-2' : 'field'}>
+              {showBenefitRecipient && (
+                <div className="field">
+                  <label htmlFor="child-benefit-recipient">{ui.benefitRecipientLabel}</label>
+                  <select
+                    id="child-benefit-recipient"
+                    value={activeChild.benefitRecipient ?? ''}
+                    onChange={(e) =>
+                      onChildExtraChange(safeChildIndex, {
+                        benefitRecipient: e.target.value || undefined,
+                      })
+                    }
+                  >
+                    <option value="">{ui.benefitRecipientDefault}</option>
+                    {activeChild.parentIds.map((pid) => (
+                      <option key={pid} value={pid}>
+                        {formatParentName(pid, locale)}
+                      </option>
+                    ))}
+                    <option value="split">{ui.benefitRecipientSplit}</option>
+                    <option value="child">{activeChildLabel}</option>
+                  </select>
+                </div>
+              )}
+              {showTaxCreditRecipient && (
+                <div className="field">
+                  <label htmlFor="child-tax-credit-recipient">{ui.taxCreditRecipientLabel}</label>
+                  <select
+                    id="child-tax-credit-recipient"
+                    value={activeChild.taxCreditRecipient ?? 'split'}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      onChildExtraChange(safeChildIndex, {
+                        taxCreditRecipient: val === 'split' ? undefined : val,
+                      });
+                    }}
+                  >
+                    <option value="split">{ui.taxCreditRecipientSplit}</option>
+                    {activeChild.parentIds.map((pid) => (
+                      <option key={pid} value={pid}>
+                        {formatParentName(pid, locale)}
+                      </option>
+                    ))}
+                    <option value="child">{activeChildLabel}</option>
+                  </select>
+                </div>
+              )}
             </div>
-            {(payload.modelId === 'at_v1' ||
-              payload.modelId === 'at_stub' ||
-              (payload.modelId === 'generic_v1' && (countryPeriods[0]?.[0] ?? 'AT') === 'AT')) && (
-              <div className="field">
-                <label htmlFor="child-tax-credit-recipient">{ui.taxCreditRecipientLabel}</label>
-                <select
-                  id="child-tax-credit-recipient"
-                  value={activeChild.taxCreditRecipient ?? 'split'}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    onChildExtraChange(safeChildIndex, {
-                      taxCreditRecipient: val === 'split' ? undefined : val,
-                    });
-                  }}
-                >
-                  <option value="split">{ui.taxCreditRecipientSplit}</option>
-                  {activeChild.parentIds.map((pid) => (
-                    <option key={pid} value={pid}>
-                      {formatParentName(pid, locale)}
-                    </option>
-                  ))}
-                  <option value="child">{activeChildLabel}</option>
-                </select>
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </details>
             </>
@@ -1394,7 +1484,7 @@ export function ScenarioForm({
                       ) : (
                         <>
                           <div className="field">
-                            <label htmlFor={`spousal-${p.id}-net`}>{ui.netAnnualLabel}</label>
+                            {renderNetFieldHeader(`spousal-${p.id}-net`, p.id)}
                             <WheelNumberInput
                               id={`spousal-${p.id}-net`}
                               min={0}
@@ -1585,12 +1675,16 @@ export function ScenarioForm({
         </div>
       </div>
 
+      {hasActiveRegionalEffect && (
+        <div className="inline-region-bar">{renderRegionField()}</div>
+      )}
+
       <details className="country-details">
         <summary>{ui.countrySectionTitle}</summary>
         <div className="country-details-body">
           <p className="hint-text">{ui.countrySectionHint}</p>
 
-          <div className="field-row-2">
+          <div className={hasActiveRegionalEffect ? 'field' : 'field-row-2'}>
             <div className="field">
               <label htmlFor="country-primary">{ui.primaryCountryLabel}</label>
               {isNationalModel ? (
@@ -1622,37 +1716,7 @@ export function ScenarioForm({
               {isNationalModel && <span className="hint-text">{ui.countryLockedHint}</span>}
             </div>
 
-            <div className="field">
-              <label htmlFor="region-local">
-                <span>{ui.regionLocalLabel}</span>
-                <span className="badge badge-local">{ui.regionLocalBadge}</span>
-              </label>
-              <input
-                id="region-local"
-                type="text"
-                maxLength={6}
-                value={localRegion}
-                placeholder={ui.regionLocalPlaceholder}
-                onChange={(e) => onLocalRegionChange(e.target.value.toUpperCase())}
-              />
-              <span className="hint-text">
-                {period1[0] === 'AT'
-                  ? ui.regionHintAt
-                  : period1[0] === 'DE'
-                    ? ui.regionHintDe
-                    : period1[0] === 'CH'
-                      ? ui.regionHintCh
-                      : period1[0] === 'LI'
-                        ? ui.regionHintLi
-                        : period1[0] === 'LU'
-                          ? ui.regionHintLu
-                          : period1[0] === 'BE'
-                            ? ui.regionHintBe
-                            : period1[0] === 'IT'
-                              ? ui.regionHintIt
-                              : ui.regionHintGeneric}
-              </span>
-            </div>
+            {!hasActiveRegionalEffect && renderRegionField()}
           </div>
 
           <label className="checkbox-label">

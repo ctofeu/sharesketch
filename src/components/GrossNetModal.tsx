@@ -335,6 +335,18 @@ export function GrossNetModal({
           </div>
         )}
 
+        {context.scenarioCountry &&
+          (context.scenarioCountry === 'LI' ||
+            context.scenarioCountry === 'LU' ||
+            context.scenarioCountry === 'BE' ||
+            context.scenarioCountry === 'IT') && (
+            <div className="direct-child-notice" role="note">
+              {ui.gnApproxCountryNotice
+                .replace('{country}', context.scenarioCountry)
+                .replace('{engine}', input.country)}
+            </div>
+          )}
+
         <section className="gn-positions-section" aria-label={ui.gnPositionsHeading}>
           <div className="gn-section-title-row">
             <h3>{ui.gnPositionsHeading}</h3>

@@ -14,6 +14,8 @@ export function SpartanCalculator({ payload, showMonthly, ui }: SpartanCalculato
   const [text, setText] = useState('');
   const [showFormula, setShowFormula] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const supportsFormula =
+    payload.v !== 2 || payload.modelId === 'generic_v1' || payload.modelId === 'at_stub';
 
   const scenarioFormula = useMemo(
     () => buildScenarioExpression(payload, { monthly: showMonthly }),
@@ -21,11 +23,17 @@ export function SpartanCalculator({ payload, showMonthly, ui }: SpartanCalculato
   );
 
   useEffect(() => {
-    if (showFormula) {
+    if (!supportsFormula && showFormula) {
+      setShowFormula(false);
+    }
+  }, [supportsFormula, showFormula]);
+
+  useEffect(() => {
+    if (showFormula && supportsFormula) {
       setText(scenarioFormula);
       setHasError(false);
     }
-  }, [showFormula, scenarioFormula]);
+  }, [showFormula, supportsFormula, scenarioFormula]);
 
   const handleEvaluate = () => {
     const res = evaluateExpression(text);
@@ -57,14 +65,16 @@ export function SpartanCalculator({ payload, showMonthly, ui }: SpartanCalculato
         <label htmlFor="spartan-calc-input" className="share-bar-title">
           {ui.calcTitle}
         </label>
-        <label className="checkbox-label calc-toggle">
-          <input
-            type="checkbox"
-            checked={showFormula}
-            onChange={(e) => setShowFormula(e.target.checked)}
-          />
-          {ui.calcFormulaToggle}
-        </label>
+        {supportsFormula && (
+          <label className="checkbox-label calc-toggle">
+            <input
+              type="checkbox"
+              checked={showFormula}
+              onChange={(e) => setShowFormula(e.target.checked)}
+            />
+            {ui.calcFormulaToggle}
+          </label>
+        )}
       </div>
 
       <div className="calc-input-row">

@@ -340,6 +340,7 @@ export const UI_LB: UiCatalog = {
   gnFxRateLabel: 'Wiesselkurs (1 CHF =)',
   gnConvertToScenarioLabel: 'Iwwernam an Szenario-Währung',
   gnBtnApplyConvertedLabel: 'An {currency} iwwerhuelen',
+  gnApproxCountryNotice: 'Hiweis: Fir {country} notzt de Brutto→Netto-Rechner aktuell d’{engine}-Näherung (Steier/SV bei Bedarf als Netto-Positioun oder Ofzuch upassen).',
   currencySwitchWarnPrefix: 'Währung gewiesselt',
   currencySwitchWarnSuffix: 'Bestoend Beträg goufen net automatesch ëmgerechent — w.e.g. préiwen.',
   gnBtnFetchEcbLatest: 'EZB-Dageskurs lueden',

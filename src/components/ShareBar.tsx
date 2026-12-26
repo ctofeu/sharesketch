@@ -64,31 +64,33 @@ export function ShareBar({
         </div>
       </div>
 
-      <div className="share-backup-row">
-        <span className="hint-text">{ui.backupSectionLabel}</span>
-        <div className="share-actions">
-          <button type="button" className="btn btn-sm" onClick={onExportBackup}>
-            {ui.btnExportBackup}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => backupInputRef.current?.click()}
-          >
-            {ui.btnImportBackup}
-          </button>
-          <input
-            ref={backupInputRef}
-            type="file"
-            accept=".json,application/json"
-            style={{ display: 'none' }}
-            aria-label={ui.btnImportBackup}
-            onChange={(e) => {
-              void handleBackupFileChange(e);
-            }}
-          />
+      <details className="share-backup-details">
+        <summary>{ui.backupSectionLabel}</summary>
+        <div className="share-backup-row">
+          <div className="share-actions">
+            <button type="button" className="btn btn-sm" onClick={onExportBackup}>
+              {ui.btnExportBackup}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => backupInputRef.current?.click()}
+            >
+              {ui.btnImportBackup}
+            </button>
+            <input
+              ref={backupInputRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              aria-label={ui.btnImportBackup}
+              onChange={(e) => {
+                void handleBackupFileChange(e);
+              }}
+            />
+          </div>
         </div>
-      </div>
+      </details>
     </section>
   );
 }
