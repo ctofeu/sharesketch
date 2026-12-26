@@ -28,7 +28,7 @@ import {
 
 export interface DeclarativeYearTableBase {
   readonly year: number;
-  readonly subsistenceFloorMonthly: number;
+  readonly subsistenceFloorMonthly?: number;
 }
 
 export interface DeclarativeChildCalcContext<TTable extends DeclarativeYearTableBase> {
@@ -45,6 +45,8 @@ export interface DeclarativeChildCalcContext<TTable extends DeclarativeYearTable
   readonly netAnnual2: number;
   readonly obligations1: number;
   readonly obligations2: number;
+  readonly otherChildObligations1: number;
+  readonly otherChildObligations2: number;
   readonly floorAnnual: number;
   readonly ownIncomeAnnual: number;
   readonly childCountByParent: Readonly<Record<string, number>>;
@@ -56,6 +58,20 @@ export interface DeclarativeRulesetSpec<TTable extends DeclarativeYearTableBase>
   readonly currency: CurrencyCode;
   readonly legalBasis: string;
   readonly tables: Readonly<Record<number, TTable>>;
+  /** Optional accessor when a table uses a jurisdiction-specific floor field name. */
+  readonly getSubsistenceFloorMonthly?: (table: TTable) => number;
+  /** Optional override for the top-level jurisdiction info warning (defaults to `eu_national_model_info`). */
+  readonly infoWarning?: (table: TTable) => RulesetWarning;
+  /** Optional override for the subsistence floor warning (defaults to `eu_subsistence_floor_warning`). */
+  readonly subsistenceWarning?: (table: TTable, floorMonthly: number) => RulesetWarning;
+  /** Optional override for the special-needs info warning (defaults to `eu_special_needs_info`). */
+  readonly specialNeedsWarning?: () => RulesetWarning;
+  /** Optional override for the spousal sketch info warning (defaults to `eu_spousal_sketch_info`). */
+  readonly spousalWarning?: (spousalPctLabel: number) => RulesetWarning;
+  /** Optional trace code prefix (defaults to `spec.modelId`). */
+  readonly traceCodePrefix?: string;
+  /** Optional trace label builder (defaults to `<childId> (<country>)`). */
+  readonly traceLabel?: (childId: string) => string;
   /** Optional statutory hard cap on total outgoing child support per parent as share of netAnnual (e.g. 0.5 for 50%). */
   readonly maxTotalNetShareForParent?: (
     table: TTable,
@@ -69,11 +85,11 @@ export interface DeclarativeRulesetSpec<TTable extends DeclarativeYearTableBase>
   readonly spousalSketchCode?: SpousalSketchCode;
   /**
    * Computes raw annual contributions `[c1, c2]` (before `direct_to_child` / care-share settlement
-   * and before optional total-parent statutory cap).
+   * and before optional total-parent statutory cap). Optional `totalDemand` overrides `c1 + c2`.
    */
   readonly computeChildContribution: (
     ctx: DeclarativeChildCalcContext<TTable>,
-  ) => { c1: number; c2: number; formula?: string };
+  ) => { c1: number; c2: number; totalDemand?: number; formula?: string };
 }
 
 export function resolveYearTable<TTable extends { readonly year: number }>(
@@ -121,13 +137,17 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
       });
     }
 
-    warnings.push({
-      code: 'eu_national_model_info',
-      severity: 'info',
-      message: `${spec.country} orientation based on ${spec.legalBasis}.`,
-      originalTerm: spec.legalBasis,
-      params: { country: spec.country, basis: spec.legalBasis },
-    });
+    warnings.push(
+      spec.infoWarning
+        ? spec.infoWarning(table)
+        : {
+            code: 'eu_national_model_info',
+            severity: 'info',
+            message: `${spec.country} orientation based on ${spec.legalBasis}.`,
+            originalTerm: spec.legalBasis,
+            params: { country: spec.country, basis: spec.legalBasis },
+          },
+    );
 
     if (spec.nonDeductibleBenefitName) {
       warnings.push({
@@ -154,7 +174,10 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
       }
     }
 
-    const floorAnnual = table.subsistenceFloorMonthly * 12;
+    const floorMonthly = spec.getSubsistenceFloorMonthly
+      ? spec.getSubsistenceFloorMonthly(table)
+      : (table.subsistenceFloorMonthly ?? 0);
+    const floorAnnual = floorMonthly * 12;
     let floorWarned = false;
     const perChild: V2ChildCalculation[] = [];
 
@@ -180,10 +203,10 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
       const share2 = child.parentShares[p2] ?? 0;
       const netAnnual1 = Math.max(0, parentMap.get(p1)?.netAnnual ?? 0);
       const netAnnual2 = Math.max(0, parentMap.get(p2)?.netAnnual ?? 0);
-      const obligations1 =
-        (childCountByParent[p1] ?? 0) + (parentMap.get(p1)?.otherChildObligations ?? 0);
-      const obligations2 =
-        (childCountByParent[p2] ?? 0) + (parentMap.get(p2)?.otherChildObligations ?? 0);
+      const otherChildObligations1 = parentMap.get(p1)?.otherChildObligations ?? 0;
+      const otherChildObligations2 = parentMap.get(p2)?.otherChildObligations ?? 0;
+      const obligations1 = (childCountByParent[p1] ?? 0) + otherChildObligations1;
+      const obligations2 = (childCountByParent[p2] ?? 0) + otherChildObligations2;
 
       if (
         !floorWarned &&
@@ -191,16 +214,20 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
           (netAnnual2 > 0 && netAnnual2 <= floorAnnual))
       ) {
         floorWarned = true;
-        warnings.push({
-          code: 'eu_subsistence_floor_warning',
-          severity: 'warning',
-          message: `${spec.country}: Income at or below subsistence floor (${table.subsistenceFloorMonthly} ${spec.currency}/mo).`,
-          params: {
-            country: spec.country,
-            floorMonthly: table.subsistenceFloorMonthly,
-            currency: spec.currency,
-          },
-        });
+        warnings.push(
+          spec.subsistenceWarning
+            ? spec.subsistenceWarning(table, floorMonthly)
+            : {
+                code: 'eu_subsistence_floor_warning',
+                severity: 'warning',
+                message: `${spec.country}: Income at or below subsistence floor (${floorMonthly} ${spec.currency}/mo).`,
+                params: {
+                  country: spec.country,
+                  floorMonthly,
+                  currency: spec.currency,
+                },
+              },
+        );
       }
 
       const raw = spec.computeChildContribution({
@@ -217,6 +244,8 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
         netAnnual2,
         obligations1: Math.max(1, obligations1),
         obligations2: Math.max(1, obligations2),
+        otherChildObligations1,
+        otherChildObligations2,
         floorAnnual,
         ownIncomeAnnual: Math.max(0, child.ownIncomeAnnual ?? 0),
         childCountByParent,
@@ -224,7 +253,7 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
 
       const c1 = normZero(Math.max(0, raw.c1));
       const c2 = normZero(Math.max(0, raw.c2));
-      const totalDemand = normZero(Math.max(0, c1 + c2));
+      const totalDemand = normZero(Math.max(0, raw.totalDemand ?? c1 + c2));
       const exp1 = normZero(totalDemand * share1);
       const exp2 = normZero(totalDemand * share2);
       const delta1 = normZero(c1 - exp1);
@@ -269,8 +298,8 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
       };
 
       trace.push({
-        code: `${spec.modelId}_child_${child.id}`,
-        label: `${child.id} (${spec.country})`,
+        code: `${spec.traceCodePrefix ?? spec.modelId}_child_${child.id}`,
+        label: spec.traceLabel ? spec.traceLabel(child.id) : `${child.id} (${spec.country})`,
         value: totalDemand,
         formula: raw.formula ?? `${Math.round(c1)} + ${Math.round(c2)} ${spec.currency}/yr`,
       });
@@ -352,12 +381,16 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
       }
     }
 
-    warnings.push({
-      code: 'eu_special_needs_info',
-      severity: 'info',
-      message: `${spec.country}: Extraordinary / special child expenses are handled separately.`,
-      params: { country: spec.country },
-    });
+    warnings.push(
+      spec.specialNeedsWarning
+        ? spec.specialNeedsWarning()
+        : {
+            code: 'eu_special_needs_info',
+            severity: 'info',
+            message: `${spec.country}: Extraordinary / special child expenses are handled separately.`,
+            params: { country: spec.country },
+          },
+    );
 
     const spousalRate = spec.spousalRate ?? 0.3;
     const spousalPctLabel = Math.round(spousalRate * 100);
@@ -375,13 +408,16 @@ export function createDeclarativeRulesetAdapter<TTable extends DeclarativeYearTa
       trace,
       computeSpousalAnnual: (sf, ss, bf, bs) => {
         const diff = Math.abs(bf - bs);
-        if (!warnings.some((w) => w.code === 'eu_spousal_sketch_info')) {
-          warnings.push({
-            code: 'eu_spousal_sketch_info',
-            severity: 'info',
-            message: `${spec.country} spousal support sketch: ${spousalPctLabel}% of post-child difference.`,
-            params: { country: spec.country, pct: spousalPctLabel },
-          });
+        const spousalWarn = spec.spousalWarning
+          ? spec.spousalWarning(spousalPctLabel)
+          : {
+              code: 'eu_spousal_sketch_info',
+              severity: 'info' as const,
+              message: `${spec.country} spousal support sketch: ${spousalPctLabel}% of post-child difference.`,
+              params: { country: spec.country, pct: spousalPctLabel },
+            };
+        if (!warnings.some((w) => w.code === spousalWarn.code)) {
+          warnings.push(spousalWarn);
         }
         return {
           payer: bf >= bs ? sf : ss,
