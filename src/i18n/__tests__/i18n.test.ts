@@ -125,6 +125,22 @@ describe('i18n catalogs & locale separation', () => {
         false,
       );
       expect(msg).not.toBe(formatRulesetWarning(sampleWarning, 'en'));
+
+      const descriptions = PROMPT_TEMPLATES.map((tpl) => tpl.description[locale]);
+      expect(new Set(descriptions).size, `${locale} prompt descriptions should be distinct`).toBe(5);
+      for (const tpl of PROMPT_TEMPLATES) {
+        expect(tpl.description[locale], `${locale}.${tpl.id}.description`).not.toBe(
+          tpl.description.en,
+        );
+        const rendered = renderPromptTemplate(tpl.id, locale, 'parent_a');
+        expect(rendered.length, `${locale}.${tpl.id}.length`).toBeGreaterThan(200);
+        expect(rendered, `${locale}.${tpl.id} no English LOCAL ONLY`).not.toContain('LOCAL ONLY:');
+        const jsonStart = rendered.indexOf('{');
+        const jsonEnd = rendered.lastIndexOf('}');
+        expect(jsonStart, `${locale}.${tpl.id} json start`).toBeGreaterThan(-1);
+        expect(jsonEnd, `${locale}.${tpl.id} json end`).toBeGreaterThan(jsonStart);
+        expect(() => JSON.parse(rendered.slice(jsonStart, jsonEnd + 1))).not.toThrow();
+      }
     }
   });
 
