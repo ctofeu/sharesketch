@@ -163,6 +163,46 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
           },
         ],
       },
+      FR: {
+        label: 'France (Code civil / Table de référence)',
+        originalTerm: 'Pension alimentaire (Art. 371-2 Code civil)',
+        note: 'Ébauche FR sans engagement (Table de référence Ministère de la Justice, RSA socle, CAF dès 2 enfants).',
+        officialLinks: [
+          { label: 'Légifrance : Code civil', url: 'https://www.legifrance.gouv.fr/' },
+          { label: 'service-public.fr : Pension alimentaire', url: 'https://www.service-public.fr/particuliers/vosdroits/F991' },
+          { label: 'CAF : Allocations familiales', url: 'https://www.caf.fr/' },
+        ],
+      },
+      NL: {
+        label: 'Pays-Bas (Tremanormen / Burgerlijk Wetboek)',
+        originalTerm: 'Kinderalimentatie (Tremanormen)',
+        note: 'Ébauche NL sans engagement (behoefte, draagkracht, zorgkorting, SVB Kinderbijslag).',
+        officialLinks: [
+          { label: 'wetten.overheid.nl : BW Boek 1', url: 'https://wetten.overheid.nl/' },
+          { label: 'rechtspraak.nl : Tremanormen', url: 'https://www.rechtspraak.nl/' },
+          { label: 'SVB : Kinderbijslag', url: 'https://www.svb.nl/' },
+        ],
+      },
+      IE: {
+        label: 'Irlande (Family Law / Maintenance)',
+        originalTerm: 'Child maintenance (IE)',
+        note: 'Ébauche IE sans engagement (sans barème légal, proportionnelle, DSP Child Benefit).',
+        officialLinks: [
+          { label: 'Irish Statute Book', url: 'https://www.irishstatutebook.ie/' },
+          { label: 'Citizens Information : Maintenance', url: 'https://www.citizensinformation.ie/en/birth-family-relationships/separation-and-divorce/maintenance-orders-and-agreements/' },
+          { label: 'gov.ie : Child Benefit', url: 'https://www.gov.ie/en/service/f14140-child-benefit/' },
+        ],
+      },
+      MT: {
+        label: 'Malte (Civil Code MT / Maintenance)',
+        originalTerm: 'Maintenance (Civil Code MT)',
+        note: 'Ébauche MT sans engagement (sans barème légal, proportionnelle, Children’s Allowance).',
+        officialLinks: [
+          { label: 'Legislation Malta', url: 'https://legislation.mt/' },
+          { label: 'Social Security MT', url: 'https://socialsecurity.gov.mt/' },
+          { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
+        ],
+      },
     },
   },
   it: {
@@ -323,6 +363,46 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
             label: 'Provincia di Bolzano: Assegno provinciale',
             url: 'https://familia.provincia.bz.it/',
           },
+        ],
+      },
+      FR: {
+        label: 'Francia (Code civil / Table de référence)',
+        originalTerm: 'Pension alimentaire (Art. 371-2 Code civil)',
+        note: 'Bozza FR non vincolante (Table de référence, RSA socle, CAF da 2 figli).',
+        officialLinks: [
+          { label: 'Légifrance: Code civil', url: 'https://www.legifrance.gouv.fr/' },
+          { label: 'service-public.fr: Pension alimentaire', url: 'https://www.service-public.fr/particuliers/vosdroits/F991' },
+          { label: 'CAF: Allocations familiales', url: 'https://www.caf.fr/' },
+        ],
+      },
+      NL: {
+        label: 'Paesi Bassi (Tremanormen / Burgerlijk Wetboek)',
+        originalTerm: 'Kinderalimentatie (Tremanormen)',
+        note: 'Bozza NL non vincolante (behoefte, draagkracht, zorgkorting, SVB Kinderbijslag).',
+        officialLinks: [
+          { label: 'wetten.overheid.nl: BW Boek 1', url: 'https://wetten.overheid.nl/' },
+          { label: 'rechtspraak.nl: Tremanormen', url: 'https://www.rechtspraak.nl/' },
+          { label: 'SVB: Kinderbijslag', url: 'https://www.svb.nl/' },
+        ],
+      },
+      IE: {
+        label: 'Irlanda (Family Law / Maintenance)',
+        originalTerm: 'Child maintenance (IE)',
+        note: 'Bozza IE non vincolante (nessuna tabella fissa, proporzionale, DSP Child Benefit).',
+        officialLinks: [
+          { label: 'Irish Statute Book', url: 'https://www.irishstatutebook.ie/' },
+          { label: 'Citizens Information: Maintenance', url: 'https://www.citizensinformation.ie/en/birth-family-relationships/separation-and-divorce/maintenance-orders-and-agreements/' },
+          { label: 'gov.ie: Child Benefit', url: 'https://www.gov.ie/en/service/f14140-child-benefit/' },
+        ],
+      },
+      MT: {
+        label: 'Malta (Civil Code MT / Maintenance)',
+        originalTerm: 'Maintenance (Civil Code MT)',
+        note: 'Bozza MT non vincolante (nessuna tabella fissa, proporzionale, Children’s Allowance).',
+        officialLinks: [
+          { label: 'Legislation Malta', url: 'https://legislation.mt/' },
+          { label: 'Social Security MT', url: 'https://socialsecurity.gov.mt/' },
+          { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
         ],
       },
     },
@@ -487,6 +567,46 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
           },
         ],
       },
+      FR: {
+        label: 'Frankrijk (Code civil / Table de référence)',
+        originalTerm: 'Pension alimentaire (Art. 371-2 Code civil)',
+        note: 'Vrijblijvende FR-schets (Table de référence, RSA socle, CAF vanaf 2 kinderen).',
+        officialLinks: [
+          { label: 'Légifrance: Code civil', url: 'https://www.legifrance.gouv.fr/' },
+          { label: 'service-public.fr: Pension alimentaire', url: 'https://www.service-public.fr/particuliers/vosdroits/F991' },
+          { label: 'CAF: Allocations familiales', url: 'https://www.caf.fr/' },
+        ],
+      },
+      NL: {
+        label: 'Nederland (Tremanormen / Burgerlijk Wetboek)',
+        originalTerm: 'Kinderalimentatie (Tremanormen)',
+        note: 'Vrijblijvende NL-schets (behoefte, draagkracht, zorgkorting, SVB Kinderbijslag).',
+        officialLinks: [
+          { label: 'wetten.overheid.nl: BW Boek 1', url: 'https://wetten.overheid.nl/' },
+          { label: 'rechtspraak.nl: Tremanormen', url: 'https://www.rechtspraak.nl/' },
+          { label: 'SVB: Kinderbijslag', url: 'https://www.svb.nl/' },
+        ],
+      },
+      IE: {
+        label: 'Ierland (Family Law / Maintenance)',
+        originalTerm: 'Child maintenance (IE)',
+        note: 'Vrijblijvende IE-schets (geen wettelijke tabel, proportioneel, DSP Child Benefit).',
+        officialLinks: [
+          { label: 'Irish Statute Book', url: 'https://www.irishstatutebook.ie/' },
+          { label: 'Citizens Information: Maintenance', url: 'https://www.citizensinformation.ie/en/birth-family-relationships/separation-and-divorce/maintenance-orders-and-agreements/' },
+          { label: 'gov.ie: Child Benefit', url: 'https://www.gov.ie/en/service/f14140-child-benefit/' },
+        ],
+      },
+      MT: {
+        label: 'Malta (Civil Code MT / Maintenance)',
+        originalTerm: 'Maintenance (Civil Code MT)',
+        note: 'Vrijblijvende MT-schets (geen wettelijke tabel, proportioneel, Children’s Allowance).',
+        officialLinks: [
+          { label: 'Legislation Malta', url: 'https://legislation.mt/' },
+          { label: 'Social Security MT', url: 'https://socialsecurity.gov.mt/' },
+          { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
+        ],
+      },
     },
   },
   lb: {
@@ -649,6 +769,46 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
           },
         ],
       },
+      FR: {
+        label: 'Frankräich (Code civil / Table de référence)',
+        originalTerm: 'Pension alimentaire (Art. 371-2 Code civil)',
+        note: 'Onverbindlech FR-Skizz (Table de référence, RSA socle, CAF ab 2 Kanner).',
+        officialLinks: [
+          { label: 'Légifrance: Code civil', url: 'https://www.legifrance.gouv.fr/' },
+          { label: 'service-public.fr: Pension alimentaire', url: 'https://www.service-public.fr/particuliers/vosdroits/F991' },
+          { label: 'CAF: Allocations familiales', url: 'https://www.caf.fr/' },
+        ],
+      },
+      NL: {
+        label: 'Holland (Tremanormen / Burgerlijk Wetboek)',
+        originalTerm: 'Kinderalimentatie (Tremanormen)',
+        note: 'Onverbindlech NL-Skizz (behoefte, draagkracht, zorgkorting, SVB Kinderbijslag).',
+        officialLinks: [
+          { label: 'wetten.overheid.nl: BW Boek 1', url: 'https://wetten.overheid.nl/' },
+          { label: 'rechtspraak.nl: Tremanormen', url: 'https://www.rechtspraak.nl/' },
+          { label: 'SVB: Kinderbijslag', url: 'https://www.svb.nl/' },
+        ],
+      },
+      IE: {
+        label: 'Irland (Family Law / Maintenance)',
+        originalTerm: 'Child maintenance (IE)',
+        note: 'Onverbindlech IE-Skizz (keng fest Tabell, proportional, DSP Child Benefit).',
+        officialLinks: [
+          { label: 'Irish Statute Book', url: 'https://www.irishstatutebook.ie/' },
+          { label: 'Citizens Information: Maintenance', url: 'https://www.citizensinformation.ie/en/birth-family-relationships/separation-and-divorce/maintenance-orders-and-agreements/' },
+          { label: 'gov.ie: Child Benefit', url: 'https://www.gov.ie/en/service/f14140-child-benefit/' },
+        ],
+      },
+      MT: {
+        label: 'Malta (Civil Code MT / Maintenance)',
+        originalTerm: 'Maintenance (Civil Code MT)',
+        note: 'Onverbindlech MT-Skizz (keng fest Tabell, proportional, Children’s Allowance).',
+        officialLinks: [
+          { label: 'Legislation Malta', url: 'https://legislation.mt/' },
+          { label: 'Social Security MT', url: 'https://socialsecurity.gov.mt/' },
+          { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
+        ],
+      },
     },
   },
   rm: {
@@ -809,6 +969,46 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
             label: 'Provinza da Bulsaun: Landeskindergeld',
             url: 'https://familia.provincia.bz.it/',
           },
+        ],
+      },
+      FR: {
+        label: 'Frantscha (Code civil / Table de référence)',
+        originalTerm: 'Pension alimentaire (Art. 371-2 Code civil)',
+        note: 'Sboz FR nunliant (Table de référence, RSA socle, CAF davent da 2 uffants).',
+        officialLinks: [
+          { label: 'Légifrance: Code civil', url: 'https://www.legifrance.gouv.fr/' },
+          { label: 'service-public.fr: Pension alimentaire', url: 'https://www.service-public.fr/particuliers/vosdroits/F991' },
+          { label: 'CAF: Allocations familiales', url: 'https://www.caf.fr/' },
+        ],
+      },
+      NL: {
+        label: 'Pajais Bass (Tremanormen / Burgerlijk Wetboek)',
+        originalTerm: 'Kinderalimentatie (Tremanormen)',
+        note: 'Sboz NL nunliant (behoefte, draagkracht, zorgkorting, SVB Kinderbijslag).',
+        officialLinks: [
+          { label: 'wetten.overheid.nl: BW Boek 1', url: 'https://wetten.overheid.nl/' },
+          { label: 'rechtspraak.nl: Tremanormen', url: 'https://www.rechtspraak.nl/' },
+          { label: 'SVB: Kinderbijslag', url: 'https://www.svb.nl/' },
+        ],
+      },
+      IE: {
+        label: 'Irlanda (Family Law / Maintenance)',
+        originalTerm: 'Child maintenance (IE)',
+        note: 'Sboz IE nunliant (nagina tabella fixa, proporziunal, DSP Child Benefit).',
+        officialLinks: [
+          { label: 'Irish Statute Book', url: 'https://www.irishstatutebook.ie/' },
+          { label: 'Citizens Information: Maintenance', url: 'https://www.citizensinformation.ie/en/birth-family-relationships/separation-and-divorce/maintenance-orders-and-agreements/' },
+          { label: 'gov.ie: Child Benefit', url: 'https://www.gov.ie/en/service/f14140-child-benefit/' },
+        ],
+      },
+      MT: {
+        label: 'Malta (Civil Code MT / Maintenance)',
+        originalTerm: 'Maintenance (Civil Code MT)',
+        note: 'Sboz MT nunliant (nagina tabella fixa, proporziunal, Children’s Allowance).',
+        officialLinks: [
+          { label: 'Legislation Malta', url: 'https://legislation.mt/' },
+          { label: 'Social Security MT', url: 'https://socialsecurity.gov.mt/' },
+          { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
         ],
       },
     },

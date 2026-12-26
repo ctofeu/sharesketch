@@ -44,7 +44,13 @@ function compareNatural(a: string, b: string): number {
 }
 
 function modelUsesOtherChildObligations(modelId: V2ScenarioPayload['modelId']): boolean {
-  return modelId === 'at_v1' || modelId === 'de_v1' || modelId === 'li_v1';
+  return (
+    modelId === 'at_v1' ||
+    modelId === 'de_v1' ||
+    modelId === 'li_v1' ||
+    modelId === 'fr_v1' ||
+    modelId === 'nl_v1'
+  );
 }
 
 export function encodeExportScopeKey(scope: ExportScope): string {

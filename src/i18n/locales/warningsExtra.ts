@@ -163,6 +163,48 @@ export function formatExtraLocaleWarning(
         return 'Note dépenses extraordinaires (IT / spese straordinarie) : les frais exceptionnels se répartissent séparément.';
       case 'it_spousal_sketch_info':
         return 'Ébauche pension entre époux (IT) : 30 % de l’écart après entretien des enfants.';
+      case 'fr_table_reference_info':
+        return 'Note France : valeurs basées sur la Table de référence non contraignante du ministère de la Justice (revenu disponible au-dessus du RSA socle).';
+      case 'fr_caf_from_two_children_info':
+        return 'Note CAF : les allocations familiales de base débutent à partir de 2 enfants à charge (0 € pour un enfant unique).';
+      case 'fr_subsistence_warning':
+        return parent
+          ? `${parent} : montant réduit à ${str('pct')} % afin de préserver le RSA socle (${str('floorMonthly')} €/mois).`
+          : warning.message;
+      case 'fr_sonderbedarf_info':
+        return 'Note frais exceptionnels (FR) : dépenses extraordinaires partagées séparément.';
+      case 'fr_spousal_sketch_info':
+        return 'Ébauche prestation compensatoire (FR) : 30 % de l’écart après entretien des enfants.';
+      case 'nl_tremanormen_info':
+        return 'Note Pays-Bas : esquisse indicative selon les Tremanormen (behoefte, draagkracht avec 30 % woonbudget, zorgkorting).';
+      case 'nl_draagkracht_shortfall':
+        return child
+          ? `${child} : la draagkracht cumulée couvre ${str('pct')} % des besoins (plafonné au prorata).`
+          : warning.message;
+      case 'nl_sonderbedarf_info':
+        return 'Note frais extraordinaires (NL / buitengewone kosten) : partagés séparément.';
+      case 'nl_spousal_sketch_info':
+        return 'Ébauche partneralimentatie (NL) : 30 % de l’écart après entretien des enfants.';
+      case 'ie_case_by_case_info':
+        return 'Note Irlande : aucun barème légal fixe — esquisse proportionnelle indicative.';
+      case 'ie_subsistence_warning':
+        return parent
+          ? `${parent} : contribution réduite à ${str('pct')} % pour préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+          : warning.message;
+      case 'ie_sonderbedarf_info':
+        return 'Note frais extraordinaires (IE) : convenus ou répartis séparément.';
+      case 'ie_spousal_sketch_info':
+        return 'Ébauche pension entre époux (IE) : 30 % de l’écart après entretien des enfants.';
+      case 'mt_case_by_case_info':
+        return 'Note Malte : aucun barème légal fixe — esquisse proportionnelle indicative (Civil Code MT).';
+      case 'mt_subsistence_warning':
+        return parent
+          ? `${parent} : contribution réduite à ${str('pct')} % pour préserver le plancher indicatif (${str('floorMonthly')} €/mois).`
+          : warning.message;
+      case 'mt_sonderbedarf_info':
+        return 'Note frais extraordinaires (MT) : répartis séparément.';
+      case 'mt_spousal_sketch_info':
+        return 'Ébauche pension entre époux (MT) : 30 % de l’écart après entretien des enfants.';
       default:
         return warning.message;
     }
@@ -316,6 +358,48 @@ export function formatExtraLocaleWarning(
         return 'Nota spese straordinarie (IT): ripartite separatamente dall’assegno periodico.';
       case 'it_spousal_sketch_info':
         return 'Bozza assegno coniugale (IT): 30 % della differenza di reddito dopo il mantenimento figli.';
+      case 'fr_table_reference_info':
+        return 'Nota Francia: valori orientati alla Table de référence non vincolante del Ministero della Giustizia (sopra RSA socle).';
+      case 'fr_caf_from_two_children_info':
+        return 'Nota CAF: gli assegni familiari base iniziano dal 2° figlio a carico (0 € per figlio unico).';
+      case 'fr_subsistence_warning':
+        return parent
+          ? `${parent}: contributo ridotto al ${str('pct')} % per tutelare il RSA socle (${str('floorMonthly')} €/mese).`
+          : warning.message;
+      case 'fr_sonderbedarf_info':
+        return 'Nota spese straordinarie (FR / frais exceptionnels): ripartite separatamente.';
+      case 'fr_spousal_sketch_info':
+        return 'Bozza assegno coniugale (FR): 30 % della differenza dopo il mantenimento figli.';
+      case 'nl_tremanormen_info':
+        return 'Nota Paesi Bassi: bozza indicativa Tremanormen (behoefte, draagkracht, zorgkorting).';
+      case 'nl_draagkracht_shortfall':
+        return child
+          ? `${child}: draagkracht complessiva copre il ${str('pct')} % del bisogno.`
+          : warning.message;
+      case 'nl_sonderbedarf_info':
+        return 'Nota spese straordinarie (NL / buitengewone kosten): ripartite separatamente.';
+      case 'nl_spousal_sketch_info':
+        return 'Bozza partneralimentatie (NL): 30 % della differenza dopo il mantenimento figli.';
+      case 'ie_case_by_case_info':
+        return 'Nota Irlanda: nessuna tabella legale fissa — bozza proporzionale indicativa.';
+      case 'ie_subsistence_warning':
+        return parent
+          ? `${parent}: contributo ridotto al ${str('pct')} % per tutelare la soglia indicativa (${str('floorMonthly')} €/mese).`
+          : warning.message;
+      case 'ie_sonderbedarf_info':
+        return 'Nota spese straordinarie (IE): ripartite separatamente.';
+      case 'ie_spousal_sketch_info':
+        return 'Bozza assegno coniugale (IE): 30 % della differenza dopo il mantenimento figli.';
+      case 'mt_case_by_case_info':
+        return 'Nota Malta: nessuna tabella legale fissa — bozza proporzionale indicativa (Civil Code MT).';
+      case 'mt_subsistence_warning':
+        return parent
+          ? `${parent}: contributo ridotto al ${str('pct')} % per tutelare la soglia indicativa (${str('floorMonthly')} €/mese).`
+          : warning.message;
+      case 'mt_sonderbedarf_info':
+        return 'Nota spese straordinarie (MT): ripartite separatamente.';
+      case 'mt_spousal_sketch_info':
+        return 'Bozza assegno coniugale (MT): 30 % della differenza dopo il mantenimento figli.';
       default:
         return warning.message;
     }
@@ -469,6 +553,48 @@ export function formatExtraLocaleWarning(
         return 'Opmerking buitengewone kosten (IT / spese straordinarie): worden afzonderlijk verdeeld.';
       case 'it_spousal_sketch_info':
         return 'Schets partneralimentatie (IT): 30 % van het inkomensverschil na kinderalimentatie.';
+      case 'fr_table_reference_info':
+        return 'Opmerking Frankrijk: gebaseerd op de vrijblijvende Table de référence (revenu disponible boven RSA socle).';
+      case 'fr_caf_from_two_children_info':
+        return 'Opmerking CAF: basis-Allocations familiales gelden in Frankrijk pas vanaf 2 kinderen (0 € bij 1 kind).';
+      case 'fr_subsistence_warning':
+        return parent
+          ? `${parent}: bijdrage begrensd op ${str('pct')} % om het RSA socle (€${str('floorMonthly')}/mnd) te bewaren.`
+          : warning.message;
+      case 'fr_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (FR / frais exceptionnels): worden afzonderlijk verdeeld.';
+      case 'fr_spousal_sketch_info':
+        return 'Schets partneralimentatie (FR): 30 % van het verschil na kinderalimentatie.';
+      case 'nl_tremanormen_info':
+        return 'Opmerking Nederland: vrijblijvende Tremanormen-schets (behoefte, draagkracht incl. 30 % woonbudget, zorgkorting).';
+      case 'nl_draagkracht_shortfall':
+        return child
+          ? `${child}: gezamenlijke draagkracht dekt ${str('pct')} % van de behoefte (proportioneel begrensd).`
+          : warning.message;
+      case 'nl_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (NL): worden afzonderlijk gedeeld.';
+      case 'nl_spousal_sketch_info':
+        return 'Schets partneralimentatie (NL): 30 % van het verschil na kinderalimentatie (zonder duurbeperking).';
+      case 'ie_case_by_case_info':
+        return 'Opmerking Ierland: geen wettelijke tabel — vrijblijvende proportionele schets.';
+      case 'ie_subsistence_warning':
+        return parent
+          ? `${parent}: bijdrage begrensd op ${str('pct')} % om het richtminimum (€${str('floorMonthly')}/mnd) te bewaren.`
+          : warning.message;
+      case 'ie_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (IE): worden afzonderlijk afgesproken.';
+      case 'ie_spousal_sketch_info':
+        return 'Schets partneralimentatie (IE): 30 % van het verschil na kinderalimentatie.';
+      case 'mt_case_by_case_info':
+        return 'Opmerking Malta: geen wettelijke tabel — vrijblijvende proportionele schets (Civil Code MT).';
+      case 'mt_subsistence_warning':
+        return parent
+          ? `${parent}: bijdrage begrensd op ${str('pct')} % om het richtminimum (€${str('floorMonthly')}/mnd) te bewaren.`
+          : warning.message;
+      case 'mt_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (MT): worden afzonderlijk gedeeld.';
+      case 'mt_spousal_sketch_info':
+        return 'Schets partneralimentatie (MT): 30 % van het verschil na kinderalimentatie.';
       default:
         return warning.message;
     }
@@ -620,6 +746,48 @@ export function formatExtraLocaleWarning(
         return 'Hiweis spese straordinarie (IT): aussergewéinlech Käschte gi separat opgedeelt.';
       case 'it_spousal_sketch_info':
         return 'Skizz Ehegattenunterhalt (IT): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'fr_table_reference_info':
+        return 'Hiweis Frankräich: orientéiert un der onverbindlecher Table de référence (iwwer RSA socle).';
+      case 'fr_caf_from_two_children_info':
+        return 'Hiweis CAF: regulär Allocations familiales starten a Frankräich réischt ab dem 2. Kand (0 € bei 1 Kand).';
+      case 'fr_subsistence_warning':
+        return parent
+          ? `${parent}: Montant op ${str('pct')} % begrenzt fir den RSA socle (${str('floorMonthly')} €/Mount) ze schützen.`
+          : warning.message;
+      case 'fr_sonderbedarf_info':
+        return 'Hiweis frais exceptionnels (FR): aussergewéinlech Käschte gi separat opgedeelt.';
+      case 'fr_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (FR): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'nl_tremanormen_info':
+        return 'Hiweis Holland: onverbindlech Tremanormen-Skizz (behoefte, draagkracht, zorgkorting).';
+      case 'nl_draagkracht_shortfall':
+        return child
+          ? `${child}: gemeinsam draagkracht deckt ${str('pct')} % vum Besoin.`
+          : warning.message;
+      case 'nl_sonderbedarf_info':
+        return 'Hiweis buitengewone kosten (NL): gi separat opgedeelt.';
+      case 'nl_spousal_sketch_info':
+        return 'Skizz Partneralimentatie (NL): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'ie_case_by_case_info':
+        return 'Hiweis Irland: keng gesetzlech Tabell — onverbindlech proportional Skizz.';
+      case 'ie_subsistence_warning':
+        return parent
+          ? `${parent}: Montant op ${str('pct')} % begrenzt fir den Orientéierungs-Selbstbehalt (${str('floorMonthly')} €/Mount) ze schützen.`
+          : warning.message;
+      case 'ie_sonderbedarf_info':
+        return 'Hiweis Sonderbedarf (IE): gi separat opgedeelt.';
+      case 'ie_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (IE): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'mt_case_by_case_info':
+        return 'Hiweis Malta: keng gesetzlech Tabell — onverbindlech proportional Skizz (Civil Code MT).';
+      case 'mt_subsistence_warning':
+        return parent
+          ? `${parent}: Montant op ${str('pct')} % begrenzt fir den Orientéierungs-Selbstbehalt (${str('floorMonthly')} €/Mount) ze schützen.`
+          : warning.message;
+      case 'mt_sonderbedarf_info':
+        return 'Hiweis Sonderbedarf (MT): gi separat opgedeelt.';
+      case 'mt_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (MT): 30 % vun der Differenz no Kanneralimentatioun.';
       default:
         return warning.message;
     }
@@ -771,6 +939,48 @@ export function formatExtraLocaleWarning(
       return 'Nota spese straordinarie (IT): repartidas separadamain.';
     case 'it_spousal_sketch_info':
       return 'Sboz mantegniment conjugal (IT): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'fr_table_reference_info':
+      return 'Nota Frantscha: sboz tenor la Table de référence nunlianta (sur RSA socle).';
+    case 'fr_caf_from_two_children_info':
+      return 'Nota CAF: Allocations familiales cumenzan en Frantscha davent da 2 uffants (0 € tar 1 uffant).';
+    case 'fr_subsistence_warning':
+      return parent
+        ? `${parent}: contribuziun limitada a ${str('pct')} % per proteger il RSA socle (${str('floorMonthly')} €/mais).`
+        : warning.message;
+    case 'fr_sonderbedarf_info':
+      return 'Nota frais exceptionnels (FR): repartids separadamain.';
+    case 'fr_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (FR): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'nl_tremanormen_info':
+      return 'Nota Pajais Bass: sboz nunliant Tremanormen (behoefte, draagkracht, zorgkorting).';
+    case 'nl_draagkracht_shortfall':
+      return child
+        ? `${child}: la draagkracht communa cuvri ${str('pct')} % dal basegn.`
+        : warning.message;
+    case 'nl_sonderbedarf_info':
+      return 'Nota buitengewone kosten (NL): repartids separadamain.';
+    case 'nl_spousal_sketch_info':
+      return 'Sboz partneralimentatie (NL): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'ie_case_by_case_info':
+      return 'Nota Irlanda: nagina tabella legala fixa — sboz proporziunal nunliant.';
+    case 'ie_subsistence_warning':
+      return parent
+        ? `${parent}: contribuziun limitada a ${str('pct')} % per proteger il minimum indicativ (${str('floorMonthly')} €/mais).`
+        : warning.message;
+    case 'ie_sonderbedarf_info':
+      return 'Nota custs extraordinaris (IE): repartids separadamain.';
+    case 'ie_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (IE): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'mt_case_by_case_info':
+      return 'Nota Malta: nagina tabella legala fixa — sboz proporziunal nunliant (Civil Code MT).';
+    case 'mt_subsistence_warning':
+      return parent
+        ? `${parent}: contribuziun limitada a ${str('pct')} % per proteger il minimum indicativ (${str('floorMonthly')} €/mais).`
+        : warning.message;
+    case 'mt_sonderbedarf_info':
+      return 'Nota custs extraordinaris (MT): repartids separadamain.';
+    case 'mt_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (MT): 30 % da la differenza suenter il mantegniment d’uffants.';
     default:
       return warning.message;
   }

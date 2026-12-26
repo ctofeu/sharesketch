@@ -26,7 +26,7 @@ export function PrivacyLegalModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const officialGroups = (['AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT'] as const).map((code) => ({
+  const officialGroups = (['AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT'] as const).map((code) => ({
     code,
     links: legal.jurisdictions[code].officialLinks,
   }));

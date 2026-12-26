@@ -194,6 +194,48 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
         return 'Vermerk Sonderbedarf (IT / spese straordinarie): Außerordentliche Kosten werden separat neben dem laufenden Unterhalt aufgeteilt.';
       case 'it_spousal_sketch_info':
         return 'Skizze Ehegattenunterhalt (IT): 30 % der Differenz nach Kindesunterhalt (ohne individuelle Dauer-/Selbstständigkeitsfaktoren).';
+      case 'fr_table_reference_info':
+        return 'Hinweis Frankreich: Werte orientieren sich an der unverbindlichen Table de référence des Justizministeriums (revenu disponible über RSA socle).';
+      case 'fr_caf_from_two_children_info':
+        return 'Hinweis CAF: Reguläre Allocations familiales beginnen in Frankreich erst ab dem 2. unterhaltsberechtigten Kind (0 € bei Einzelkind).';
+      case 'fr_subsistence_warning':
+        return parent
+          ? `${parent}: Zahlbetrag auf ${str(p, 'pct')} % begrenzt, um den RSA socle (${str(p, 'floorMonthly')} €/Monat) zu wahren.`
+          : warning.message;
+      case 'fr_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (FR / frais exceptionnels): Außerordentliche Kosten werden separat aufgeteilt.';
+      case 'fr_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (FR / prestation compensatoire): 30 % der Differenz nach Kindesunterhalt (ohne Dauer-/Vermögensfaktoren).';
+      case 'nl_tremanormen_info':
+        return 'Hinweis Niederlande: Werte folgen einer unverbindlichen Tremanormen-Skizze (behoefte, draagkracht inkl. 30 % woonbudget, zorgkorting).';
+      case 'nl_draagkracht_shortfall':
+        return child
+          ? `${child}: Gemeinsame draagkracht deckt den Bedarf nur zu ${str(p, 'pct')} % (proportional gedeckelt).`
+          : warning.message;
+      case 'nl_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (NL / buitengewone kosten): Außerordentliche Kosten werden separat aufgeteilt.';
+      case 'nl_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (NL / partneralimentatie): 30 % der Differenz nach Kindesunterhalt (ohne gesetzliche Befristung).';
+      case 'ie_case_by_case_info':
+        return 'Hinweis Irland: Es existiert keine gesetzliche Unterhaltstabelle — die Werte sind eine unverbindliche bedarfs-/leistungsfähigkeitsproportionale Skizze.';
+      case 'ie_subsistence_warning':
+        return parent
+          ? `${parent}: Zahlbetrag auf ${str(p, 'pct')} % begrenzt, um den Orientierungs-Selbstbehalt (${str(p, 'floorMonthly')} €/Monat) zu wahren.`
+          : warning.message;
+      case 'ie_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (IE): Außerordentliche Kosten (Gesundheit, Schule, Betreuung) werden separat vereinbart.';
+      case 'ie_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (IE): 30 % der Differenz nach Kindesunterhalt (ohne Einzelfallprüfung).';
+      case 'mt_case_by_case_info':
+        return 'Hinweis Malta: Es existiert keine gesetzliche Unterhaltstabelle — die Werte sind eine unverbindliche Civil-Code-Proportionsskizze.';
+      case 'mt_subsistence_warning':
+        return parent
+          ? `${parent}: Zahlbetrag auf ${str(p, 'pct')} % begrenzt, um den Orientierungs-Selbstbehalt (${str(p, 'floorMonthly')} €/Monat) zu wahren.`
+          : warning.message;
+      case 'mt_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (MT): Außerordentliche Kosten werden separat vom laufenden Unterhalt aufgeteilt.';
+      case 'mt_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (MT): 30 % der Differenz nach Kindesunterhalt (ohne Einzelfallfaktoren).';
       default:
         return warning.message;
     }
@@ -357,6 +399,48 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
       return 'Extraordinary expenses note (IT / spese straordinarie): Extraordinary child costs are shared separately from ongoing support.';
     case 'it_spousal_sketch_info':
       return 'Spousal support sketch (IT): 30% of post-child income difference (individual factors not modeled).';
+    case 'fr_table_reference_info':
+      return 'France note: Values follow the non-binding Ministère de la Justice reference table (revenu disponible above RSA socle).';
+    case 'fr_caf_from_two_children_info':
+      return 'CAF note: Base Allocations familiales in France start at 2 dependent children (€0 for a single child).';
+    case 'fr_subsistence_warning':
+      return parent
+        ? `${parent}: Outgoing support scaled to ${str(p, 'pct')}% to preserve RSA socle (€${str(p, 'floorMonthly')}/mo).`
+        : warning.message;
+    case 'fr_sonderbedarf_info':
+      return 'Extraordinary expenses note (FR / frais exceptionnels): Extraordinary child costs are split separately.';
+    case 'fr_spousal_sketch_info':
+      return 'Spousal support sketch (FR / prestation compensatoire): 30% of post-child difference (duration/asset factors excluded).';
+    case 'nl_tremanormen_info':
+      return 'Netherlands note: Values follow a non-binding Tremanormen sketch (behoefte, draagkracht with 30% woonbudget, zorgkorting).';
+    case 'nl_draagkracht_shortfall':
+      return child
+        ? `${child}: Combined draagkracht covers ${str(p, 'pct')}% of child need (capped proportionally).`
+        : warning.message;
+    case 'nl_sonderbedarf_info':
+      return 'Extraordinary expenses note (NL / buitengewone kosten): Extraordinary child costs are split separately.';
+    case 'nl_spousal_sketch_info':
+      return 'Spousal support sketch (NL / partneralimentatie): 30% of post-child difference (statutory duration limits excluded).';
+    case 'ie_case_by_case_info':
+      return 'Ireland note: No statutory child-maintenance table exists — figures follow a non-binding proportional sketch.';
+    case 'ie_subsistence_warning':
+      return parent
+        ? `${parent}: Outgoing support scaled to ${str(p, 'pct')}% to preserve the indicative floor (€${str(p, 'floorMonthly')}/mo).`
+        : warning.message;
+    case 'ie_sonderbedarf_info':
+      return 'Extraordinary expenses note (IE): Medical, educational, and childcare extras are typically agreed separately.';
+    case 'ie_spousal_sketch_info':
+      return 'Spousal maintenance sketch (IE): 30% of post-child difference (individual needs excluded).';
+    case 'mt_case_by_case_info':
+      return 'Malta note: No statutory child-maintenance table exists — figures follow a non-binding Civil Code proportional sketch.';
+    case 'mt_subsistence_warning':
+      return parent
+        ? `${parent}: Outgoing support scaled to ${str(p, 'pct')}% to preserve the indicative floor (€${str(p, 'floorMonthly')}/mo).`
+        : warning.message;
+    case 'mt_sonderbedarf_info':
+      return 'Extraordinary expenses note (MT): Extraordinary costs are split separately from periodic maintenance.';
+    case 'mt_spousal_sketch_info':
+      return 'Spousal maintenance sketch (MT): 30% of post-child difference (individual factors excluded).';
     default:
       return warning.message;
   }

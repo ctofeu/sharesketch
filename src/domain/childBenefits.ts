@@ -10,6 +10,8 @@ import {
 import { resolveBeKindergeldMonthly, resolveBeTable } from './rulesets/tables/beTables';
 import { resolveChFamilienzulageMonthly, resolveChTable } from './rulesets/tables/chTables';
 import { resolveDeTable } from './rulesets/tables/deTables';
+import { resolveFrCafMonthlyPerChild, resolveFrTable } from './rulesets/tables/frTables';
+import { resolveIeChildBenefitMonthly, resolveIeTable } from './rulesets/tables/ieTables';
 import { resolveItAssegnoUnicoMonthly, resolveItTable } from './rulesets/tables/itTables';
 import {
   classifyLiAgeTier,
@@ -19,6 +21,8 @@ import {
   resolveLiTable,
 } from './rulesets/tables/liTables';
 import { resolveLuAllocationFamilialeMonthly, resolveLuTable } from './rulesets/tables/luTables';
+import { resolveMtAllowanceMonthly, resolveMtTable } from './rulesets/tables/mtTables';
+import { resolveNlKinderbijslagMonthly, resolveNlTable } from './rulesets/tables/nlTables';
 import type { AgeBracket } from './types';
 import { settleParentDeltas } from './v2Engine';
 import {
@@ -42,7 +46,11 @@ export type ChildBenefitCode =
   | 'lu_allocation_familiale'
   | 'be_kindergeld'
   | 'it_assegno_unico'
-  | 'it_bz_landeskindergeld';
+  | 'it_bz_landeskindergeld'
+  | 'fr_allocations_familiales'
+  | 'nl_kinderbijslag'
+  | 'ie_child_benefit'
+  | 'mt_childrens_allowance';
 
 export interface ChildBenefitItem {
   code: ChildBenefitCode;
@@ -64,7 +72,7 @@ export interface ChildBenefitPoolChildRow {
 }
 
 export interface ChildBenefitsSummary {
-  country: 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT';
+  country: 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' | 'FR' | 'NL' | 'IE' | 'MT';
   currency: CurrencyCode;
   items: readonly ChildBenefitItem[];
   totalBenefitsAnnual: number;
@@ -90,7 +98,7 @@ function round2(value: number): number {
 
 function resolveCountry(
   payload: V2ScenarioPayload,
-): 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' {
+): 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' | 'FR' | 'NL' | 'IE' | 'MT' {
   if (payload.modelId === 'at_v1' || payload.modelId === 'at_stub') return 'AT';
   if (payload.modelId === 'de_v1') return 'DE';
   if (payload.modelId === 'ch_v1') return 'CH';
@@ -98,12 +106,20 @@ function resolveCountry(
   if (payload.modelId === 'lu_v1') return 'LU';
   if (payload.modelId === 'be_v1') return 'BE';
   if (payload.modelId === 'it_v1') return 'IT';
+  if (payload.modelId === 'fr_v1') return 'FR';
+  if (payload.modelId === 'nl_v1') return 'NL';
+  if (payload.modelId === 'ie_v1') return 'IE';
+  if (payload.modelId === 'mt_v1') return 'MT';
   if (payload.child.c === 'DE') return 'DE';
   if (payload.child.c === 'CH') return 'CH';
   if (payload.child.c === 'LI') return 'LI';
   if (payload.child.c === 'LU') return 'LU';
   if (payload.child.c === 'BE') return 'BE';
   if (payload.child.c === 'IT') return 'IT';
+  if (payload.child.c === 'FR') return 'FR';
+  if (payload.child.c === 'NL') return 'NL';
+  if (payload.child.c === 'IE') return 'IE';
+  if (payload.child.c === 'MT') return 'MT';
   return 'AT';
 }
 
@@ -197,6 +213,10 @@ export function computeChildBenefitsSummary(
   const luTable = resolveLuTable(payload.year).table;
   const beTable = resolveBeTable(payload.year).table;
   const itTable = resolveItTable(payload.year).table;
+  const frTable = resolveFrTable(payload.year).table;
+  const nlTable = resolveNlTable(payload.year).table;
+  const ieTable = resolveIeTable(payload.year).table;
+  const mtTable = resolveMtTable(payload.year).table;
   const siblingBonusAt =
     atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
 
@@ -336,6 +356,58 @@ export function computeChildBenefitsSummary(
           originalTerm: 'Südtiroler Landeskindergeld (IT-BZ)',
           amountAnnual: bzAnnual,
           amountMonthly: itTable.southTyrolLandeskindergeldMonthly,
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+    } else if (country === 'FR') {
+      const cafMonthly = resolveFrCafMonthlyPerChild(frTable, allChildren.length);
+      if (cafMonthly > 0) {
+        const cafAnnual = round2(cafMonthly * 12);
+        childItems.push({
+          code: 'fr_allocations_familiales',
+          childId: child.id,
+          originalTerm: 'Allocations familiales (CAF)',
+          amountAnnual: cafAnnual,
+          amountMonthly: round2(cafAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+    } else if (country === 'NL') {
+      const kbMonthly = resolveNlKinderbijslagMonthly(nlTable, age);
+      if (kbMonthly > 0) {
+        const kbAnnual = round2(kbMonthly * 12);
+        childItems.push({
+          code: 'nl_kinderbijslag',
+          childId: child.id,
+          originalTerm: 'Kinderbijslag (SVB)',
+          amountAnnual: kbAnnual,
+          amountMonthly: round2(kbAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+    } else if (country === 'IE') {
+      const cbMonthly = resolveIeChildBenefitMonthly(ieTable, age);
+      if (cbMonthly > 0) {
+        const cbAnnual = round2(cbMonthly * 12);
+        childItems.push({
+          code: 'ie_child_benefit',
+          childId: child.id,
+          originalTerm: 'Child Benefit (DSP)',
+          amountAnnual: cbAnnual,
+          amountMonthly: round2(cbAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+    } else if (country === 'MT') {
+      const mtMonthly = resolveMtAllowanceMonthly(mtTable, age);
+      if (mtMonthly > 0) {
+        const mtAnnual = round2(mtMonthly * 12);
+        childItems.push({
+          code: 'mt_childrens_allowance',
+          childId: child.id,
+          originalTerm: "Children's Allowance (MT)",
+          amountAnnual: mtAnnual,
+          amountMonthly: round2(mtAnnual / 12),
           payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
         });
       }

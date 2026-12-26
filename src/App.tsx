@@ -614,7 +614,12 @@ export function App() {
             ? 'DE'
             : payload.modelId === 'ch_v1' || payload.modelId === 'li_v1'
               ? 'CH'
-              : payload.modelId === 'lu_v1' || payload.modelId === 'be_v1'
+              : payload.modelId === 'lu_v1' ||
+                  payload.modelId === 'be_v1' ||
+                  payload.modelId === 'fr_v1' ||
+                  payload.modelId === 'nl_v1' ||
+                  payload.modelId === 'ie_v1' ||
+                  payload.modelId === 'mt_v1'
                 ? 'DE'
                 : payload.modelId === 'it_v1'
                   ? 'AT'
@@ -663,7 +668,15 @@ export function App() {
                       ? 'BE'
                       : payload.modelId === 'it_v1'
                         ? 'IT'
-                        : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
+                        : payload.modelId === 'fr_v1'
+                          ? 'FR'
+                          : payload.modelId === 'nl_v1'
+                            ? 'NL'
+                            : payload.modelId === 'ie_v1'
+                              ? 'IE'
+                              : payload.modelId === 'mt_v1'
+                                ? 'MT'
+                                : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
         year: payload.year,
         currency: activeCurrency,
         ...(normalizedLocalRegion ? { localRegion: normalizedLocalRegion } : {}),
@@ -736,7 +749,11 @@ export function App() {
             modelId === 'de_v1' ||
             modelId === 'lu_v1' ||
             modelId === 'be_v1' ||
-            modelId === 'it_v1'
+            modelId === 'it_v1' ||
+            modelId === 'fr_v1' ||
+            modelId === 'nl_v1' ||
+            modelId === 'ie_v1' ||
+            modelId === 'mt_v1'
           ? 'EUR'
           : prevIsNational
             ? prevCurrency
@@ -775,7 +792,15 @@ export function App() {
                     ? 'BE'
                     : modelId === 'it_v1'
                       ? 'IT'
-                      : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+                      : modelId === 'fr_v1'
+                        ? 'FR'
+                        : modelId === 'nl_v1'
+                          ? 'NL'
+                          : modelId === 'ie_v1'
+                            ? 'IE'
+                            : modelId === 'mt_v1'
+                              ? 'MT'
+                              : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
       const nextPeriods: CountryPeriod[] =
         prev.countryPeriods.length >= 2
           ? [[nextCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
@@ -1529,6 +1554,10 @@ export function App() {
             <option value="lu_v1">{ui.modelLuV1Option}</option>
             <option value="be_v1">{ui.modelBeV1Option}</option>
             <option value="it_v1">{ui.modelItV1Option}</option>
+            <option value="fr_v1">{ui.modelFrV1Option}</option>
+            <option value="nl_v1">{ui.modelNlV1Option}</option>
+            <option value="ie_v1">{ui.modelIeV1Option}</option>
+            <option value="mt_v1">{ui.modelMtV1Option}</option>
           </select>
           <select
             className="model-select lang-select"

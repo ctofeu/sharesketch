@@ -113,6 +113,50 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
         },
         spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
       },
+      {
+        ...createDefaultV2Scenario(),
+        modelId: 'fr_v1',
+        year: 2026,
+        child: { id: 'child_1', birth: '2016-01', careShareA: 0, c: 'FR' },
+        parents: {
+          a: { netAnnual: 48000, pct: 0 },
+          b: { netAnnual: 24000, pct: 0 },
+        },
+        spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+      },
+      {
+        ...createDefaultV2Scenario(),
+        modelId: 'nl_v1',
+        year: 2026,
+        child: { id: 'child_1', birth: '2016-01', careShareA: 0.2, c: 'NL' },
+        parents: {
+          a: { netAnnual: 50000, pct: 0 },
+          b: { netAnnual: 28000, pct: 0 },
+        },
+        spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+      },
+      {
+        ...createDefaultV2Scenario(),
+        modelId: 'ie_v1',
+        year: 2026,
+        child: { id: 'child_1', birth: '2016-01', careShareA: 0, c: 'IE' },
+        parents: {
+          a: { netAnnual: 60000, pct: 0 },
+          b: { netAnnual: 30000, pct: 0 },
+        },
+        spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+      },
+      {
+        ...createDefaultV2Scenario(),
+        modelId: 'mt_v1',
+        year: 2026,
+        child: { id: 'child_1', birth: '2016-01', careShareA: 0, c: 'MT' },
+        parents: {
+          a: { netAnnual: 32000, pct: 0 },
+          b: { netAnnual: 16000, pct: 0 },
+        },
+        spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+      },
     ];
 
     for (const payload of scenarios) {

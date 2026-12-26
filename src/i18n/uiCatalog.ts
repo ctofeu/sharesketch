@@ -195,6 +195,10 @@ export interface UiCatalog {
   modelLuV1Option: string;
   modelBeV1Option: string;
   modelItV1Option: string;
+  modelFrV1Option: string;
+  modelNlV1Option: string;
+  modelIeV1Option: string;
+  modelMtV1Option: string;
   nationalChildDetailsTitle: string;
   childOwnIncomeLabel: string;
   childcareCostLabel: string;
@@ -340,6 +344,10 @@ export interface UiCatalog {
   regionHintLu: string;
   regionHintBe: string;
   regionHintIt: string;
+  regionHintFr: string;
+  regionHintNl: string;
+  regionHintIe: string;
+  regionHintMt: string;
   regionHintGeneric: string;
   midYearSwitchExplanation: string;
   gnFxRateLabel: string;
@@ -381,6 +389,10 @@ export interface UiCatalog {
   benefitLabelBeKindergeld: string;
   benefitLabelItAssegnoUnico: string;
   benefitLabelItBzLandeskindergeld: string;
+  benefitLabelFrCaf: string;
+  benefitLabelNlKinderbijslag: string;
+  benefitLabelIeChildBenefit: string;
+  benefitLabelMtAllowance: string;
   btnPrintPdf: string;
   printSheetTitle: string;
   printGeneratedOn: string;
@@ -408,6 +420,10 @@ export interface UiCatalog {
   spousalSketchLu33: string;
   spousalSketchBe33: string;
   spousalSketchIt30: string;
+  spousalSketchFr30: string;
+  spousalSketchNl30: string;
+  spousalSketchIe30: string;
+  spousalSketchMt30: string;
   spousalNationalSwitchManualHint: string;
   spousalDiffPresetsLabel: string;
   childSpecialNeedsLabel: string;
@@ -630,6 +646,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     modelLuV1Option: 'Luxemburg (lu_v1 · Entwurf)',
     modelBeV1Option: 'Belgien (be_v1 · Entwurf)',
     modelItV1Option: 'Italien (it_v1 · Entwurf)',
+    modelFrV1Option: 'Frankreich (fr_v1 · Entwurf)',
+    modelNlV1Option: 'Niederlande (nl_v1 · Entwurf)',
+    modelIeV1Option: 'Irland (ie_v1 · Entwurf)',
+    modelMtV1Option: 'Malta (mt_v1 · Entwurf)',
     nationalChildDetailsTitle: 'Optionale Details für Landesmodell',
     childOwnIncomeLabel: 'Eigenes Einkommen Kind / Jahr',
     childcareCostLabel: 'Fremdbetreuungskosten / Jahr',
@@ -775,6 +795,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     regionHintLu: 'Rein informativ — Luxemburger Familienleistungen (CAE) gelten landesweit.',
     regionHintBe: 'Bei BE-WLG oder BE-DG wird lokal das Kindergeld Ostbelgien (DG) angewandt (nie geteilt).',
     regionHintIt: 'Bei IT-BZ wird lokal das Südtiroler Landeskindergeld (+70 €/Mo) ergänzt (nie geteilt).',
+    regionHintFr: 'Rein informativ — französische CAF-Familienleistungen gelten landesweit (nie geteilt).',
+    regionHintNl: 'Rein informativ — niederländisches Kinderbijslag (SVB) gilt landesweit (nie geteilt).',
+    regionHintIe: 'Rein informativ — irisches Child Benefit (DSP) gilt landesweit (nie geteilt).',
+    regionHintMt: 'Rein informativ — maltesische Children’s Allowance gilt landesweit (nie geteilt).',
     regionHintGeneric: 'Optionaler lokaler Regionscode (ISO-3166-2), wird nie geteilt.',
     midYearSwitchExplanation: 'Dokumentiert einen Wohnsitzwechsel im Jahr (z. B. Umzug AT → DE ab Juli) als Hinweis im geteilten Szenario. Die Berechnung nutzt aktuell das oben gewählte Hauptmodell.',
     gnFxRateLabel: 'Wechselkurs (1 CHF =)',
@@ -816,6 +840,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     benefitLabelBeKindergeld: 'Kindergeld / Allocations familiales',
     benefitLabelItAssegnoUnico: 'Assegno Unico Universale (INPS)',
     benefitLabelItBzLandeskindergeld: 'Südtiroler Landeskindergeld (IT-BZ)',
+    benefitLabelFrCaf: 'Allocations familiales (CAF, ab 2 Kindern)',
+    benefitLabelNlKinderbijslag: 'Kinderbijslag (SVB)',
+    benefitLabelIeChildBenefit: 'Child Benefit (DSP)',
+    benefitLabelMtAllowance: 'Children’s Allowance (MT)',
     btnPrintPdf: 'Drucken / PDF',
     printSheetTitle: 'ShareSketch — Szenario-Übersicht (unverbindlich)',
     printGeneratedOn: 'Erstellt am',
@@ -843,6 +871,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSketchLu33: 'LU-Skizze: 33 % der Differenz nach Kindesunterhalt',
     spousalSketchBe33: 'BE-Skizze: 33 % der Differenz (max. 1/3 Netto, Art. 301 CC)',
     spousalSketchIt30: 'IT-Skizze: 30 % der Differenz nach Kindesunterhalt',
+    spousalSketchFr30: 'FR-Skizze: 30 % der Differenz nach Kindesunterhalt',
+    spousalSketchNl30: 'NL-Skizze: 30 % der Differenz (Partneralimentatie)',
+    spousalSketchIe30: 'IE-Skizze: 30 % der Differenz nach Kindesunterhalt',
+    spousalSketchMt30: 'MT-Skizze: 30 % der Differenz nach Kindesunterhalt',
     spousalNationalSwitchManualHint: 'Für individuelle Beträge oben auf „Fester Jahresbetrag“ wechseln.',
     spousalDiffPresetsLabel: 'Richtwerte:',
     childSpecialNeedsLabel: 'Sonder- / Mehrbedarf / Jahr (optional, separat)',
@@ -1062,6 +1094,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     modelLuV1Option: 'Luxembourg (lu_v1 · draft)',
     modelBeV1Option: 'Belgium (be_v1 · draft)',
     modelItV1Option: 'Italy (it_v1 · draft)',
+    modelFrV1Option: 'France (fr_v1 · draft)',
+    modelNlV1Option: 'Netherlands (nl_v1 · draft)',
+    modelIeV1Option: 'Ireland (ie_v1 · draft)',
+    modelMtV1Option: 'Malta (mt_v1 · draft)',
     nationalChildDetailsTitle: 'Optional national-model details',
     childOwnIncomeLabel: 'Child own income / year',
     childcareCostLabel: 'Childcare costs / year',
@@ -1207,6 +1243,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     regionHintLu: 'Informational only — Luxembourg CAE family allowances apply nationwide.',
     regionHintBe: 'Using BE-WLG or BE-DG applies the Ostbelgien (DG) family allowance locally (never shared).',
     regionHintIt: 'Using IT-BZ adds the South Tyrol Landeskindergeld (+€70/mo) locally (never shared).',
+    regionHintFr: 'Informational only — French CAF family allowances apply nationwide (never shared).',
+    regionHintNl: 'Informational only — Dutch SVB Kinderbijslag applies nationwide (never shared).',
+    regionHintIe: 'Informational only — Irish DSP Child Benefit applies nationwide (never shared).',
+    regionHintMt: 'Informational only — Maltese Children’s Allowance applies nationwide (never shared).',
     regionHintGeneric: 'Optional local region code (ISO-3166-2), never shared.',
     midYearSwitchExplanation: 'Records a mid-year move (e.g. AT → DE from July) as a note in the shared scenario. Calculations currently use the main model above.',
     gnFxRateLabel: 'Exchange rate (1 CHF =)',
@@ -1248,6 +1288,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     benefitLabelBeKindergeld: 'Family allowance / Kindergeld',
     benefitLabelItAssegnoUnico: 'Assegno Unico Universale (INPS)',
     benefitLabelItBzLandeskindergeld: 'South Tyrol Landeskindergeld (IT-BZ)',
+    benefitLabelFrCaf: 'Allocations familiales (CAF, from 2 children)',
+    benefitLabelNlKinderbijslag: 'Kinderbijslag (SVB)',
+    benefitLabelIeChildBenefit: 'Child Benefit (DSP)',
+    benefitLabelMtAllowance: 'Children’s Allowance (MT)',
     btnPrintPdf: 'Print / PDF',
     printSheetTitle: 'ShareSketch — Scenario Summary (non-binding)',
     printGeneratedOn: 'Generated on',
@@ -1275,6 +1319,10 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSketchLu33: 'LU sketch: 33% of difference after child support',
     spousalSketchBe33: 'BE sketch: 33% of difference (max 1/3 net, Art. 301 CC)',
     spousalSketchIt30: 'IT sketch: 30% of difference after child support',
+    spousalSketchFr30: 'FR sketch: 30% of difference after child support',
+    spousalSketchNl30: 'NL sketch: 30% of difference (partneralimentatie)',
+    spousalSketchIe30: 'IE sketch: 30% of difference after child support',
+    spousalSketchMt30: 'MT sketch: 30% of difference after child support',
     spousalNationalSwitchManualHint: 'Switch to "Fixed annual amount" above for custom values.',
     spousalDiffPresetsLabel: 'Reference:',
     childSpecialNeedsLabel: 'Special / extra needs / year (optional, separate)',

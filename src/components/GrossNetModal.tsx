@@ -336,10 +336,9 @@ export function GrossNetModal({
         )}
 
         {context.scenarioCountry &&
-          (context.scenarioCountry === 'LI' ||
-            context.scenarioCountry === 'LU' ||
-            context.scenarioCountry === 'BE' ||
-            context.scenarioCountry === 'IT') && (
+          context.scenarioCountry !== 'AT' &&
+          context.scenarioCountry !== 'DE' &&
+          context.scenarioCountry !== 'CH' && (
             <div className="direct-child-notice" role="note">
               {ui.gnApproxCountryNotice
                 .replace('{country}', context.scenarioCountry)

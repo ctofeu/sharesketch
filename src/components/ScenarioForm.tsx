@@ -175,13 +175,21 @@ export function ScenarioForm({
   const activeChildResult = result.childSupport.perChild[safeChildIndex];
   const isNationalModel = payload.modelId !== 'generic_v1' && payload.modelId !== 'at_stub';
   const usesOtherChildObligations =
-    payload.modelId === 'at_v1' || payload.modelId === 'de_v1' || payload.modelId === 'li_v1';
+    payload.modelId === 'at_v1' ||
+    payload.modelId === 'de_v1' ||
+    payload.modelId === 'li_v1' ||
+    payload.modelId === 'fr_v1' ||
+    payload.modelId === 'nl_v1';
   const usesChildcareCost =
     payload.modelId === 'de_v1' ||
     payload.modelId === 'ch_v1' ||
     payload.modelId === 'lu_v1' ||
     payload.modelId === 'be_v1' ||
-    payload.modelId === 'it_v1';
+    payload.modelId === 'it_v1' ||
+    payload.modelId === 'fr_v1' ||
+    payload.modelId === 'nl_v1' ||
+    payload.modelId === 'ie_v1' ||
+    payload.modelId === 'mt_v1';
   const hasActiveRegionalEffect =
     payload.modelId === 'ch_v1' ||
     payload.modelId === 'be_v1' ||
@@ -520,7 +528,15 @@ export function ScenarioForm({
                     ? ui.regionHintBe
                     : period1[0] === 'IT'
                       ? ui.regionHintIt
-                      : ui.regionHintGeneric}
+                      : period1[0] === 'FR'
+                        ? ui.regionHintFr
+                        : period1[0] === 'NL'
+                          ? ui.regionHintNl
+                          : period1[0] === 'IE'
+                            ? ui.regionHintIe
+                            : period1[0] === 'MT'
+                              ? ui.regionHintMt
+                              : ui.regionHintGeneric}
       </span>
     </div>
   );
@@ -1606,7 +1622,15 @@ export function ScenarioForm({
                                     ? ui.spousalSketchBe33
                                     : activeSpousalResult?.sketchCode === 'it_30'
                                       ? ui.spousalSketchIt30
-                                      : ui.spousalSketchChTwoStage}
+                                      : activeSpousalResult?.sketchCode === 'fr_30'
+                                        ? ui.spousalSketchFr30
+                                        : activeSpousalResult?.sketchCode === 'nl_30'
+                                          ? ui.spousalSketchNl30
+                                          : activeSpousalResult?.sketchCode === 'ie_30'
+                                            ? ui.spousalSketchIe30
+                                            : activeSpousalResult?.sketchCode === 'mt_30'
+                                              ? ui.spousalSketchMt30
+                                              : ui.spousalSketchChTwoStage}
                   </strong>
                   <p className="hint-text" style={{ margin: '4px 0 0' }}>
                     {formatParentName(spouseFirst, locale)}:{' '}

@@ -57,6 +57,14 @@ function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
       return ui.benefitLabelItAssegnoUnico;
     case 'it_bz_landeskindergeld':
       return ui.benefitLabelItBzLandeskindergeld;
+    case 'fr_allocations_familiales':
+      return ui.benefitLabelFrCaf;
+    case 'nl_kinderbijslag':
+      return ui.benefitLabelNlKinderbijslag;
+    case 'ie_child_benefit':
+      return ui.benefitLabelIeChildBenefit;
+    case 'mt_childrens_allowance':
+      return ui.benefitLabelMtAllowance;
   }
 }
 
@@ -82,6 +90,14 @@ function spousalSketchLabel(code: SpousalSketchCode, ui: UiCatalog): string {
       return ui.spousalSketchBe33;
     case 'it_30':
       return ui.spousalSketchIt30;
+    case 'fr_30':
+      return ui.spousalSketchFr30;
+    case 'nl_30':
+      return ui.spousalSketchNl30;
+    case 'ie_30':
+      return ui.spousalSketchIe30;
+    case 'mt_30':
+      return ui.spousalSketchMt30;
   }
 }
 
