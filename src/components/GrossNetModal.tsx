@@ -124,6 +124,13 @@ export function GrossNetModal({
     'GBP',
     'CAD',
     'AUD',
+    'NZD',
+    'DKK',
+    'SEK',
+    'NOK',
+    'ISK',
+    'BAM',
+    'RSD',
   ] as const).filter(
     (cur) => {
       if (input.positions.some((p) => (p.currency ?? calcCurrency) === cur && cur !== calcCurrency)) {
@@ -326,6 +333,8 @@ export function GrossNetModal({
               <option value="NL">NL · EUR</option>
               <option value="UK">UK · GBP</option>
               <option value="US">US · USD</option>
+              <option value="CA">CA · CAD</option>
+              <option value="AU">AU · AUD</option>
             </select>
             <span className="badge badge-model">{result.tableYear}</span>
             {context.localRegion && (
@@ -355,7 +364,9 @@ export function GrossNetModal({
           context.scenarioCountry !== 'FR' &&
           context.scenarioCountry !== 'NL' &&
           context.scenarioCountry !== 'GB' &&
-          context.scenarioCountry !== 'US' && (
+          context.scenarioCountry !== 'US' &&
+          context.scenarioCountry !== 'CA' &&
+          context.scenarioCountry !== 'AU' && (
             <div className="direct-child-notice" role="note">
               {ui.gnApproxCountryNotice
                 .replace('{country}', context.scenarioCountry)
@@ -1043,6 +1054,46 @@ export function GrossNetModal({
                         },
                       }));
                     }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {input.country === 'US' && (
+              <div className="gross-net-grid-2">
+                <label className="checkbox-inline" htmlFor="gn-us-hoh">
+                  <input
+                    id="gn-us-hoh"
+                    type="checkbox"
+                    checked={Boolean(input.us?.headOfHousehold)}
+                    onChange={(e) =>
+                      updateInput((prev) => ({
+                        ...prev,
+                        us: { headOfHousehold: e.target.checked },
+                      }))
+                    }
+                  />
+                  <span>{ui.grossNetUsHohLabel}</span>
+                </label>
+              </div>
+            )}
+
+            {input.country === 'FR' && (
+              <div className="gross-net-grid-2">
+                <div className="field">
+                  <label htmlFor="gn-fr-parts">{ui.grossNetFrChildPartsLabel}</label>
+                  <WheelNumberInput
+                    id="gn-fr-parts"
+                    min={0}
+                    max={6}
+                    step={0.5}
+                    value={input.fr?.childParts ?? 0}
+                    onValueChange={(next) =>
+                      updateInput((prev) => ({
+                        ...prev,
+                        fr: { childParts: Math.min(6, Math.max(0, next)) },
+                      }))
+                    }
                   />
                 </div>
               </div>

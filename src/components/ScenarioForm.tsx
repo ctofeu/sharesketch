@@ -108,6 +108,8 @@ function regionSuggestionsForCountry(code: string): readonly string[] {
       return ['CA-ON', 'CA-QC', 'CA-BC', 'CA-AB'];
     case 'AU':
       return ['AU-NSW', 'AU-VIC', 'AU-QLD', 'AU-WA'];
+    case 'BA':
+      return ['BA-BIH', 'BA-SRP', 'BA-BRC'];
     default:
       return [];
   }
@@ -194,7 +196,9 @@ export function ScenarioForm({
     payload.modelId === 'uk_v1' ||
     payload.modelId === 'us_v1' ||
     payload.modelId === 'ca_v1' ||
-    payload.modelId === 'au_v1';
+    payload.modelId === 'au_v1' ||
+    payload.modelId === 'nz_v1' ||
+    payload.modelId === 'hr_v1';
   const usesChildcareCost =
     payload.modelId === 'de_v1' ||
     payload.modelId === 'ch_v1' ||
@@ -1660,11 +1664,35 @@ export function ScenarioForm({
                                                 ? ui.spousalSketchUk30
                                                 : activeSpousalResult?.sketchCode === 'us_30'
                                                   ? ui.spousalSketchUs30
-                                                  : activeSpousalResult?.sketchCode === 'ca_30'
-                                                    ? ui.spousalSketchCa30
-                                                    : activeSpousalResult?.sketchCode === 'au_30'
-                                                      ? ui.spousalSketchAu30
-                                                      : ui.spousalSketchChTwoStage}
+                                                : activeSpousalResult?.sketchCode === 'ca_30'
+                                                  ? ui.spousalSketchCa30
+                                                  : activeSpousalResult?.sketchCode === 'au_30'
+                                                    ? ui.spousalSketchAu30
+                                                    : activeSpousalResult?.sketchCode === 'es_30'
+                                                      ? ui.spousalSketchEs30
+                                                      : activeSpousalResult?.sketchCode === 'nz_30'
+                                                        ? ui.spousalSketchNz30
+                                                        : activeSpousalResult?.sketchCode === 'dk_30'
+                                                          ? ui.spousalSketchDk30
+                                                          : activeSpousalResult?.sketchCode === 'se_30'
+                                                            ? ui.spousalSketchSe30
+                                                            : activeSpousalResult?.sketchCode === 'no_30'
+                                                              ? ui.spousalSketchNo30
+                                                              : activeSpousalResult?.sketchCode === 'fi_30'
+                                                                ? ui.spousalSketchFi30
+                                                                : activeSpousalResult?.sketchCode === 'is_30'
+                                                                  ? ui.spousalSketchIs30
+                                                                  : activeSpousalResult?.sketchCode === 'hr_30'
+                                                                    ? ui.spousalSketchHr30
+                                                                    : activeSpousalResult?.sketchCode === 'ba_30'
+                                                                      ? ui.spousalSketchBa30
+                                                                      : activeSpousalResult?.sketchCode === 'rs_30'
+                                                                        ? ui.spousalSketchRs30
+                                                                        : activeSpousalResult?.sketchCode === 'me_30'
+                                                                          ? ui.spousalSketchMe30
+                                                                          : activeSpousalResult?.sketchCode === 'si_30'
+                                                                            ? ui.spousalSketchSi30
+                                                                            : ui.spousalSketchChTwoStage}
                   </strong>
                   <p className="hint-text" style={{ margin: '4px 0 0' }}>
                     {formatParentName(spouseFirst, locale)}:{' '}
@@ -1771,6 +1799,13 @@ export function ScenarioForm({
                       <option value="USD">USD</option>
                       <option value="CAD">CAD</option>
                       <option value="AUD">AUD</option>
+                      <option value="NZD">NZD</option>
+                      <option value="DKK">DKK</option>
+                      <option value="SEK">SEK</option>
+                      <option value="NOK">NOK</option>
+                      <option value="ISK">ISK</option>
+                      <option value="BAM">BAM</option>
+                      <option value="RSD">RSD</option>
                     </select>
                   )}
                 </div>

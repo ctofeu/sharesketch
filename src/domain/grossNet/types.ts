@@ -4,8 +4,21 @@ export const PRIVATE_GROSS_NET_KIND = 'sharesketch_gross_net_private' as const;
 export const MAX_GROSS_NET_POSITIONS = 12;
 export const DEFAULT_CHF_TO_EUR_RATE = 1.06;
 
-export type GrossNetCurrency = 'EUR' | 'CHF' | 'GBP' | 'USD';
-export type GrossNetPositionCurrency = 'EUR' | 'CHF' | 'USD' | 'GBP' | 'CAD' | 'AUD';
+export type GrossNetCurrency = 'EUR' | 'CHF' | 'GBP' | 'USD' | 'CAD' | 'AUD';
+export type GrossNetPositionCurrency =
+  | 'EUR'
+  | 'CHF'
+  | 'USD'
+  | 'GBP'
+  | 'CAD'
+  | 'AUD'
+  | 'NZD'
+  | 'DKK'
+  | 'SEK'
+  | 'NOK'
+  | 'ISK'
+  | 'BAM'
+  | 'RSD';
 export type GrossNetForeignCurrency = Exclude<GrossNetPositionCurrency, 'EUR'>;
 export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] = [
   'EUR',
@@ -14,6 +27,13 @@ export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] 
   'GBP',
   'CAD',
   'AUD',
+  'NZD',
+  'DKK',
+  'SEK',
+  'NOK',
+  'ISK',
+  'BAM',
+  'RSD',
 ];
 export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, number>> = {
   CHF: DEFAULT_CHF_TO_EUR_RATE,
@@ -21,8 +41,15 @@ export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, n
   GBP: 1.17,
   CAD: 0.67,
   AUD: 0.61,
+  NZD: 0.56,
+  DKK: 0.134,
+  SEK: 0.088,
+  NOK: 0.086,
+  ISK: 0.0067,
+  BAM: 0.5113,
+  RSD: 0.00855,
 };
-export type GrossNetCountry = 'AT' | 'DE' | 'CH' | 'UK' | 'US' | 'FR' | 'NL';
+export type GrossNetCountry = 'AT' | 'DE' | 'CH' | 'UK' | 'US' | 'FR' | 'NL' | 'CA' | 'AU';
 export type GrossNetPositionKind =
   | 'employed'
   | 'self_employed'
@@ -166,6 +193,8 @@ export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
   if (country === 'CH') return 'CHF';
   if (country === 'UK') return 'GBP';
   if (country === 'US') return 'USD';
+  if (country === 'CA') return 'CAD';
+  if (country === 'AU') return 'AUD';
   return 'EUR';
 }
 
@@ -199,6 +228,13 @@ export function resolveAllFxRatesToEur(
     GBP: resolveFxRateToEur('GBP', input),
     CAD: resolveFxRateToEur('CAD', input),
     AUD: resolveFxRateToEur('AUD', input),
+    NZD: resolveFxRateToEur('NZD', input),
+    DKK: resolveFxRateToEur('DKK', input),
+    SEK: resolveFxRateToEur('SEK', input),
+    NOK: resolveFxRateToEur('NOK', input),
+    ISK: resolveFxRateToEur('ISK', input),
+    BAM: resolveFxRateToEur('BAM', input),
+    RSD: resolveFxRateToEur('RSD', input),
   };
 }
 

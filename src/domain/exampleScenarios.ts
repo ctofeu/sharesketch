@@ -40,6 +40,30 @@ function countryForModel(modelId: RulesetModelId): IsoCountry {
       return 'CA';
     case 'au_v1':
       return 'AU';
+    case 'es_v1':
+      return 'ES';
+    case 'nz_v1':
+      return 'NZ';
+    case 'dk_v1':
+      return 'DK';
+    case 'se_v1':
+      return 'SE';
+    case 'no_v1':
+      return 'NO';
+    case 'fi_v1':
+      return 'FI';
+    case 'is_v1':
+      return 'IS';
+    case 'hr_v1':
+      return 'HR';
+    case 'ba_v1':
+      return 'BA';
+    case 'rs_v1':
+      return 'RS';
+    case 'me_v1':
+      return 'ME';
+    case 'si_v1':
+      return 'SI';
     case 'at_v1':
     case 'at_stub':
     case 'generic_v1':

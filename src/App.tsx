@@ -654,16 +654,18 @@ export function App() {
                     ? 'UK'
                     : payload.modelId === 'us_v1'
                       ? 'US'
-                      : payload.modelId === 'lu_v1' ||
-                          payload.modelId === 'be_v1' ||
-                          payload.modelId === 'ie_v1' ||
-                          payload.modelId === 'mt_v1' ||
-                          payload.modelId === 'ca_v1' ||
-                          payload.modelId === 'au_v1'
-                        ? 'DE'
-                        : payload.modelId === 'it_v1'
-                          ? 'AT'
-                          : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
+                      : payload.modelId === 'ca_v1'
+                        ? 'CA'
+                        : payload.modelId === 'au_v1'
+                          ? 'AU'
+                          : payload.modelId === 'lu_v1' ||
+                              payload.modelId === 'be_v1' ||
+                              payload.modelId === 'ie_v1' ||
+                              payload.modelId === 'mt_v1'
+                            ? 'DE'
+                            : payload.modelId === 'it_v1'
+                              ? 'AT'
+                              : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
       const country: GrossNetCountry =
         countryRaw === 'DE'
           ? 'DE'
@@ -677,7 +679,11 @@ export function App() {
                   ? 'UK'
                   : countryRaw === 'US'
                     ? 'US'
-                    : 'AT';
+                    : countryRaw === 'CA'
+                      ? 'CA'
+                      : countryRaw === 'AU'
+                        ? 'AU'
+                        : 'AT';
 
       const children = getAllV2Children(payload);
       let childrenUnder18Count = 0;
@@ -732,11 +738,35 @@ export function App() {
                                   ? 'GB'
                                   : payload.modelId === 'us_v1'
                                     ? 'US'
-                                    : payload.modelId === 'ca_v1'
-                                      ? 'CA'
-                                      : payload.modelId === 'au_v1'
-                                        ? 'AU'
-                                        : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
+                                : payload.modelId === 'ca_v1'
+                                  ? 'CA'
+                                  : payload.modelId === 'au_v1'
+                                    ? 'AU'
+                                    : payload.modelId === 'es_v1'
+                                      ? 'ES'
+                                      : payload.modelId === 'nz_v1'
+                                        ? 'NZ'
+                                        : payload.modelId === 'dk_v1'
+                                          ? 'DK'
+                                          : payload.modelId === 'se_v1'
+                                            ? 'SE'
+                                            : payload.modelId === 'no_v1'
+                                              ? 'NO'
+                                              : payload.modelId === 'fi_v1'
+                                                ? 'FI'
+                                                : payload.modelId === 'is_v1'
+                                                  ? 'IS'
+                                                  : payload.modelId === 'hr_v1'
+                                                    ? 'HR'
+                                                    : payload.modelId === 'ba_v1'
+                                                      ? 'BA'
+                                                      : payload.modelId === 'rs_v1'
+                                                        ? 'RS'
+                                                        : payload.modelId === 'me_v1'
+                                                          ? 'ME'
+                                                          : payload.modelId === 'si_v1'
+                                                            ? 'SI'
+                                                            : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
         year: payload.year,
         currency: activeCurrency,
         ...(normalizedLocalRegion ? { localRegion: normalizedLocalRegion } : {}),
@@ -812,30 +842,63 @@ export function App() {
               ? 'CAD'
               : modelId === 'au_v1'
                 ? 'AUD'
-                : modelId === 'at_v1' ||
-                    modelId === 'at_stub' ||
-                    modelId === 'de_v1' ||
-                    modelId === 'lu_v1' ||
-                    modelId === 'be_v1' ||
-                    modelId === 'it_v1' ||
-                    modelId === 'fr_v1' ||
-                    modelId === 'nl_v1' ||
-                    modelId === 'ie_v1' ||
-                    modelId === 'mt_v1'
-                  ? 'EUR'
-                  : prevIsNational
-                    ? prevCurrency
-                    : countryPeriods[0]?.[0] === 'CH' || countryPeriods[0]?.[0] === 'LI'
-                      ? 'CHF'
-                      : countryPeriods[0]?.[0] === 'GB'
-                        ? 'GBP'
-                        : countryPeriods[0]?.[0] === 'US'
-                          ? 'USD'
-                          : countryPeriods[0]?.[0] === 'CA'
-                            ? 'CAD'
-                            : countryPeriods[0]?.[0] === 'AU'
-                              ? 'AUD'
-                              : 'EUR';
+                : modelId === 'nz_v1'
+                  ? 'NZD'
+                  : modelId === 'dk_v1'
+                    ? 'DKK'
+                    : modelId === 'se_v1'
+                      ? 'SEK'
+                      : modelId === 'no_v1'
+                        ? 'NOK'
+                        : modelId === 'is_v1'
+                          ? 'ISK'
+                          : modelId === 'ba_v1'
+                            ? 'BAM'
+                            : modelId === 'rs_v1'
+                              ? 'RSD'
+                              : modelId === 'at_v1' ||
+                              modelId === 'at_stub' ||
+                              modelId === 'de_v1' ||
+                              modelId === 'lu_v1' ||
+                              modelId === 'be_v1' ||
+                              modelId === 'it_v1' ||
+                              modelId === 'fr_v1' ||
+                              modelId === 'nl_v1' ||
+                              modelId === 'ie_v1' ||
+                              modelId === 'mt_v1' ||
+                              modelId === 'es_v1' ||
+                              modelId === 'fi_v1' ||
+                              modelId === 'hr_v1' ||
+                              modelId === 'me_v1' ||
+                              modelId === 'si_v1'
+                            ? 'EUR'
+                            : prevIsNational
+                              ? prevCurrency
+                              : countryPeriods[0]?.[0] === 'CH' || countryPeriods[0]?.[0] === 'LI'
+                                ? 'CHF'
+                                : countryPeriods[0]?.[0] === 'GB'
+                                  ? 'GBP'
+                                  : countryPeriods[0]?.[0] === 'US'
+                                    ? 'USD'
+                                    : countryPeriods[0]?.[0] === 'CA'
+                                      ? 'CAD'
+                                      : countryPeriods[0]?.[0] === 'AU'
+                                        ? 'AUD'
+                                        : countryPeriods[0]?.[0] === 'NZ'
+                                          ? 'NZD'
+                                          : countryPeriods[0]?.[0] === 'DK'
+                                            ? 'DKK'
+                                            : countryPeriods[0]?.[0] === 'SE'
+                                              ? 'SEK'
+                                              : countryPeriods[0]?.[0] === 'NO'
+                                                ? 'NOK'
+                                                : countryPeriods[0]?.[0] === 'IS'
+                                                  ? 'ISK'
+                                                  : countryPeriods[0]?.[0] === 'BA'
+                                                    ? 'BAM'
+                                                    : countryPeriods[0]?.[0] === 'RS'
+                                                      ? 'RSD'
+                                                      : 'EUR';
     const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
 
     commitDraftChange((prev) => {
@@ -884,7 +947,31 @@ export function App() {
                                     ? 'CA'
                                     : modelId === 'au_v1'
                                       ? 'AU'
-                                      : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+                                      : modelId === 'es_v1'
+                                        ? 'ES'
+                                        : modelId === 'nz_v1'
+                                          ? 'NZ'
+                                          : modelId === 'dk_v1'
+                                            ? 'DK'
+                                            : modelId === 'se_v1'
+                                              ? 'SE'
+                                              : modelId === 'no_v1'
+                                                ? 'NO'
+                                                : modelId === 'fi_v1'
+                                                  ? 'FI'
+                                                  : modelId === 'is_v1'
+                                                    ? 'IS'
+                                                    : modelId === 'hr_v1'
+                                                      ? 'HR'
+                                                      : modelId === 'ba_v1'
+                                                        ? 'BA'
+                                                        : modelId === 'rs_v1'
+                                                          ? 'RS'
+                                                          : modelId === 'me_v1'
+                                                            ? 'ME'
+                                                            : modelId === 'si_v1'
+                                                              ? 'SI'
+                                                              : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
       const nextPeriods: CountryPeriod[] =
         prev.countryPeriods.length >= 2
           ? [[nextCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
@@ -928,7 +1015,14 @@ export function App() {
         baseCountry !== 'GB' &&
         baseCountry !== 'US' &&
         baseCountry !== 'CA' &&
-        baseCountry !== 'AU'
+        baseCountry !== 'AU' &&
+        baseCountry !== 'NZ' &&
+        baseCountry !== 'DK' &&
+        baseCountry !== 'SE' &&
+        baseCountry !== 'NO' &&
+        baseCountry !== 'IS' &&
+        baseCountry !== 'BA' &&
+        baseCountry !== 'RS'
       ) {
         delete nextPayload.currency;
       } else {
@@ -1654,6 +1748,18 @@ export function App() {
             <option value="us_v1">{ui.modelUsV1Option}</option>
             <option value="ca_v1">{ui.modelCaV1Option}</option>
             <option value="au_v1">{ui.modelAuV1Option}</option>
+            <option value="es_v1">{ui.modelEsV1Option}</option>
+            <option value="nz_v1">{ui.modelNzV1Option}</option>
+            <option value="dk_v1">{ui.modelDkV1Option}</option>
+            <option value="se_v1">{ui.modelSeV1Option}</option>
+            <option value="no_v1">{ui.modelNoV1Option}</option>
+            <option value="fi_v1">{ui.modelFiV1Option}</option>
+            <option value="is_v1">{ui.modelIsV1Option}</option>
+            <option value="hr_v1">{ui.modelHrV1Option}</option>
+            <option value="ba_v1">{ui.modelBaV1Option}</option>
+            <option value="rs_v1">{ui.modelRsV1Option}</option>
+            <option value="me_v1">{ui.modelMeV1Option}</option>
+            <option value="si_v1">{ui.modelSiV1Option}</option>
           </select>
           <select
             className="model-select lang-select"

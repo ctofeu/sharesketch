@@ -84,6 +84,15 @@ describe('private Gross-to-Net codec, share rejection & storage (positions schem
       expect(parsedMulti.input.positions[3].currency).toBe('AUD');
     }
 
+    const caRoundtrip = importPrivateGrossNetJson(
+      exportPrivateGrossNetJson({ ...input, country: 'CA' }, false),
+    );
+    expect(caRoundtrip.ok).toBe(true);
+    const auRoundtrip = importPrivateGrossNetJson(
+      exportPrivateGrossNetJson({ ...input, country: 'AU' }, false),
+    );
+    expect(auRoundtrip.ok).toBe(true);
+
     const badFxKey = JSON.stringify({
       kind: 'sharesketch_gross_net_private',
       v: 1,

@@ -466,6 +466,44 @@ export interface UiCatalog {
   exampleWechselmodell: string;
   examplePatchwork: string;
   statusExampleLoaded: string;
+  grossNetUsHohLabel: string;
+  grossNetFrChildPartsLabel: string;
+  modelEsV1Option: string;
+  modelNzV1Option: string;
+  modelDkV1Option: string;
+  modelSeV1Option: string;
+  modelNoV1Option: string;
+  modelFiV1Option: string;
+  modelIsV1Option: string;
+  benefitLabelEsInfancia: string;
+  benefitLabelNzFtc: string;
+  benefitLabelDkYdelse: string;
+  benefitLabelSeBarnbidrag: string;
+  benefitLabelNoBarnetrygd: string;
+  benefitLabelFiLapsilisa: string;
+  benefitLabelIsBarnabatur: string;
+  spousalSketchEs30: string;
+  spousalSketchNz30: string;
+  spousalSketchDk30: string;
+  spousalSketchSe30: string;
+  spousalSketchNo30: string;
+  spousalSketchFi30: string;
+  spousalSketchIs30: string;
+  modelHrV1Option: string;
+  modelBaV1Option: string;
+  modelRsV1Option: string;
+  modelMeV1Option: string;
+  modelSiV1Option: string;
+  benefitLabelHrDoplatak: string;
+  benefitLabelBaDodatak: string;
+  benefitLabelRsDodatak: string;
+  benefitLabelMeDodatak: string;
+  benefitLabelSiDodatak: string;
+  spousalSketchHr30: string;
+  spousalSketchBa30: string;
+  spousalSketchRs30: string;
+  spousalSketchMe30: string;
+  spousalSketchSi30: string;
 }
 
 export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
@@ -938,6 +976,44 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     exampleWechselmodell: 'Wechselmodell (2 Kinder)',
     examplePatchwork: 'Patchwork (3 Eltern, 2 Kinder)',
     statusExampleLoaded: 'Beispielszenario geladen (mit Rückgängig wiederherstellbar).',
+    grossNetUsHohLabel: 'Head of Household (Alleinerziehend)',
+    grossNetFrChildPartsLabel: 'Quotient familial — Kinder-Parts (0–6)',
+    modelEsV1Option: 'Spanien (es_v1 · Entwurf)',
+    modelNzV1Option: 'Neuseeland (nz_v1 · Entwurf)',
+    modelDkV1Option: 'Dänemark (dk_v1 · Entwurf)',
+    modelSeV1Option: 'Schweden (se_v1 · Entwurf)',
+    modelNoV1Option: 'Norwegen (no_v1 · Entwurf)',
+    modelFiV1Option: 'Finnland (fi_v1 · Entwurf)',
+    modelIsV1Option: 'Island (is_v1 · Entwurf)',
+    benefitLabelEsInfancia: 'Complemento de Ayuda para la Infancia (ES)',
+    benefitLabelNzFtc: 'Family Tax Credit (IRD NZ)',
+    benefitLabelDkYdelse: 'Børne- og ungeydelse (DK)',
+    benefitLabelSeBarnbidrag: 'Barnbidrag (SE)',
+    benefitLabelNoBarnetrygd: 'Barnetrygd (NO)',
+    benefitLabelFiLapsilisa: 'Lapsilisä (FI)',
+    benefitLabelIsBarnabatur: 'Barnabætur (IS)',
+    spousalSketchEs30: 'ES-Skizze: 30 % der Differenz (Pensión compensatoria)',
+    spousalSketchNz30: 'NZ-Skizze: 30 % der Differenz (Spousal maintenance)',
+    spousalSketchDk30: 'DK-Skizze: 30 % der Differenz (Ægtefællebidrag)',
+    spousalSketchSe30: 'SE-Skizze: 30 % der Differenz (Underhåll till make)',
+    spousalSketchNo30: 'NO-Skizze: 30 % der Differenz (Ektefellebidrag)',
+    spousalSketchFi30: 'FI-Skizze: 30 % der Differenz (Puolison elatusapu)',
+    spousalSketchIs30: 'IS-Skizze: 30 % der Differenz (Makalífeyrir)',
+    modelHrV1Option: 'Kroatien (hr_v1 · Entwurf)',
+    modelBaV1Option: 'Bosnien & Herzegowina (ba_v1 · Entwurf)',
+    modelRsV1Option: 'Serbien (rs_v1 · Entwurf)',
+    modelMeV1Option: 'Montenegro (me_v1 · Entwurf)',
+    modelSiV1Option: 'Slowenien (si_v1 · Entwurf)',
+    benefitLabelHrDoplatak: 'Doplatak za djecu (HR)',
+    benefitLabelBaDodatak: 'Dječiji dodatak (BA)',
+    benefitLabelRsDodatak: 'Dečiji dodatak (RS)',
+    benefitLabelMeDodatak: 'Dodatak za djecu (ME)',
+    benefitLabelSiDodatak: 'Otroški dodatek (SI)',
+    spousalSketchHr30: 'HR-Skizze: 30 % der Differenz (Uzdržavanje)',
+    spousalSketchBa30: 'BA-Skizze: 30 % der Differenz (Izdržavanje)',
+    spousalSketchRs30: 'RS-Skizze: 30 % der Differenz (Izdržavanje)',
+    spousalSketchMe30: 'ME-Skizze: 30 % der Differenz (Izdržavanje)',
+    spousalSketchSi30: 'SI-Skizze: 30 % der Differenz (Preživnina)',
   },
   en: {
     appTitle: 'ShareSketch',
@@ -1407,5 +1483,43 @@ export const UI_CORE: Readonly<Record<'de' | 'en', UiCatalog>> = {
     exampleWechselmodell: 'Shared care 50/50 (2 children)',
     examplePatchwork: 'Blended family (3 parents, 2 children)',
     statusExampleLoaded: 'Example scenario loaded (undoable).',
+    grossNetUsHohLabel: 'Head of Household filing status',
+    grossNetFrChildPartsLabel: 'Quotient familial — child parts (0–6)',
+    modelEsV1Option: 'Spain (es_v1 · draft)',
+    modelNzV1Option: 'New Zealand (nz_v1 · draft)',
+    modelDkV1Option: 'Denmark (dk_v1 · draft)',
+    modelSeV1Option: 'Sweden (se_v1 · draft)',
+    modelNoV1Option: 'Norway (no_v1 · draft)',
+    modelFiV1Option: 'Finland (fi_v1 · draft)',
+    modelIsV1Option: 'Iceland (is_v1 · draft)',
+    benefitLabelEsInfancia: 'Complemento de Ayuda para la Infancia (ES)',
+    benefitLabelNzFtc: 'Family Tax Credit (IRD NZ)',
+    benefitLabelDkYdelse: 'Børne- og ungeydelse (DK)',
+    benefitLabelSeBarnbidrag: 'Barnbidrag (SE)',
+    benefitLabelNoBarnetrygd: 'Barnetrygd (NO)',
+    benefitLabelFiLapsilisa: 'Lapsilisä (FI)',
+    benefitLabelIsBarnabatur: 'Barnabætur (IS)',
+    spousalSketchEs30: 'ES sketch: 30% of difference (pensión compensatoria)',
+    spousalSketchNz30: 'NZ sketch: 30% of difference (spousal maintenance)',
+    spousalSketchDk30: 'DK sketch: 30% of difference (ægtefællebidrag)',
+    spousalSketchSe30: 'SE sketch: 30% of difference (underhåll till make)',
+    spousalSketchNo30: 'NO sketch: 30% of difference (ektefellebidrag)',
+    spousalSketchFi30: 'FI sketch: 30% of difference (puolison elatusapu)',
+    spousalSketchIs30: 'IS sketch: 30% of difference (makalífeyrir)',
+    modelHrV1Option: 'Croatia (hr_v1 · draft)',
+    modelBaV1Option: 'Bosnia & Herzegovina (ba_v1 · draft)',
+    modelRsV1Option: 'Serbia (rs_v1 · draft)',
+    modelMeV1Option: 'Montenegro (me_v1 · draft)',
+    modelSiV1Option: 'Slovenia (si_v1 · draft)',
+    benefitLabelHrDoplatak: 'Doplatak za djecu (HR)',
+    benefitLabelBaDodatak: 'Dječiji dodatak (BA)',
+    benefitLabelRsDodatak: 'Dečiji dodatak (RS)',
+    benefitLabelMeDodatak: 'Dodatak za djecu (ME)',
+    benefitLabelSiDodatak: 'Otroški dodatek (SI)',
+    spousalSketchHr30: 'HR sketch: 30% of difference (uzdržavanje)',
+    spousalSketchBa30: 'BA sketch: 30% of difference (izdržavanje)',
+    spousalSketchRs30: 'RS sketch: 30% of difference (izdržavanje)',
+    spousalSketchMe30: 'ME sketch: 30% of difference (izdržavanje)',
+    spousalSketchSi30: 'SI sketch: 30% of difference (preživnina)',
   },
 };

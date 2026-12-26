@@ -2,6 +2,8 @@ import type { RulesetWarning } from '../rulesetAdapter';
 import {
   estimateChEffectiveTaxRatePct,
   resolveAtGrossNetTable,
+  resolveAuGrossNetTable,
+  resolveCaGrossNetTable,
   resolveChGrossNetTable,
   resolveDeGrossNetTable,
   resolveFrGrossNetTable,
@@ -96,7 +98,9 @@ function maybeWarnMixedCurrency(
   for (const w of mismatched) {
     if (w.posCurrency !== 'EUR') foreignSet.add(w.posCurrency);
   }
-  const usedForeign = (['CHF', 'USD', 'GBP', 'CAD', 'AUD'] as const).filter((c) => foreignSet.has(c));
+  const usedForeign = (
+    ['CHF', 'USD', 'GBP', 'CAD', 'AUD', 'NZD', 'DKK', 'SEK', 'NOK', 'ISK', 'BAM', 'RSD'] as const
+  ).filter((c) => foreignSet.has(c));
   const currenciesStr = usedForeign.join(', ');
   const onlyChf = usedForeign.length === 1 && usedForeign[0] === 'CHF';
 
@@ -1163,8 +1167,175 @@ function calculateNlGrossNet(input: GrossNetInput): GrossNetResult {
   };
 }
 
+// ---- CA (CAD) ----
+function calculateCaGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveCaGrossNetTable(input.year);
+  if (fallbackUsed) {
+    warnings.push({
+      code: 'table_year_fallback',
+      severity: 'info',
+      message: `No CA gross-net table for ${input.year}; using ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
+    });
+  }
+  warnings.push({
+    code: 'ca_gn_provincial_hint',
+    severity: 'info',
+    message: 'Federal tax + CPP/EI only — provincial/territorial income taxes (incl. Quebec QPP) are not modeled.',
+    originalTerm: 'CRA Federal + CPP/EI',
+  });
+
+  const calcCurrency = currencyForCountry('CA');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+
+  let halfSeCpp = 0;
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    const annual = w.rawAnnual;
+    if (w.pos.kind === 'employed') {
+      const cppBase = Math.max(0, Math.min(annual, table.cppYmpe) - table.cppBasicExemption);
+      const cpp = cppBase * table.cppEmployeeRate;
+      const ei = Math.min(annual, table.eiMaxInsurable) * table.eiEmployeeRate;
+      w.sv = round2(cpp + ei);
+    } else if (w.pos.kind === 'self_employed') {
+      const cppBase = Math.max(0, Math.min(annual, table.cppYmpe) - table.cppBasicExemption);
+      const cppTotal = cppBase * table.cppEmployeeRate * 2;
+      w.sv = round2(cppTotal);
+      halfSeCpp += cppTotal * 0.5;
+    }
+    w.regularTaxable = annual;
+  }
+
+  const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
+  const rawIncomeTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const taxableBaseAnnual = round2(
+    Math.max(0, rawIncomeTotal - halfSeCpp - clampNonNeg(input.extraTaxDeductibleAnnual)),
+  );
+  const fedTaxRaw = computeAtTariffTax(taxableBaseAnnual, table.federalBrackets);
+  const bpaCredit = table.basicPersonalAmount * 0.15;
+  const incomeTaxGross = round2(Math.max(0, fedTaxRaw - bpaCredit));
+  const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, share) => {
+    w.regularTax = share;
+  });
+
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
+    ? input.customMaintenanceAdjustmentAnnual
+    : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
+
+  return {
+    country: 'CA',
+    tableYear: table.year,
+    currency: calcCurrency,
+    grossTotalAnnual,
+    socialSecurityAnnual: socialSecurityTotal,
+    taxableBaseAnnual,
+    incomeTaxAnnual: incomeTaxGross,
+    taxCreditsAppliedAnnual: creditsApplied,
+    actualNetAnnual: sumPosNet,
+    actualNetMonthly: round2(sumPosNet / 12),
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet),
+    maintenanceNetAnnual,
+    maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
+    positionResults,
+    warnings,
+  };
+}
+
+// ---- AU (AUD) ----
+function calculateAuGrossNet(input: GrossNetInput): GrossNetResult {
+  const warnings: RulesetWarning[] = [];
+  const { table, fallbackUsed } = resolveAuGrossNetTable(input.year);
+  if (fallbackUsed) {
+    warnings.push({
+      code: 'table_year_fallback',
+      severity: 'info',
+      message: `No AU gross-net table for ${input.year}; using ${table.year}.`,
+      params: { year: input.year, tableYear: table.year },
+    });
+  }
+  warnings.push({
+    code: 'au_gn_orientation_hint',
+    severity: 'info',
+    message: 'ATO income tax + LITO + 2% Medicare Levy orientation (superannuation and HELP repayments excluded).',
+    originalTerm: 'ATO / Medicare Levy',
+  });
+
+  const calcCurrency = currencyForCountry('AU');
+  const fxRates = resolveAllFxRatesToEur(input);
+  const works = input.positions.map((p) => initWork(p, calcCurrency, fxRates));
+  maybeWarnMixedCurrency(works, calcCurrency, fxRates, warnings);
+
+  for (const w of works) {
+    if (w.isDirectNet) continue;
+    w.regularTaxable = w.rawAnnual;
+  }
+
+  const rawIncomeTotal = works.reduce((acc, w) => acc + w.regularTaxable, 0);
+  const taxableBaseAnnual = round2(
+    Math.max(0, rawIncomeTotal - clampNonNeg(input.extraTaxDeductibleAnnual)),
+  );
+  const baseTax = computeAtTariffTax(taxableBaseAnnual, table.brackets);
+  let lito = table.litoMax;
+  if (taxableBaseAnnual > table.litoPhase2Start) {
+    lito = Math.max(
+      0,
+      table.litoMax -
+        (table.litoPhase2Start - table.litoPhase1Start) * table.litoPhase1Rate -
+        (taxableBaseAnnual - table.litoPhase2Start) * table.litoPhase2Rate,
+    );
+  } else if (taxableBaseAnnual > table.litoPhase1Start) {
+    lito = Math.max(
+      0,
+      table.litoMax - (taxableBaseAnnual - table.litoPhase1Start) * table.litoPhase1Rate,
+    );
+  }
+  const medicareLevy =
+    taxableBaseAnnual > table.medicareThreshold ? taxableBaseAnnual * table.medicareRate : 0;
+  const incomeTaxGross = round2(Math.max(0, baseTax - lito) + medicareLevy);
+  const creditsApplied = round2(Math.min(incomeTaxGross, clampNonNeg(input.extraTaxCreditAnnual)));
+  const effectiveTax = round2(Math.max(0, incomeTaxGross - creditsApplied));
+
+  attributeByWeight(works, (w) => w.regularTaxable, effectiveTax, (w, share) => {
+    w.regularTax = share;
+  });
+
+  const { positionResults, sumPosNet } = finalizePositions(works);
+  const grossTotalAnnual = round2(works.reduce((acc, w) => acc + w.rawAnnual, 0));
+  const customMaintAdj = Number.isFinite(input.customMaintenanceAdjustmentAnnual)
+    ? input.customMaintenanceAdjustmentAnnual
+    : 0;
+  const maintenanceNetAnnual = round2(Math.max(0, sumPosNet + customMaintAdj));
+
+  return {
+    country: 'AU',
+    tableYear: table.year,
+    currency: calcCurrency,
+    grossTotalAnnual,
+    socialSecurityAnnual: 0,
+    taxableBaseAnnual,
+    incomeTaxAnnual: incomeTaxGross,
+    taxCreditsAppliedAnnual: creditsApplied,
+    actualNetAnnual: sumPosNet,
+    actualNetMonthly: round2(sumPosNet / 12),
+    maintenanceAdjustmentDeltaAnnual: round2(maintenanceNetAnnual - sumPosNet),
+    maintenanceNetAnnual,
+    maintenanceNetMonthly: round2(maintenanceNetAnnual / 12),
+    positionResults,
+    warnings,
+  };
+}
+
 /**
- * Pure, deterministic position-based gross-to-net calculator for AT, DE, CH, UK, US, FR, and NL.
+ * Pure, deterministic position-based gross-to-net calculator for AT, DE, CH, UK, US, FR, NL, CA, and AU.
  * Aggregates taxes & social security across all positions and attributes shares back cleanly.
  */
 export function calculateGrossNet(
@@ -1177,5 +1348,7 @@ export function calculateGrossNet(
   if (input.country === 'US') return calculateUsGrossNet(input);
   if (input.country === 'FR') return calculateFrGrossNet(input);
   if (input.country === 'NL') return calculateNlGrossNet(input);
+  if (input.country === 'CA') return calculateCaGrossNet(input);
+  if (input.country === 'AU') return calculateAuGrossNet(input);
   return calculateAtGrossNet(input);
 }

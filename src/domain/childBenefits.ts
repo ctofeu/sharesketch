@@ -9,12 +9,21 @@ import {
   resolveAtTable,
 } from './rulesets/tables/atTables';
 import { resolveAuFtbPartABaseAnnual, resolveAuTable } from './rulesets/tables/auTables';
+import { resolveBaTable } from './rulesets/tables/baTables';
 import { resolveBeKindergeldMonthly, resolveBeTable } from './rulesets/tables/beTables';
+import { resolveHrTable } from './rulesets/tables/hrTables';
+import { resolveMeTable } from './rulesets/tables/meTables';
+import { resolveRsTable } from './rulesets/tables/rsTables';
+import { resolveSiTable } from './rulesets/tables/siTables';
 import { resolveCaCcbAnnual, resolveCaTable } from './rulesets/tables/caTables';
 import { resolveChFamilienzulageMonthly, resolveChTable } from './rulesets/tables/chTables';
 import { resolveDeTable } from './rulesets/tables/deTables';
+import { resolveDkTable, resolveDkYdelseMonthly } from './rulesets/tables/dkTables';
+import { resolveEsComplementoMonthly, resolveEsTable } from './rulesets/tables/esTables';
+import { resolveFiLapsilisaMonthly, resolveFiTable } from './rulesets/tables/fiTables';
 import { resolveFrCafMonthlyPerChild, resolveFrTable } from './rulesets/tables/frTables';
 import { resolveIeChildBenefitMonthly, resolveIeTable } from './rulesets/tables/ieTables';
+import { resolveIsBarnabaturAnnual, resolveIsTable } from './rulesets/tables/isTables';
 import { resolveItAssegnoUnicoMonthly, resolveItTable } from './rulesets/tables/itTables';
 import {
   classifyLiAgeTier,
@@ -26,6 +35,9 @@ import {
 import { resolveLuAllocationFamilialeMonthly, resolveLuTable } from './rulesets/tables/luTables';
 import { resolveMtAllowanceMonthly, resolveMtTable } from './rulesets/tables/mtTables';
 import { resolveNlKinderbijslagMonthly, resolveNlTable } from './rulesets/tables/nlTables';
+import { resolveNoBarnetrygdMonthly, resolveNoTable } from './rulesets/tables/noTables';
+import { resolveNzFamilyTaxCreditAnnual, resolveNzTable } from './rulesets/tables/nzTables';
+import { resolveSeBarnbidragMonthly, resolveSeTable } from './rulesets/tables/seTables';
 import { resolveUkChildBenefitAnnual, resolveUkTable } from './rulesets/tables/ukTables';
 import { resolveUsCtcAnnual, resolveUsTable } from './rulesets/tables/usTables';
 import type { AgeBracket } from './types';
@@ -59,7 +71,19 @@ export type ChildBenefitCode =
   | 'uk_child_benefit'
   | 'us_child_tax_credit'
   | 'ca_canada_child_benefit'
-  | 'au_family_tax_benefit';
+  | 'au_family_tax_benefit'
+  | 'es_complemento_infancia'
+  | 'nz_family_tax_credit'
+  | 'dk_boerne_ungeydelse'
+  | 'se_barnbidrag'
+  | 'no_barnetrygd'
+  | 'fi_lapsilisa'
+  | 'is_barnabatur'
+  | 'hr_doplatak_za_djecu'
+  | 'ba_djeciji_dodatak'
+  | 'rs_deciji_dodatak'
+  | 'me_dodatak_za_djecu'
+  | 'si_otroski_dodatek';
 
 export interface ChildBenefitItem {
   code: ChildBenefitCode;
@@ -80,23 +104,37 @@ export interface ChildBenefitPoolChildRow {
   interParentTransfers: readonly DirectedTransfer[];
 }
 
+type BenefitCountryCode =
+  | 'AT'
+  | 'DE'
+  | 'CH'
+  | 'LI'
+  | 'LU'
+  | 'BE'
+  | 'IT'
+  | 'FR'
+  | 'NL'
+  | 'IE'
+  | 'MT'
+  | 'GB'
+  | 'US'
+  | 'CA'
+  | 'AU'
+  | 'ES'
+  | 'NZ'
+  | 'DK'
+  | 'SE'
+  | 'NO'
+  | 'FI'
+  | 'IS'
+  | 'HR'
+  | 'BA'
+  | 'RS'
+  | 'ME'
+  | 'SI';
+
 export interface ChildBenefitsSummary {
-  country:
-    | 'AT'
-    | 'DE'
-    | 'CH'
-    | 'LI'
-    | 'LU'
-    | 'BE'
-    | 'IT'
-    | 'FR'
-    | 'NL'
-    | 'IE'
-    | 'MT'
-    | 'GB'
-    | 'US'
-    | 'CA'
-    | 'AU';
+  country: BenefitCountryCode;
   currency: CurrencyCode;
   items: readonly ChildBenefitItem[];
   totalBenefitsAnnual: number;
@@ -120,24 +158,7 @@ function round2(value: number): number {
   return Object.is(r, -0) ? 0 : r;
 }
 
-function resolveCountry(
-  payload: V2ScenarioPayload,
-):
-  | 'AT'
-  | 'DE'
-  | 'CH'
-  | 'LI'
-  | 'LU'
-  | 'BE'
-  | 'IT'
-  | 'FR'
-  | 'NL'
-  | 'IE'
-  | 'MT'
-  | 'GB'
-  | 'US'
-  | 'CA'
-  | 'AU' {
+function resolveCountry(payload: V2ScenarioPayload): BenefitCountryCode {
   if (payload.modelId === 'at_v1' || payload.modelId === 'at_stub') return 'AT';
   if (payload.modelId === 'de_v1') return 'DE';
   if (payload.modelId === 'ch_v1') return 'CH';
@@ -153,20 +174,27 @@ function resolveCountry(
   if (payload.modelId === 'us_v1') return 'US';
   if (payload.modelId === 'ca_v1') return 'CA';
   if (payload.modelId === 'au_v1') return 'AU';
-  if (payload.child.c === 'DE') return 'DE';
-  if (payload.child.c === 'CH') return 'CH';
-  if (payload.child.c === 'LI') return 'LI';
-  if (payload.child.c === 'LU') return 'LU';
-  if (payload.child.c === 'BE') return 'BE';
-  if (payload.child.c === 'IT') return 'IT';
-  if (payload.child.c === 'FR') return 'FR';
-  if (payload.child.c === 'NL') return 'NL';
-  if (payload.child.c === 'IE') return 'IE';
-  if (payload.child.c === 'MT') return 'MT';
-  if (payload.child.c === 'GB') return 'GB';
-  if (payload.child.c === 'US') return 'US';
-  if (payload.child.c === 'CA') return 'CA';
-  if (payload.child.c === 'AU') return 'AU';
+  if (payload.modelId === 'es_v1') return 'ES';
+  if (payload.modelId === 'nz_v1') return 'NZ';
+  if (payload.modelId === 'dk_v1') return 'DK';
+  if (payload.modelId === 'se_v1') return 'SE';
+  if (payload.modelId === 'no_v1') return 'NO';
+  if (payload.modelId === 'fi_v1') return 'FI';
+  if (payload.modelId === 'is_v1') return 'IS';
+  if (payload.modelId === 'hr_v1') return 'HR';
+  if (payload.modelId === 'ba_v1') return 'BA';
+  if (payload.modelId === 'rs_v1') return 'RS';
+  if (payload.modelId === 'me_v1') return 'ME';
+  if (payload.modelId === 'si_v1') return 'SI';
+  const c = payload.child.c;
+  if (
+    c === 'DE' || c === 'CH' || c === 'LI' || c === 'LU' || c === 'BE' || c === 'IT' ||
+    c === 'FR' || c === 'NL' || c === 'IE' || c === 'MT' || c === 'GB' || c === 'US' ||
+    c === 'CA' || c === 'AU' || c === 'ES' || c === 'NZ' || c === 'DK' || c === 'SE' ||
+    c === 'NO' || c === 'FI' || c === 'IS' || c === 'HR' || c === 'BA' || c === 'RS' || c === 'ME' || c === 'SI'
+  ) {
+    return c;
+  }
   return 'AT';
 }
 
@@ -268,6 +296,18 @@ export function computeChildBenefitsSummary(
   const usTable = resolveUsTable(payload.year).table;
   const caTable = resolveCaTable(payload.year).table;
   const auTable = resolveAuTable(payload.year).table;
+  const esTable = resolveEsTable(payload.year).table;
+  const nzTable = resolveNzTable(payload.year).table;
+  const dkTable = resolveDkTable(payload.year).table;
+  const seTable = resolveSeTable(payload.year).table;
+  const noTable = resolveNoTable(payload.year).table;
+  const fiTable = resolveFiTable(payload.year).table;
+  const isTable = resolveIsTable(payload.year).table;
+  const hrTable = resolveHrTable(payload.year).table;
+  const baTable = resolveBaTable(payload.year).table;
+  const rsTable = resolveRsTable(payload.year).table;
+  const meTable = resolveMeTable(payload.year).table;
+  const siTable = resolveSiTable(payload.year).table;
   const siblingBonusAt =
     atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
 
@@ -510,6 +550,42 @@ export function computeChildBenefitsSummary(
           payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
         });
       }
+    } else if (country === 'ES') {
+      const mo = resolveEsComplementoMonthly(esTable, age);
+      if (mo > 0) childItems.push({ code: 'es_complemento_infancia', childId: child.id, originalTerm: 'Complemento de Ayuda para la Infancia', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'NZ') {
+      const yr = resolveNzFamilyTaxCreditAnnual(nzTable, age);
+      if (yr > 0) childItems.push({ code: 'nz_family_tax_credit', childId: child.id, originalTerm: 'Family Tax Credit (IRD)', amountAnnual: yr, amountMonthly: round2(yr / 12), payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'DK') {
+      const mo = resolveDkYdelseMonthly(dkTable, age);
+      if (mo > 0) childItems.push({ code: 'dk_boerne_ungeydelse', childId: child.id, originalTerm: 'Børne- og ungeydelse', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'SE') {
+      const mo = resolveSeBarnbidragMonthly(seTable, age);
+      if (mo > 0) childItems.push({ code: 'se_barnbidrag', childId: child.id, originalTerm: 'Barnbidrag (Försäkringskassan)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'NO') {
+      const mo = resolveNoBarnetrygdMonthly(noTable, age);
+      if (mo > 0) childItems.push({ code: 'no_barnetrygd', childId: child.id, originalTerm: 'Barnetrygd (NAV)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'FI') {
+      const mo = resolveFiLapsilisaMonthly(fiTable, i, age);
+      if (mo > 0) childItems.push({ code: 'fi_lapsilisa', childId: child.id, originalTerm: 'Lapsilisä (Kela)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'IS') {
+      const yr = resolveIsBarnabaturAnnual(isTable, age);
+      if (yr > 0) childItems.push({ code: 'is_barnabatur', childId: child.id, originalTerm: 'Barnabætur (IS)', amountAnnual: yr, amountMonthly: round2(yr / 12), payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'HR' && age < 18) {
+      const mo = hrTable.doplatakMonthly;
+      childItems.push({ code: 'hr_doplatak_za_djecu', childId: child.id, originalTerm: 'Doplatak za djecu (HR)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'BA' && age < 18) {
+      const mo = baTable.djecijiDodatakMonthly;
+      childItems.push({ code: 'ba_djeciji_dodatak', childId: child.id, originalTerm: 'Dječiji dodatak (BA)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'RS' && age < 18) {
+      const mo = rsTable.decijiDodatakMonthly;
+      childItems.push({ code: 'rs_deciji_dodatak', childId: child.id, originalTerm: 'Dečiji dodatak (RS)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'ME' && age < 18) {
+      const mo = meTable.dodatakZaDjecuMonthly;
+      childItems.push({ code: 'me_dodatak_za_djecu', childId: child.id, originalTerm: 'Dodatak za djecu (ME)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'SI' && age < 18) {
+      const mo = siTable.otroskiDodatekMonthly;
+      childItems.push({ code: 'si_otroski_dodatek', childId: child.id, originalTerm: 'Otroški dodatek (SI)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
     } else {
       const fzMonthly = resolveChFamilienzulageMonthly(
         chTable,

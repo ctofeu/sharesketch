@@ -73,6 +73,30 @@ function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
       return ui.benefitLabelCaCcb;
     case 'au_family_tax_benefit':
       return ui.benefitLabelAuFtb;
+    case 'es_complemento_infancia':
+      return ui.benefitLabelEsInfancia;
+    case 'nz_family_tax_credit':
+      return ui.benefitLabelNzFtc;
+    case 'dk_boerne_ungeydelse':
+      return ui.benefitLabelDkYdelse;
+    case 'se_barnbidrag':
+      return ui.benefitLabelSeBarnbidrag;
+    case 'no_barnetrygd':
+      return ui.benefitLabelNoBarnetrygd;
+    case 'fi_lapsilisa':
+      return ui.benefitLabelFiLapsilisa;
+    case 'is_barnabatur':
+      return ui.benefitLabelIsBarnabatur;
+    case 'hr_doplatak_za_djecu':
+      return ui.benefitLabelHrDoplatak;
+    case 'ba_djeciji_dodatak':
+      return ui.benefitLabelBaDodatak;
+    case 'rs_deciji_dodatak':
+      return ui.benefitLabelRsDodatak;
+    case 'me_dodatak_za_djecu':
+      return ui.benefitLabelMeDodatak;
+    case 'si_otroski_dodatek':
+      return ui.benefitLabelSiDodatak;
   }
 }
 
@@ -114,6 +138,30 @@ function spousalSketchLabel(code: SpousalSketchCode, ui: UiCatalog): string {
       return ui.spousalSketchCa30;
     case 'au_30':
       return ui.spousalSketchAu30;
+    case 'es_30':
+      return ui.spousalSketchEs30;
+    case 'nz_30':
+      return ui.spousalSketchNz30;
+    case 'dk_30':
+      return ui.spousalSketchDk30;
+    case 'se_30':
+      return ui.spousalSketchSe30;
+    case 'no_30':
+      return ui.spousalSketchNo30;
+    case 'fi_30':
+      return ui.spousalSketchFi30;
+    case 'is_30':
+      return ui.spousalSketchIs30;
+    case 'hr_30':
+      return ui.spousalSketchHr30;
+    case 'ba_30':
+      return ui.spousalSketchBa30;
+    case 'rs_30':
+      return ui.spousalSketchRs30;
+    case 'me_30':
+      return ui.spousalSketchMe30;
+    case 'si_30':
+      return ui.spousalSketchSi30;
   }
 }
 

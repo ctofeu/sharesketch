@@ -95,7 +95,21 @@ const EXTRA_PARENT_ALLOWED_KEYS = new Set([
   'livingCostAnnual',
   'otherChildObligations',
 ]);
-const CURRENCIES = new Set<CurrencyCode>(['EUR', 'CHF', 'GBP', 'USD', 'CAD', 'AUD']);
+const CURRENCIES = new Set<CurrencyCode>([
+  'EUR',
+  'CHF',
+  'GBP',
+  'USD',
+  'CAD',
+  'AUD',
+  'NZD',
+  'DKK',
+  'SEK',
+  'NOK',
+  'ISK',
+  'BAM',
+  'RSD',
+]);
 const EMPLOYMENT_STATUSES = new Set<EmploymentStatus>(['employed', 'not_employed']);
 const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'parentIds', 'manualAnnual', 'manualPayer', 'diffPct']);
 const PAYOUT_MODES = new Set<ChildPayoutMode>(['between_parents', 'direct_to_child']);
@@ -238,7 +252,21 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
             ? 'CAD'
             : payload.modelId === 'au_v1'
               ? 'AUD'
-              : 'EUR';
+              : payload.modelId === 'nz_v1'
+                ? 'NZD'
+                : payload.modelId === 'dk_v1'
+                  ? 'DKK'
+                  : payload.modelId === 'se_v1'
+                    ? 'SEK'
+                    : payload.modelId === 'no_v1'
+                      ? 'NOK'
+                      : payload.modelId === 'is_v1'
+                        ? 'ISK'
+                        : payload.modelId === 'ba_v1'
+                          ? 'BAM'
+                          : payload.modelId === 'rs_v1'
+                            ? 'RSD'
+                            : 'EUR';
 
   const out: V2ScenarioPayload = {
     v: 2,

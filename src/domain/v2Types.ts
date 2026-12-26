@@ -18,7 +18,19 @@ export type RulesetModelId =
   | 'uk_v1'
   | 'us_v1'
   | 'ca_v1'
-  | 'au_v1';
+  | 'au_v1'
+  | 'es_v1'
+  | 'nz_v1'
+  | 'dk_v1'
+  | 'se_v1'
+  | 'no_v1'
+  | 'fi_v1'
+  | 'is_v1'
+  | 'hr_v1'
+  | 'ba_v1'
+  | 'rs_v1'
+  | 'me_v1'
+  | 'si_v1';
 
 export const KNOWN_RULESET_MODEL_IDS: ReadonlySet<RulesetModelId> = new Set<RulesetModelId>([
   'generic_v1',
@@ -38,6 +50,18 @@ export const KNOWN_RULESET_MODEL_IDS: ReadonlySet<RulesetModelId> = new Set<Rule
   'us_v1',
   'ca_v1',
   'au_v1',
+  'es_v1',
+  'nz_v1',
+  'dk_v1',
+  'se_v1',
+  'no_v1',
+  'fi_v1',
+  'is_v1',
+  'hr_v1',
+  'ba_v1',
+  'rs_v1',
+  'me_v1',
+  'si_v1',
 ]);
 
 export type ParentPartyId = string; // pseudonymized: "parent_a", "parent_b", "parent_c", ...
@@ -46,7 +70,20 @@ export type PartyId = ParentPartyId | ChildPartyId;
 export type TransferCategory = 'child' | 'spousal';
 export type ChildPayoutMode = 'between_parents' | 'direct_to_child';
 export type SpousalSupportMode = 'manual' | 'income_diff_pct';
-export type CurrencyCode = 'EUR' | 'CHF' | 'GBP' | 'USD' | 'CAD' | 'AUD';
+export type CurrencyCode =
+  | 'EUR'
+  | 'CHF'
+  | 'GBP'
+  | 'USD'
+  | 'CAD'
+  | 'AUD'
+  | 'NZD'
+  | 'DKK'
+  | 'SEK'
+  | 'NOK'
+  | 'ISK'
+  | 'BAM'
+  | 'RSD';
 export type EmploymentStatus = 'employed' | 'not_employed';
 export type BenefitRecipient = ParentPartyId | 'split' | 'child';
 
@@ -414,7 +451,19 @@ export type SpousalSketchCode =
   | 'uk_30'
   | 'us_30'
   | 'ca_30'
-  | 'au_30';
+  | 'au_30'
+  | 'es_30'
+  | 'nz_30'
+  | 'dk_30'
+  | 'se_30'
+  | 'no_30'
+  | 'fi_30'
+  | 'is_30'
+  | 'hr_30'
+  | 'ba_30'
+  | 'rs_30'
+  | 'me_30'
+  | 'si_30';
 
 export interface V2SpousalClaimResult {
   id: string;

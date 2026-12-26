@@ -558,3 +558,108 @@ export const NL_GROSS_NET_TABLES: Readonly<Record<number, NlGrossNetTable>> = {
 export function resolveNlGrossNetTable(year: number) {
   return resolveNearestTable(NL_GROSS_NET_TABLES, year);
 }
+
+// ---- CA (CAD) ----
+export interface CaGrossNetTable {
+  readonly year: number;
+  readonly basicPersonalAmount: number;
+  readonly federalBrackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly cppBasicExemption: number;
+  readonly cppYmpe: number;
+  readonly cppEmployeeRate: number;
+  readonly eiMaxInsurable: number;
+  readonly eiEmployeeRate: number;
+}
+
+export const CA_GROSS_NET_TABLES: Readonly<Record<number, CaGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    basicPersonalAmount: 16129,
+    federalBrackets: [
+      { upperBound: 57375, rate: 0.15 },
+      { upperBound: 114750, rate: 0.205 },
+      { upperBound: 177882, rate: 0.26 },
+      { upperBound: 253414, rate: 0.29 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.33 },
+    ],
+    cppBasicExemption: 3500,
+    cppYmpe: 71300,
+    cppEmployeeRate: 0.0595,
+    eiMaxInsurable: 65700,
+    eiEmployeeRate: 0.0164,
+  },
+  2026: {
+    year: 2026,
+    basicPersonalAmount: 16452,
+    federalBrackets: [
+      { upperBound: 58523, rate: 0.15 },
+      { upperBound: 117045, rate: 0.205 },
+      { upperBound: 181440, rate: 0.26 },
+      { upperBound: 258482, rate: 0.29 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.33 },
+    ],
+    cppBasicExemption: 3500,
+    cppYmpe: 74600,
+    cppEmployeeRate: 0.0595,
+    eiMaxInsurable: 68500,
+    eiEmployeeRate: 0.0164,
+  },
+};
+
+export function resolveCaGrossNetTable(year: number) {
+  return resolveNearestTable(CA_GROSS_NET_TABLES, year);
+}
+
+// ---- AU (AUD) ----
+export interface AuGrossNetTable {
+  readonly year: number;
+  readonly brackets: readonly { readonly upperBound: number; readonly rate: number }[];
+  readonly litoMax: number;
+  readonly litoPhase1Start: number;
+  readonly litoPhase1Rate: number;
+  readonly litoPhase2Start: number;
+  readonly litoPhase2Rate: number;
+  readonly medicareThreshold: number;
+  readonly medicareRate: number;
+}
+
+export const AU_GROSS_NET_TABLES: Readonly<Record<number, AuGrossNetTable>> = {
+  2025: {
+    year: 2025,
+    brackets: [
+      { upperBound: 18200, rate: 0 },
+      { upperBound: 45000, rate: 0.16 },
+      { upperBound: 135000, rate: 0.3 },
+      { upperBound: 190000, rate: 0.37 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.45 },
+    ],
+    litoMax: 700,
+    litoPhase1Start: 37500,
+    litoPhase1Rate: 0.05,
+    litoPhase2Start: 45000,
+    litoPhase2Rate: 0.015,
+    medicareThreshold: 27222,
+    medicareRate: 0.02,
+  },
+  2026: {
+    year: 2026,
+    brackets: [
+      { upperBound: 18200, rate: 0 },
+      { upperBound: 45000, rate: 0.16 },
+      { upperBound: 135000, rate: 0.3 },
+      { upperBound: 190000, rate: 0.37 },
+      { upperBound: Number.POSITIVE_INFINITY, rate: 0.45 },
+    ],
+    litoMax: 700,
+    litoPhase1Start: 37500,
+    litoPhase1Rate: 0.05,
+    litoPhase2Start: 45000,
+    litoPhase2Rate: 0.015,
+    medicareThreshold: 28000,
+    medicareRate: 0.02,
+  },
+};
+
+export function resolveAuGrossNetTable(year: number) {
+  return resolveNearestTable(AU_GROSS_NET_TABLES, year);
+}

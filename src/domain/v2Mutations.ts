@@ -538,7 +538,31 @@ export function carryOverNationalToGeneric(
                                 ? 'CA'
                                 : payload.modelId === 'au_v1'
                                   ? 'AU'
-                                  : payload.child.c;
+                                  : payload.modelId === 'es_v1'
+                                    ? 'ES'
+                                    : payload.modelId === 'nz_v1'
+                                      ? 'NZ'
+                                      : payload.modelId === 'dk_v1'
+                                        ? 'DK'
+                                        : payload.modelId === 'se_v1'
+                                          ? 'SE'
+                                          : payload.modelId === 'no_v1'
+                                            ? 'NO'
+                                            : payload.modelId === 'fi_v1'
+                                              ? 'FI'
+                                              : payload.modelId === 'is_v1'
+                                                ? 'IS'
+                                                : payload.modelId === 'hr_v1'
+                                                  ? 'HR'
+                                                  : payload.modelId === 'ba_v1'
+                                                    ? 'BA'
+                                                    : payload.modelId === 'rs_v1'
+                                                      ? 'RS'
+                                                      : payload.modelId === 'me_v1'
+                                                        ? 'ME'
+                                                        : payload.modelId === 'si_v1'
+                                                          ? 'SI'
+                                                          : payload.child.c;
 
   const nextChild: V2ScenarioPayload['child'] = {
     ...payload.child,

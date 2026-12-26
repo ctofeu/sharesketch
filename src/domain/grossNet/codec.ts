@@ -79,9 +79,29 @@ const POSITION_CURRENCIES = new Set<GrossNetPositionCurrency>([
   'GBP',
   'CAD',
   'AUD',
+  'NZD',
+  'DKK',
+  'SEK',
+  'NOK',
+  'ISK',
+  'BAM',
+  'RSD',
 ]);
-const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>(['CHF', 'USD', 'GBP', 'CAD', 'AUD']);
-const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH', 'UK', 'US', 'FR', 'NL']);
+const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>([
+  'CHF',
+  'USD',
+  'GBP',
+  'CAD',
+  'AUD',
+  'NZD',
+  'DKK',
+  'SEK',
+  'NOK',
+  'ISK',
+  'BAM',
+  'RSD',
+]);
+const COUNTRIES = new Set<GrossNetCountry>(['AT', 'DE', 'CH', 'UK', 'US', 'FR', 'NL', 'CA', 'AU']);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
   'employed',
   'self_employed',

@@ -381,4 +381,29 @@ describe('calculateGrossNet (position-based AT/DE/CH)', () => {
       'CAD, AUD',
     );
   });
+
+  it('computes CA (CAD) federal tax + CPP/EI and AU (AUD) ATO + LITO + Medicare Levy', () => {
+    const caEmp = calculateGrossNet(
+      makeInput({
+        country: 'CA',
+        year: 2026,
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 6500, multiplier: 12 }],
+      }),
+    );
+    expect(caEmp.currency).toBe('CAD');
+    expect(caEmp.socialSecurityAnnual).toBeGreaterThan(4000);
+    expect(caEmp.incomeTaxAnnual).toBeGreaterThan(9000);
+    expect(caEmp.warnings.some((w) => w.code === 'ca_gn_provincial_hint')).toBe(true);
+
+    const auEmp = calculateGrossNet(
+      makeInput({
+        country: 'AU',
+        year: 2026,
+        positions: [{ id: 'pos_1', kind: 'employed', basis: 'gross', amount: 7500, multiplier: 12 }],
+      }),
+    );
+    expect(auEmp.currency).toBe('AUD');
+    expect(auEmp.incomeTaxAnnual).toBeGreaterThan(15000);
+    expect(auEmp.warnings.some((w) => w.code === 'au_gn_orientation_hint')).toBe(true);
+  });
 });

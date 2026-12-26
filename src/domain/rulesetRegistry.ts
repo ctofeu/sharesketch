@@ -28,7 +28,21 @@ function defaultCurrencyForPayload(payload: V2ScenarioPayload) {
             ? 'CAD'
             : payload.child.c === 'AU'
               ? 'AUD'
-              : 'EUR')
+              : payload.child.c === 'NZ'
+                ? 'NZD'
+                : payload.child.c === 'DK'
+                  ? 'DKK'
+                  : payload.child.c === 'SE'
+                    ? 'SEK'
+                    : payload.child.c === 'NO'
+                      ? 'NOK'
+                      : payload.child.c === 'IS'
+                        ? 'ISK'
+                        : payload.child.c === 'BA'
+                          ? 'BAM'
+                          : payload.child.c === 'RS'
+                            ? 'RSD'
+                            : 'EUR')
   );
 }
 
@@ -189,6 +203,30 @@ async function importNationalAdapter(modelId: RulesetModelId): Promise<V2Ruleset
       return (await import('./rulesets/caRuleset')).caV1Adapter;
     case 'au_v1':
       return (await import('./rulesets/auRuleset')).auV1Adapter;
+    case 'es_v1':
+      return (await import('./rulesets/esRuleset')).esV1Adapter;
+    case 'nz_v1':
+      return (await import('./rulesets/nzRuleset')).nzV1Adapter;
+    case 'dk_v1':
+      return (await import('./rulesets/dkRuleset')).dkV1Adapter;
+    case 'se_v1':
+      return (await import('./rulesets/seRuleset')).seV1Adapter;
+    case 'no_v1':
+      return (await import('./rulesets/noRuleset')).noV1Adapter;
+    case 'fi_v1':
+      return (await import('./rulesets/fiRuleset')).fiV1Adapter;
+    case 'is_v1':
+      return (await import('./rulesets/isRuleset')).isV1Adapter;
+    case 'hr_v1':
+      return (await import('./rulesets/hrRuleset')).hrV1Adapter;
+    case 'ba_v1':
+      return (await import('./rulesets/baRuleset')).baV1Adapter;
+    case 'rs_v1':
+      return (await import('./rulesets/rsRuleset')).rsV1Adapter;
+    case 'me_v1':
+      return (await import('./rulesets/meRuleset')).meV1Adapter;
+    case 'si_v1':
+      return (await import('./rulesets/siRuleset')).siV1Adapter;
   }
 }
 

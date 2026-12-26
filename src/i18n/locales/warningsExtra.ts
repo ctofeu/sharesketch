@@ -249,6 +249,106 @@ export function formatExtraLocaleWarning(
         return `Orientation FR : quotient familial (${ctx.str('parts')} parts) et cotisations forfaitaires (~22 % / ~30 %).`;
       case 'nl_gn_korting_hint':
         return 'Orientation NL Box 1 incluant heffingskortingen et déductions indépendants.';
+      case 'ca_gn_provincial_hint':
+        return 'Impôt fédéral ARC + RPC/AE uniquement (impôts provinciaux / RRQ non modélisés).';
+      case 'au_gn_orientation_hint':
+        return 'Impôt ATO + LITO + 2 % Medicare Levy (hors superannuation et HELP).';
+      case 'es_cgpj_info':
+        return 'Spain note: Non-binding CGPJ Tablas orientadoras orientation.';
+      case 'es_subsistence_warning':
+        return 'Spain note: Income at or below the mínimo vital floor.';
+      case 'es_sonderbedarf_info':
+        return 'Extraordinary expenses note (ES): Gastos extraordinarios split separately.';
+      case 'es_spousal_sketch_info':
+        return 'ES spousal support sketch: 30% of post-child difference.';
+      case 'nz_ird_info':
+        return 'New Zealand note: IRD Child Support Formula orientation.';
+      case 'nz_living_allowance_warning':
+        return 'New Zealand note: Income at or below the living allowance.';
+      case 'nz_sonderbedarf_info':
+        return 'Special expenses note (NZ): Handled outside the IRD base formula.';
+      case 'nz_spousal_sketch_info':
+        return 'NZ spousal maintenance sketch: 30% of post-child difference.';
+      case 'dk_familieretshuset_info':
+        return 'Denmark note: Familieretshuset Normalbidrag orientation (7/7 = 0 DKK).';
+      case 'dk_subsistence_warning':
+        return 'Denmark note: Income at or below subsistence orientation.';
+      case 'dk_sonderbedarf_info':
+        return 'Special expenses note (DK): Separate applications for extras.';
+      case 'dk_spousal_sketch_info':
+        return 'DK ægtefællebidrag sketch: 30% of post-child difference.';
+      case 'se_forsakringskassan_info':
+        return 'Sweden note: Försäkringskassan schablonbelopp orientation.';
+      case 'se_subsistence_warning':
+        return 'Sweden note: Income at or below förbehållsbelopp.';
+      case 'se_sonderbedarf_info':
+        return 'Special expenses note (SE): Särskilda kostnader split separately.';
+      case 'se_spousal_sketch_info':
+        return 'SE spousal support sketch: 30% of post-child difference.';
+      case 'no_nav_info':
+        return 'Norway note: NAV Kostnadsmodellen orientation.';
+      case 'no_subsistence_warning':
+        return 'Norway note: Income at or below bidragsevne floor.';
+      case 'no_sonderbedarf_info':
+        return 'Special expenses note (NO): Handled separately via særtilskudd.';
+      case 'no_spousal_sketch_info':
+        return 'NO ektefellebidrag sketch: 30% of post-child difference.';
+      case 'fi_elatusapu_info':
+        return 'Finland note: Ministry of Justice elatusapu guidelines orientation.';
+      case 'fi_subsistence_warning':
+        return 'Finland note: Income at or below elatuskyky reserve.';
+      case 'fi_sonderbedarf_info':
+        return 'Special expenses note (FI): Handled separately in elatussopimus.';
+      case 'fi_spousal_sketch_info':
+        return 'FI puolison elatusapu sketch: 30% of post-child difference.';
+      case 'is_medlag_info':
+        return 'Iceland note: Base meðlag plus income-tiered sketch.';
+      case 'is_subsistence_warning':
+        return 'Iceland note: Income at or below subsistence floor.';
+      case 'is_sonderbedarf_info':
+        return 'Special expenses note (IS): Sérstakt framlag handled separately.';
+      case 'is_spousal_sketch_info':
+        return 'IS makalífeyrir sketch: 30% of post-child difference.';
+      case 'hr_obiteljski_info':
+        return 'Croatia note: Obiteljski zakon minimal amounts orientation (17%/20%/22%).';
+      case 'hr_subsistence_warning':
+        return 'Croatia note: Income at or below HR subsistence floor.';
+      case 'hr_sonderbedarf_info':
+        return 'Special expenses note (HR): Handled separately from statutory minimum.';
+      case 'hr_spousal_sketch_info':
+        return 'HR spousal support sketch: 30% of post-child difference.';
+      case 'ba_porodicni_info':
+        return 'Bosnia & Herzegovina note: Porodični zakon orientation (50% cap).';
+      case 'ba_subsistence_warning':
+        return 'Bosnia & Herzegovina note: Income at or below BA subsistence floor.';
+      case 'ba_sonderbedarf_info':
+        return 'Special expenses note (BA): Determined separately.';
+      case 'ba_spousal_sketch_info':
+        return 'BA spousal support sketch: 30% of post-child difference.';
+      case 'rs_porodicni_info':
+        return 'Serbia note: Porodični zakon Art. 162 orientation (50% cap).';
+      case 'rs_subsistence_warning':
+        return 'Serbia note: Income at or below RS subsistence reserve.';
+      case 'rs_sonderbedarf_info':
+        return 'Special expenses note (RS): Decided separately.';
+      case 'rs_spousal_sketch_info':
+        return 'RS spousal support sketch: 30% of post-child difference.';
+      case 'me_porodicni_info':
+        return 'Montenegro note: Porodični zakon CG Art. 265 orientation (50% cap).';
+      case 'me_subsistence_warning':
+        return 'Montenegro note: Income at or below ME subsistence reserve.';
+      case 'me_sonderbedarf_info':
+        return 'Special expenses note (ME): Handled separately.';
+      case 'me_spousal_sketch_info':
+        return 'ME spousal support sketch: 30% of post-child difference.';
+      case 'si_druzinski_info':
+        return 'Slovenia note: Družinski zakonik proportional sketch.';
+      case 'si_subsistence_warning':
+        return 'Slovenia note: Income at or below SI subsistence floor.';
+      case 'si_sonderbedarf_info':
+        return 'Special expenses note (SI): Split separately.';
+      case 'si_spousal_sketch_info':
+        return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
       default:
         return warning.message;
     }
@@ -488,6 +588,106 @@ export function formatExtraLocaleWarning(
         return `Orientamento FR: quotient familial (${ctx.str('parts')} quote) e contributi forfettari (~22 % / ~30 %).`;
       case 'nl_gn_korting_hint':
         return 'Orientamento NL Box 1 con heffingskortingen e deduzioni autonomi.';
+      case 'ca_gn_provincial_hint':
+        return 'Solo imposta federale CRA + CPP/EI (imposte provinciali/QPP non modellate).';
+      case 'au_gn_orientation_hint':
+        return 'Orientamento ATO + LITO + 2 % Medicare Levy (esclusi superannuation e HELP).';
+      case 'es_cgpj_info':
+        return 'Spain note: Non-binding CGPJ Tablas orientadoras orientation.';
+      case 'es_subsistence_warning':
+        return 'Spain note: Income at or below the mínimo vital floor.';
+      case 'es_sonderbedarf_info':
+        return 'Extraordinary expenses note (ES): Gastos extraordinarios split separately.';
+      case 'es_spousal_sketch_info':
+        return 'ES spousal support sketch: 30% of post-child difference.';
+      case 'nz_ird_info':
+        return 'New Zealand note: IRD Child Support Formula orientation.';
+      case 'nz_living_allowance_warning':
+        return 'New Zealand note: Income at or below the living allowance.';
+      case 'nz_sonderbedarf_info':
+        return 'Special expenses note (NZ): Handled outside the IRD base formula.';
+      case 'nz_spousal_sketch_info':
+        return 'NZ spousal maintenance sketch: 30% of post-child difference.';
+      case 'dk_familieretshuset_info':
+        return 'Denmark note: Familieretshuset Normalbidrag orientation (7/7 = 0 DKK).';
+      case 'dk_subsistence_warning':
+        return 'Denmark note: Income at or below subsistence orientation.';
+      case 'dk_sonderbedarf_info':
+        return 'Special expenses note (DK): Separate applications for extras.';
+      case 'dk_spousal_sketch_info':
+        return 'DK ægtefællebidrag sketch: 30% of post-child difference.';
+      case 'se_forsakringskassan_info':
+        return 'Sweden note: Försäkringskassan schablonbelopp orientation.';
+      case 'se_subsistence_warning':
+        return 'Sweden note: Income at or below förbehållsbelopp.';
+      case 'se_sonderbedarf_info':
+        return 'Special expenses note (SE): Särskilda kostnader split separately.';
+      case 'se_spousal_sketch_info':
+        return 'SE spousal support sketch: 30% of post-child difference.';
+      case 'no_nav_info':
+        return 'Norway note: NAV Kostnadsmodellen orientation.';
+      case 'no_subsistence_warning':
+        return 'Norway note: Income at or below bidragsevne floor.';
+      case 'no_sonderbedarf_info':
+        return 'Special expenses note (NO): Handled separately via særtilskudd.';
+      case 'no_spousal_sketch_info':
+        return 'NO ektefellebidrag sketch: 30% of post-child difference.';
+      case 'fi_elatusapu_info':
+        return 'Finland note: Ministry of Justice elatusapu guidelines orientation.';
+      case 'fi_subsistence_warning':
+        return 'Finland note: Income at or below elatuskyky reserve.';
+      case 'fi_sonderbedarf_info':
+        return 'Special expenses note (FI): Handled separately in elatussopimus.';
+      case 'fi_spousal_sketch_info':
+        return 'FI puolison elatusapu sketch: 30% of post-child difference.';
+      case 'is_medlag_info':
+        return 'Iceland note: Base meðlag plus income-tiered sketch.';
+      case 'is_subsistence_warning':
+        return 'Iceland note: Income at or below subsistence floor.';
+      case 'is_sonderbedarf_info':
+        return 'Special expenses note (IS): Sérstakt framlag handled separately.';
+      case 'is_spousal_sketch_info':
+        return 'IS makalífeyrir sketch: 30% of post-child difference.';
+      case 'hr_obiteljski_info':
+        return 'Croatia note: Obiteljski zakon minimal amounts orientation (17%/20%/22%).';
+      case 'hr_subsistence_warning':
+        return 'Croatia note: Income at or below HR subsistence floor.';
+      case 'hr_sonderbedarf_info':
+        return 'Special expenses note (HR): Handled separately from statutory minimum.';
+      case 'hr_spousal_sketch_info':
+        return 'HR spousal support sketch: 30% of post-child difference.';
+      case 'ba_porodicni_info':
+        return 'Bosnia & Herzegovina note: Porodični zakon orientation (50% cap).';
+      case 'ba_subsistence_warning':
+        return 'Bosnia & Herzegovina note: Income at or below BA subsistence floor.';
+      case 'ba_sonderbedarf_info':
+        return 'Special expenses note (BA): Determined separately.';
+      case 'ba_spousal_sketch_info':
+        return 'BA spousal support sketch: 30% of post-child difference.';
+      case 'rs_porodicni_info':
+        return 'Serbia note: Porodični zakon Art. 162 orientation (50% cap).';
+      case 'rs_subsistence_warning':
+        return 'Serbia note: Income at or below RS subsistence reserve.';
+      case 'rs_sonderbedarf_info':
+        return 'Special expenses note (RS): Decided separately.';
+      case 'rs_spousal_sketch_info':
+        return 'RS spousal support sketch: 30% of post-child difference.';
+      case 'me_porodicni_info':
+        return 'Montenegro note: Porodični zakon CG Art. 265 orientation (50% cap).';
+      case 'me_subsistence_warning':
+        return 'Montenegro note: Income at or below ME subsistence reserve.';
+      case 'me_sonderbedarf_info':
+        return 'Special expenses note (ME): Handled separately.';
+      case 'me_spousal_sketch_info':
+        return 'ME spousal support sketch: 30% of post-child difference.';
+      case 'si_druzinski_info':
+        return 'Slovenia note: Družinski zakonik proportional sketch.';
+      case 'si_subsistence_warning':
+        return 'Slovenia note: Income at or below SI subsistence floor.';
+      case 'si_sonderbedarf_info':
+        return 'Special expenses note (SI): Split separately.';
+      case 'si_spousal_sketch_info':
+        return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
       default:
         return warning.message;
     }
@@ -727,6 +927,106 @@ export function formatExtraLocaleWarning(
         return `FR-oriëntatie: quotient familial (${ctx.str('parts')} parts) en forfaitaire premies (~22 % / ~30 %).`;
       case 'nl_gn_korting_hint':
         return 'NL Box 1-oriëntatie incl. algemene heffingskorting, arbeidskorting en ondernemersaftrek.';
+      case 'ca_gn_provincial_hint':
+        return 'Alleen federale CRA-belasting + CPP/EI (provinciale belastingen niet opgenomen).';
+      case 'au_gn_orientation_hint':
+        return 'ATO-belasting + LITO + 2 % Medicare Levy (excl. superannuation en HELP).';
+      case 'es_cgpj_info':
+        return 'Spain note: Non-binding CGPJ Tablas orientadoras orientation.';
+      case 'es_subsistence_warning':
+        return 'Spain note: Income at or below the mínimo vital floor.';
+      case 'es_sonderbedarf_info':
+        return 'Extraordinary expenses note (ES): Gastos extraordinarios split separately.';
+      case 'es_spousal_sketch_info':
+        return 'ES spousal support sketch: 30% of post-child difference.';
+      case 'nz_ird_info':
+        return 'New Zealand note: IRD Child Support Formula orientation.';
+      case 'nz_living_allowance_warning':
+        return 'New Zealand note: Income at or below the living allowance.';
+      case 'nz_sonderbedarf_info':
+        return 'Special expenses note (NZ): Handled outside the IRD base formula.';
+      case 'nz_spousal_sketch_info':
+        return 'NZ spousal maintenance sketch: 30% of post-child difference.';
+      case 'dk_familieretshuset_info':
+        return 'Denmark note: Familieretshuset Normalbidrag orientation (7/7 = 0 DKK).';
+      case 'dk_subsistence_warning':
+        return 'Denmark note: Income at or below subsistence orientation.';
+      case 'dk_sonderbedarf_info':
+        return 'Special expenses note (DK): Separate applications for extras.';
+      case 'dk_spousal_sketch_info':
+        return 'DK ægtefællebidrag sketch: 30% of post-child difference.';
+      case 'se_forsakringskassan_info':
+        return 'Sweden note: Försäkringskassan schablonbelopp orientation.';
+      case 'se_subsistence_warning':
+        return 'Sweden note: Income at or below förbehållsbelopp.';
+      case 'se_sonderbedarf_info':
+        return 'Special expenses note (SE): Särskilda kostnader split separately.';
+      case 'se_spousal_sketch_info':
+        return 'SE spousal support sketch: 30% of post-child difference.';
+      case 'no_nav_info':
+        return 'Norway note: NAV Kostnadsmodellen orientation.';
+      case 'no_subsistence_warning':
+        return 'Norway note: Income at or below bidragsevne floor.';
+      case 'no_sonderbedarf_info':
+        return 'Special expenses note (NO): Handled separately via særtilskudd.';
+      case 'no_spousal_sketch_info':
+        return 'NO ektefellebidrag sketch: 30% of post-child difference.';
+      case 'fi_elatusapu_info':
+        return 'Finland note: Ministry of Justice elatusapu guidelines orientation.';
+      case 'fi_subsistence_warning':
+        return 'Finland note: Income at or below elatuskyky reserve.';
+      case 'fi_sonderbedarf_info':
+        return 'Special expenses note (FI): Handled separately in elatussopimus.';
+      case 'fi_spousal_sketch_info':
+        return 'FI puolison elatusapu sketch: 30% of post-child difference.';
+      case 'is_medlag_info':
+        return 'Iceland note: Base meðlag plus income-tiered sketch.';
+      case 'is_subsistence_warning':
+        return 'Iceland note: Income at or below subsistence floor.';
+      case 'is_sonderbedarf_info':
+        return 'Special expenses note (IS): Sérstakt framlag handled separately.';
+      case 'is_spousal_sketch_info':
+        return 'IS makalífeyrir sketch: 30% of post-child difference.';
+      case 'hr_obiteljski_info':
+        return 'Croatia note: Obiteljski zakon minimal amounts orientation (17%/20%/22%).';
+      case 'hr_subsistence_warning':
+        return 'Croatia note: Income at or below HR subsistence floor.';
+      case 'hr_sonderbedarf_info':
+        return 'Special expenses note (HR): Handled separately from statutory minimum.';
+      case 'hr_spousal_sketch_info':
+        return 'HR spousal support sketch: 30% of post-child difference.';
+      case 'ba_porodicni_info':
+        return 'Bosnia & Herzegovina note: Porodični zakon orientation (50% cap).';
+      case 'ba_subsistence_warning':
+        return 'Bosnia & Herzegovina note: Income at or below BA subsistence floor.';
+      case 'ba_sonderbedarf_info':
+        return 'Special expenses note (BA): Determined separately.';
+      case 'ba_spousal_sketch_info':
+        return 'BA spousal support sketch: 30% of post-child difference.';
+      case 'rs_porodicni_info':
+        return 'Serbia note: Porodični zakon Art. 162 orientation (50% cap).';
+      case 'rs_subsistence_warning':
+        return 'Serbia note: Income at or below RS subsistence reserve.';
+      case 'rs_sonderbedarf_info':
+        return 'Special expenses note (RS): Decided separately.';
+      case 'rs_spousal_sketch_info':
+        return 'RS spousal support sketch: 30% of post-child difference.';
+      case 'me_porodicni_info':
+        return 'Montenegro note: Porodični zakon CG Art. 265 orientation (50% cap).';
+      case 'me_subsistence_warning':
+        return 'Montenegro note: Income at or below ME subsistence reserve.';
+      case 'me_sonderbedarf_info':
+        return 'Special expenses note (ME): Handled separately.';
+      case 'me_spousal_sketch_info':
+        return 'ME spousal support sketch: 30% of post-child difference.';
+      case 'si_druzinski_info':
+        return 'Slovenia note: Družinski zakonik proportional sketch.';
+      case 'si_subsistence_warning':
+        return 'Slovenia note: Income at or below SI subsistence floor.';
+      case 'si_sonderbedarf_info':
+        return 'Special expenses note (SI): Split separately.';
+      case 'si_spousal_sketch_info':
+        return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
       default:
         return warning.message;
     }
@@ -964,6 +1264,106 @@ export function formatExtraLocaleWarning(
         return `FR-Orientéierung: quotient familial (${ctx.str('parts')} Parts) an ongeféier ~22 % / ~30 % Cotisatiounen.`;
       case 'nl_gn_korting_hint':
         return 'NL Box 1-Orientéierung inkl. heffingskortingen a Selbstännegen-Ofzich.';
+      case 'ca_gn_provincial_hint':
+        return 'Nëmmen kanadesch Bundessteier (CRA) + CPP/EI (Provinzsteieren net abegraff).';
+      case 'au_gn_orientation_hint':
+        return 'ATO-Steier + LITO + 2 % Medicare Levy (ouni Superannuation a HELP).';
+      case 'es_cgpj_info':
+        return 'Spain note: Non-binding CGPJ Tablas orientadoras orientation.';
+      case 'es_subsistence_warning':
+        return 'Spain note: Income at or below the mínimo vital floor.';
+      case 'es_sonderbedarf_info':
+        return 'Extraordinary expenses note (ES): Gastos extraordinarios split separately.';
+      case 'es_spousal_sketch_info':
+        return 'ES spousal support sketch: 30% of post-child difference.';
+      case 'nz_ird_info':
+        return 'New Zealand note: IRD Child Support Formula orientation.';
+      case 'nz_living_allowance_warning':
+        return 'New Zealand note: Income at or below the living allowance.';
+      case 'nz_sonderbedarf_info':
+        return 'Special expenses note (NZ): Handled outside the IRD base formula.';
+      case 'nz_spousal_sketch_info':
+        return 'NZ spousal maintenance sketch: 30% of post-child difference.';
+      case 'dk_familieretshuset_info':
+        return 'Denmark note: Familieretshuset Normalbidrag orientation (7/7 = 0 DKK).';
+      case 'dk_subsistence_warning':
+        return 'Denmark note: Income at or below subsistence orientation.';
+      case 'dk_sonderbedarf_info':
+        return 'Special expenses note (DK): Separate applications for extras.';
+      case 'dk_spousal_sketch_info':
+        return 'DK ægtefællebidrag sketch: 30% of post-child difference.';
+      case 'se_forsakringskassan_info':
+        return 'Sweden note: Försäkringskassan schablonbelopp orientation.';
+      case 'se_subsistence_warning':
+        return 'Sweden note: Income at or below förbehållsbelopp.';
+      case 'se_sonderbedarf_info':
+        return 'Special expenses note (SE): Särskilda kostnader split separately.';
+      case 'se_spousal_sketch_info':
+        return 'SE spousal support sketch: 30% of post-child difference.';
+      case 'no_nav_info':
+        return 'Norway note: NAV Kostnadsmodellen orientation.';
+      case 'no_subsistence_warning':
+        return 'Norway note: Income at or below bidragsevne floor.';
+      case 'no_sonderbedarf_info':
+        return 'Special expenses note (NO): Handled separately via særtilskudd.';
+      case 'no_spousal_sketch_info':
+        return 'NO ektefellebidrag sketch: 30% of post-child difference.';
+      case 'fi_elatusapu_info':
+        return 'Finland note: Ministry of Justice elatusapu guidelines orientation.';
+      case 'fi_subsistence_warning':
+        return 'Finland note: Income at or below elatuskyky reserve.';
+      case 'fi_sonderbedarf_info':
+        return 'Special expenses note (FI): Handled separately in elatussopimus.';
+      case 'fi_spousal_sketch_info':
+        return 'FI puolison elatusapu sketch: 30% of post-child difference.';
+      case 'is_medlag_info':
+        return 'Iceland note: Base meðlag plus income-tiered sketch.';
+      case 'is_subsistence_warning':
+        return 'Iceland note: Income at or below subsistence floor.';
+      case 'is_sonderbedarf_info':
+        return 'Special expenses note (IS): Sérstakt framlag handled separately.';
+      case 'is_spousal_sketch_info':
+        return 'IS makalífeyrir sketch: 30% of post-child difference.';
+      case 'hr_obiteljski_info':
+        return 'Croatia note: Obiteljski zakon minimal amounts orientation (17%/20%/22%).';
+      case 'hr_subsistence_warning':
+        return 'Croatia note: Income at or below HR subsistence floor.';
+      case 'hr_sonderbedarf_info':
+        return 'Special expenses note (HR): Handled separately from statutory minimum.';
+      case 'hr_spousal_sketch_info':
+        return 'HR spousal support sketch: 30% of post-child difference.';
+      case 'ba_porodicni_info':
+        return 'Bosnia & Herzegovina note: Porodični zakon orientation (50% cap).';
+      case 'ba_subsistence_warning':
+        return 'Bosnia & Herzegovina note: Income at or below BA subsistence floor.';
+      case 'ba_sonderbedarf_info':
+        return 'Special expenses note (BA): Determined separately.';
+      case 'ba_spousal_sketch_info':
+        return 'BA spousal support sketch: 30% of post-child difference.';
+      case 'rs_porodicni_info':
+        return 'Serbia note: Porodični zakon Art. 162 orientation (50% cap).';
+      case 'rs_subsistence_warning':
+        return 'Serbia note: Income at or below RS subsistence reserve.';
+      case 'rs_sonderbedarf_info':
+        return 'Special expenses note (RS): Decided separately.';
+      case 'rs_spousal_sketch_info':
+        return 'RS spousal support sketch: 30% of post-child difference.';
+      case 'me_porodicni_info':
+        return 'Montenegro note: Porodični zakon CG Art. 265 orientation (50% cap).';
+      case 'me_subsistence_warning':
+        return 'Montenegro note: Income at or below ME subsistence reserve.';
+      case 'me_sonderbedarf_info':
+        return 'Special expenses note (ME): Handled separately.';
+      case 'me_spousal_sketch_info':
+        return 'ME spousal support sketch: 30% of post-child difference.';
+      case 'si_druzinski_info':
+        return 'Slovenia note: Družinski zakonik proportional sketch.';
+      case 'si_subsistence_warning':
+        return 'Slovenia note: Income at or below SI subsistence floor.';
+      case 'si_sonderbedarf_info':
+        return 'Special expenses note (SI): Split separately.';
+      case 'si_spousal_sketch_info':
+        return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
       default:
         return warning.message;
     }
@@ -1201,6 +1601,106 @@ export function formatExtraLocaleWarning(
       return `Orientaziun FR: quotient familial (${ctx.str('parts')} parts) e cotisaziuns pauschalas (~22 % / ~30 %).`;
     case 'nl_gn_korting_hint':
       return 'Orientaziun NL Box 1 cun heffingskortingen e deducziuns per independents.';
+    case 'ca_gn_provincial_hint':
+      return 'Mo taglia federala CRA + CPP/EI (taglias provincialas betg resguardadas).';
+    case 'au_gn_orientation_hint':
+      return 'Taglia ATO + LITO + 2 % Medicare Levy (senza superannuation e HELP).';
+    case 'es_cgpj_info':
+      return 'Spain note: Non-binding CGPJ Tablas orientadoras orientation.';
+    case 'es_subsistence_warning':
+      return 'Spain note: Income at or below the mínimo vital floor.';
+    case 'es_sonderbedarf_info':
+      return 'Extraordinary expenses note (ES): Gastos extraordinarios split separately.';
+    case 'es_spousal_sketch_info':
+      return 'ES spousal support sketch: 30% of post-child difference.';
+    case 'nz_ird_info':
+      return 'New Zealand note: IRD Child Support Formula orientation.';
+    case 'nz_living_allowance_warning':
+      return 'New Zealand note: Income at or below the living allowance.';
+    case 'nz_sonderbedarf_info':
+      return 'Special expenses note (NZ): Handled outside the IRD base formula.';
+    case 'nz_spousal_sketch_info':
+      return 'NZ spousal maintenance sketch: 30% of post-child difference.';
+    case 'dk_familieretshuset_info':
+      return 'Denmark note: Familieretshuset Normalbidrag orientation (7/7 = 0 DKK).';
+    case 'dk_subsistence_warning':
+      return 'Denmark note: Income at or below subsistence orientation.';
+    case 'dk_sonderbedarf_info':
+      return 'Special expenses note (DK): Separate applications for extras.';
+    case 'dk_spousal_sketch_info':
+      return 'DK ægtefællebidrag sketch: 30% of post-child difference.';
+    case 'se_forsakringskassan_info':
+      return 'Sweden note: Försäkringskassan schablonbelopp orientation.';
+    case 'se_subsistence_warning':
+      return 'Sweden note: Income at or below förbehållsbelopp.';
+    case 'se_sonderbedarf_info':
+      return 'Special expenses note (SE): Särskilda kostnader split separately.';
+    case 'se_spousal_sketch_info':
+      return 'SE spousal support sketch: 30% of post-child difference.';
+    case 'no_nav_info':
+      return 'Norway note: NAV Kostnadsmodellen orientation.';
+    case 'no_subsistence_warning':
+      return 'Norway note: Income at or below bidragsevne floor.';
+    case 'no_sonderbedarf_info':
+      return 'Special expenses note (NO): Handled separately via særtilskudd.';
+    case 'no_spousal_sketch_info':
+      return 'NO ektefellebidrag sketch: 30% of post-child difference.';
+    case 'fi_elatusapu_info':
+      return 'Finland note: Ministry of Justice elatusapu guidelines orientation.';
+    case 'fi_subsistence_warning':
+      return 'Finland note: Income at or below elatuskyky reserve.';
+    case 'fi_sonderbedarf_info':
+      return 'Special expenses note (FI): Handled separately in elatussopimus.';
+    case 'fi_spousal_sketch_info':
+      return 'FI puolison elatusapu sketch: 30% of post-child difference.';
+    case 'is_medlag_info':
+      return 'Iceland note: Base meðlag plus income-tiered sketch.';
+    case 'is_subsistence_warning':
+      return 'Iceland note: Income at or below subsistence floor.';
+    case 'is_sonderbedarf_info':
+      return 'Special expenses note (IS): Sérstakt framlag handled separately.';
+    case 'is_spousal_sketch_info':
+      return 'IS makalífeyrir sketch: 30% of post-child difference.';
+    case 'hr_obiteljski_info':
+      return 'Croatia note: Obiteljski zakon minimal amounts orientation (17%/20%/22%).';
+    case 'hr_subsistence_warning':
+      return 'Croatia note: Income at or below HR subsistence floor.';
+    case 'hr_sonderbedarf_info':
+      return 'Special expenses note (HR): Handled separately from statutory minimum.';
+    case 'hr_spousal_sketch_info':
+      return 'HR spousal support sketch: 30% of post-child difference.';
+    case 'ba_porodicni_info':
+      return 'Bosnia & Herzegovina note: Porodični zakon orientation (50% cap).';
+    case 'ba_subsistence_warning':
+      return 'Bosnia & Herzegovina note: Income at or below BA subsistence floor.';
+    case 'ba_sonderbedarf_info':
+      return 'Special expenses note (BA): Determined separately.';
+    case 'ba_spousal_sketch_info':
+      return 'BA spousal support sketch: 30% of post-child difference.';
+    case 'rs_porodicni_info':
+      return 'Serbia note: Porodični zakon Art. 162 orientation (50% cap).';
+    case 'rs_subsistence_warning':
+      return 'Serbia note: Income at or below RS subsistence reserve.';
+    case 'rs_sonderbedarf_info':
+      return 'Special expenses note (RS): Decided separately.';
+    case 'rs_spousal_sketch_info':
+      return 'RS spousal support sketch: 30% of post-child difference.';
+    case 'me_porodicni_info':
+      return 'Montenegro note: Porodični zakon CG Art. 265 orientation (50% cap).';
+    case 'me_subsistence_warning':
+      return 'Montenegro note: Income at or below ME subsistence reserve.';
+    case 'me_sonderbedarf_info':
+      return 'Special expenses note (ME): Handled separately.';
+    case 'me_spousal_sketch_info':
+      return 'ME spousal support sketch: 30% of post-child difference.';
+    case 'si_druzinski_info':
+      return 'Slovenia note: Družinski zakonik proportional sketch.';
+    case 'si_subsistence_warning':
+      return 'Slovenia note: Income at or below SI subsistence floor.';
+    case 'si_sonderbedarf_info':
+      return 'Special expenses note (SI): Split separately.';
+    case 'si_spousal_sketch_info':
+      return 'SI preživnina za zakonca sketch: 30% of post-child difference.';
     default:
       return warning.message;
   }
