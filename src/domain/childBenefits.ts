@@ -15,6 +15,11 @@ import { resolveHrTable } from './rulesets/tables/hrTables';
 import { resolveMeTable } from './rulesets/tables/meTables';
 import { resolveRsTable } from './rulesets/tables/rsTables';
 import { resolveSiTable } from './rulesets/tables/siTables';
+import { resolveYearTable } from './rulesets/declarativeRuleset';
+import { PL_TABLES } from './rulesets/tables/plTables';
+import { CZ_TABLES } from './rulesets/tables/czTables';
+import { SK_TABLES } from './rulesets/tables/skTables';
+import { HU_TABLES } from './rulesets/tables/huTables';
 import { resolveCaCcbAnnual, resolveCaTable } from './rulesets/tables/caTables';
 import { resolveChFamilienzulageMonthly, resolveChTable } from './rulesets/tables/chTables';
 import { resolveDeTable } from './rulesets/tables/deTables';
@@ -83,7 +88,11 @@ export type ChildBenefitCode =
   | 'ba_djeciji_dodatak'
   | 'rs_deciji_dodatak'
   | 'me_dodatak_za_djecu'
-  | 'si_otroski_dodatek';
+  | 'si_otroski_dodatek'
+  | 'pl_rodzina_800'
+  | 'cz_pridavek'
+  | 'sk_pridavok'
+  | 'hu_csaladi_potlek';
 
 export interface ChildBenefitItem {
   code: ChildBenefitCode;
@@ -131,7 +140,11 @@ type BenefitCountryCode =
   | 'BA'
   | 'RS'
   | 'ME'
-  | 'SI';
+  | 'SI'
+  | 'PL'
+  | 'CZ'
+  | 'SK'
+  | 'HU';
 
 export interface ChildBenefitsSummary {
   country: BenefitCountryCode;
@@ -186,12 +199,17 @@ function resolveCountry(payload: V2ScenarioPayload): BenefitCountryCode {
   if (payload.modelId === 'rs_v1') return 'RS';
   if (payload.modelId === 'me_v1') return 'ME';
   if (payload.modelId === 'si_v1') return 'SI';
+  if (payload.modelId === 'pl_v1') return 'PL';
+  if (payload.modelId === 'cz_v1') return 'CZ';
+  if (payload.modelId === 'sk_v1') return 'SK';
+  if (payload.modelId === 'hu_v1') return 'HU';
   const c = payload.child.c;
   if (
     c === 'DE' || c === 'CH' || c === 'LI' || c === 'LU' || c === 'BE' || c === 'IT' ||
     c === 'FR' || c === 'NL' || c === 'IE' || c === 'MT' || c === 'GB' || c === 'US' ||
     c === 'CA' || c === 'AU' || c === 'ES' || c === 'NZ' || c === 'DK' || c === 'SE' ||
-    c === 'NO' || c === 'FI' || c === 'IS' || c === 'HR' || c === 'BA' || c === 'RS' || c === 'ME' || c === 'SI'
+    c === 'NO' || c === 'FI' || c === 'IS' || c === 'HR' || c === 'BA' || c === 'RS' || c === 'ME' || c === 'SI' ||
+    c === 'PL' || c === 'CZ' || c === 'SK' || c === 'HU'
   ) {
     return c;
   }
@@ -308,6 +326,10 @@ export function computeChildBenefitsSummary(
   const rsTable = resolveRsTable(payload.year).table;
   const meTable = resolveMeTable(payload.year).table;
   const siTable = resolveSiTable(payload.year).table;
+  const plTable = resolveYearTable(PL_TABLES, payload.year).table;
+  const czTable = resolveYearTable(CZ_TABLES, payload.year).table;
+  const skTable = resolveYearTable(SK_TABLES, payload.year).table;
+  const huTable = resolveYearTable(HU_TABLES, payload.year).table;
   const siblingBonusAt =
     atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
 
@@ -586,7 +608,20 @@ export function computeChildBenefitsSummary(
     } else if (country === 'SI' && age < 18) {
       const mo = siTable.otroskiDodatekMonthly;
       childItems.push({ code: 'si_otroski_dodatek', childId: child.id, originalTerm: 'Otroški dodatek (SI)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
-    } else {
+    } else if (country === 'PL' && age < 18) {
+      const mo = plTable.rodzina800Monthly;
+      childItems.push({ code: 'pl_rodzina_800', childId: child.id, originalTerm: 'Rodzina 800+ (PL)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'CZ' && age < 18) {
+      const mo = age < 6 ? czTable.pridadekMonthly[0] : age < 15 ? czTable.pridadekMonthly[1] : czTable.pridadekMonthly[2];
+      childItems.push({ code: 'cz_pridavek', childId: child.id, originalTerm: 'Přídavek na dítě (CZ)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'SK' && age < 18) {
+      const mo = skTable.pridavokMonthly;
+      childItems.push({ code: 'sk_pridavok', childId: child.id, originalTerm: 'Prídavok na dieťa (SK)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'HU' && age < 18) {
+      const idx = Math.min(2, Math.max(0, allChildren.length - 1));
+      const mo = huTable.csaladiPotlekMonthly[idx];
+      childItems.push({ code: 'hu_csaladi_potlek', childId: child.id, originalTerm: 'Családi pótlék (HU)', amountAnnual: round2(mo * 12), amountMonthly: mo, payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer') });
+    } else if (country === 'CH') {
       const fzMonthly = resolveChFamilienzulageMonthly(
         chTable,
         age,

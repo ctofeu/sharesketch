@@ -229,6 +229,14 @@ async function importNationalAdapter(modelId: RulesetModelId): Promise<V2Ruleset
       return (await import('./rulesets/meRuleset')).meV1Adapter;
     case 'si_v1':
       return (await import('./rulesets/siRuleset')).siV1Adapter;
+    case 'pl_v1':
+      return (await import('./rulesets/plRuleset')).plV1Adapter;
+    case 'cz_v1':
+      return (await import('./rulesets/czRuleset')).czV1Adapter;
+    case 'sk_v1':
+      return (await import('./rulesets/skRuleset')).skV1Adapter;
+    case 'hu_v1':
+      return (await import('./rulesets/huRuleset')).huV1Adapter;
   }
 }
 

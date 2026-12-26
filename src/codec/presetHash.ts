@@ -31,7 +31,7 @@ export type PresetHashResolution =
   | { action: 'slots_full' };
 
 const MODEL_META: Readonly<
-  Record<Exclude<PresetModelId, 'generic_v1'>, { country: IsoCountry; currency: CurrencyCode }>
+  Partial<Record<Exclude<PresetModelId, 'generic_v1'>, { country: IsoCountry; currency: CurrencyCode }>>
 > = {
   at_v1: { country: 'AT', currency: 'EUR' },
   de_v1: { country: 'DE', currency: 'EUR' },
@@ -129,7 +129,7 @@ function parseModelToken(
   if (lower in COUNTRY_TO_MODEL) {
     const modelId = COUNTRY_TO_MODEL[lower];
     const meta = MODEL_META[modelId];
-    return { modelId, country: meta.country, currency: meta.currency };
+    if (meta) return { modelId, country: meta.country, currency: meta.currency };
   }
   const manifestAliases = getManifestHashAliases();
   if (lower in manifestAliases) {
@@ -142,7 +142,7 @@ function parseModelToken(
   if (lower in MODEL_META) {
     const modelId = lower as Exclude<PresetModelId, 'generic_v1'>;
     const meta = MODEL_META[modelId];
-    return { modelId, country: meta.country, currency: meta.currency };
+    if (meta) return { modelId, country: meta.country, currency: meta.currency };
   }
   const directManifest = getManifestByModelId(lower);
   if (directManifest) {

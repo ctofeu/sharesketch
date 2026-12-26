@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { getJurisdictionNotice } from '../i18n/coreLegalCatalog';
 import { getLegalCatalog } from '../i18n/localeLoader';
 import type { Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -21,9 +22,9 @@ export function PrivacyLegalModal({
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, onClose);
 
-  const officialGroups = (['AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US', 'CA', 'AU', 'ES', 'NZ', 'DK', 'SE', 'NO', 'FI', 'IS', 'HR', 'BA', 'RS', 'ME', 'SI'] as const).map((code) => ({
+  const officialGroups = (['AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US', 'CA', 'AU', 'ES', 'NZ', 'DK', 'SE', 'NO', 'FI', 'IS', 'HR', 'BA', 'RS', 'ME', 'SI', 'PL', 'CZ', 'SK', 'HU'] as const).map((code) => ({
     code,
-    links: legal.jurisdictions[code].officialLinks,
+    links: getJurisdictionNotice(legal, code).officialLinks,
   }));
 
   return (

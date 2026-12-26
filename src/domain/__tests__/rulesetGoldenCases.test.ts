@@ -20,7 +20,69 @@ export interface GoldenRulesetFixture {
  * Data-driven golden fixture runner for Wave 1–3 EU national models.
  * Populated as each wave adds countries so boilerplate test files stay minimal.
  */
-export const EU_GOLDEN_FIXTURES: readonly GoldenRulesetFixture[] = [];
+export const EU_GOLDEN_FIXTURES: readonly GoldenRulesetFixture[] = [
+  {
+    modelId: 'pl_v1',
+    country: 'PL',
+    expectedCurrency: 'PLN',
+    year: 2027,
+    scenario: {
+      v: 2,
+      modelId: 'pl_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0, c: 'PL' },
+      parents: { a: { netAnnual: 120000, pct: 0 }, b: { netAnnual: 60000, pct: 0 } },
+    },
+    expectTransferFrom: 'parent_a',
+    expectMinAnnual: 15000,
+    expectWarningCode: 'eu_benefit_non_deductible_info',
+  },
+  {
+    modelId: 'cz_v1',
+    country: 'CZ',
+    expectedCurrency: 'CZK',
+    year: 2027,
+    scenario: {
+      v: 2,
+      modelId: 'cz_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2015-01', careShareA: 0, c: 'CZ' },
+      parents: { a: { netAnnual: 600000, pct: 0 }, b: { netAnnual: 360000, pct: 0 } },
+    },
+    expectTransferFrom: 'parent_a',
+    expectMinAnnual: 80000,
+  },
+  {
+    modelId: 'sk_v1',
+    country: 'SK',
+    expectedCurrency: 'EUR',
+    year: 2027,
+    scenario: {
+      v: 2,
+      modelId: 'sk_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0, c: 'SK' },
+      parents: { a: { netAnnual: 24000, pct: 0 }, b: { netAnnual: 12000, pct: 0 } },
+    },
+    expectTransferFrom: 'parent_a',
+    expectMinAnnual: 134.8 * 12,
+  },
+  {
+    modelId: 'hu_v1',
+    country: 'HU',
+    expectedCurrency: 'HUF',
+    year: 2027,
+    scenario: {
+      v: 2,
+      modelId: 'hu_v1',
+      year: 2027,
+      child: { id: 'child_1', birth: '2019-01', careShareA: 0, c: 'HU' },
+      parents: { a: { netAnnual: 7200000, pct: 0 }, b: { netAnnual: 3600000, pct: 0 } },
+    },
+    expectTransferFrom: 'parent_a',
+    expectMinAnnual: 1000000,
+  },
+];
 
 describe('declarative EU golden fixture runner', () => {
   it('validates all manifest entries and executes every golden fixture', async () => {

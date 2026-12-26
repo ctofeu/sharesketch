@@ -12,7 +12,7 @@ import {
   formatParentName,
   getChildSingularWord,
 } from '../i18n/entityLabels';
-import { resolveJurisdictionKey } from '../i18n/coreLegalCatalog';
+import { getJurisdictionNotice, resolveJurisdictionKey } from '../i18n/coreLegalCatalog';
 import { formatCurrency, formatPercent, type Locale } from '../i18n/locale';
 import { formatRuntimeRulesetWarning, getLegalCatalog } from '../i18n/localeLoader';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -34,7 +34,7 @@ interface ResultPanelProps {
   ui: UiCatalog;
 }
 
-function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
+function benefitLabel(code: ChildBenefitCode, ui: UiCatalog, fallbackLabel: string): string {
   switch (code) {
     case 'at_familienbeihilfe_kab':
       return ui.benefitLabelAtFbhKab;
@@ -98,6 +98,8 @@ function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
       return ui.benefitLabelMeDodatak;
     case 'si_otroski_dodatek':
       return ui.benefitLabelSiDodatak;
+    default:
+      return fallbackLabel;
   }
 }
 
@@ -185,7 +187,7 @@ export function ResultPanel({
   const legal = getLegalCatalog(locale);
   const jurisdictionKey =
     modelId === 'generic_v1' ? 'generic' : resolveJurisdictionKey(primaryCountry);
-  const jurisdiction = legal.jurisdictions[jurisdictionKey];
+  const jurisdiction = getJurisdictionNotice(legal, jurisdictionKey);
 
   const { childSupport, spousalSupport, parentNetSummaries, parentTotals, currency, warnings, trace, shortfalls } = result;
   const visibleWarnings = warnings.filter(
@@ -801,7 +803,7 @@ export function ResultPanel({
                   <tr key={`${item.code}-${item.childId}`}>
                     <td>
                       {hasMultipleChildren ? `${formatChildName(item.childId, locale)}: ` : ''}
-                      {benefitLabel(item.code, ui)}
+                      {benefitLabel(item.code, ui, item.originalTerm)}
                     </td>
                     <td className="num">
                       {fmt(item.amountAnnual)}

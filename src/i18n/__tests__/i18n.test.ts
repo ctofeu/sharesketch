@@ -35,10 +35,11 @@ describe('i18n catalogs & locale separation', () => {
       expect(LEGAL_CATALOG[locale].nonBindingDisclaimer.length).toBeGreaterThan(20);
       expect(LEGAL_CATALOG[locale].privacyTitle.length).toBeGreaterThan(5);
       for (const key of ['generic', 'AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US', 'CA', 'AU', 'ES', 'NZ', 'DK', 'SE', 'NO', 'FI', 'IS', 'HR', 'BA', 'RS', 'ME', 'SI'] as const) {
-        expect(LEGAL_CATALOG[locale].jurisdictions[key].originalTerm.length).toBeGreaterThan(0);
+        const notice = LEGAL_CATALOG[locale].jurisdictions[key]!;
+        expect(notice.originalTerm.length).toBeGreaterThan(0);
         if (key !== 'generic') {
-          expect(LEGAL_CATALOG[locale].jurisdictions[key].officialLinks.length).toBeGreaterThan(0);
-          for (const link of LEGAL_CATALOG[locale].jurisdictions[key].officialLinks) {
+          expect(notice.officialLinks.length).toBeGreaterThan(0);
+          for (const link of notice.officialLinks) {
             expect(link.url.startsWith('https://')).toBe(true);
           }
         }

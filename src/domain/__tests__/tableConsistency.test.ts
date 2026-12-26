@@ -15,6 +15,7 @@ import type { RulesetModelId, V2ScenarioPayload } from '../v2Types';
 const ALL_TABLE_KEYS = [
   'at', 'de', 'ch', 'li', 'lu', 'be', 'it', 'fr', 'nl', 'ie', 'mt', 'uk', 'us', 'ca', 'au',
   'es', 'nz', 'dk', 'se', 'no', 'fi', 'is', 'hr', 'ba', 'rs', 'me', 'si',
+  'pl', 'cz', 'sk', 'hu',
 ] as const;
 
 const ALL_NATIONAL_MODEL_IDS: readonly Exclude<RulesetModelId, 'generic_v1' | 'at_stub'>[] = [
@@ -45,6 +46,10 @@ const ALL_NATIONAL_MODEL_IDS: readonly Exclude<RulesetModelId, 'generic_v1' | 'a
   'rs_v1',
   'me_v1',
   'si_v1',
+  'pl_v1',
+  'cz_v1',
+  'sk_v1',
+  'hu_v1',
 ];
 
 function makeGnInput(country: GrossNetCountry, year: number, monthlyGross: number): GrossNetInput {
@@ -72,6 +77,12 @@ function sampleMonthlyAmounts(country: GrossNetCountry): { low: number; high: nu
       return { low: 450000, high: 950000 };
     case 'RS':
       return { low: 120000, high: 350000 };
+    case 'HU':
+      return { low: 400000, high: 1200000 };
+    case 'CZ':
+      return { low: 35000, high: 110000 };
+    case 'PL':
+      return { low: 6000, high: 20000 };
     case 'DK':
     case 'SE':
     case 'NO':
@@ -83,11 +94,19 @@ function sampleMonthlyAmounts(country: GrossNetCountry): { low: number; high: nu
   }
 }
 
-const MODELS_WITH_2027_TABLES = new Set<RulesetModelId>(['at_v1', 'de_v1', 'ch_v1']);
+const MODELS_WITH_2027_TABLES = new Set<RulesetModelId>([
+  'at_v1',
+  'de_v1',
+  'ch_v1',
+  'pl_v1',
+  'cz_v1',
+  'sk_v1',
+  'hu_v1',
+]);
 
-describe('27-country table consistency suite (2025/2026, DACH 2027 & fallback)', () => {
-  it('verifies all 27 national ruleset adapters have exact 2025/2026 tables, exact 2027 for DACH, and safe fallback', async () => {
-    expect(ALL_NATIONAL_MODEL_IDS.length).toBe(27);
+describe('EU+ international table consistency suite (2025/2026, 2027 & fallback)', () => {
+  it('verifies all national ruleset adapters have exact 2025/2026 tables, exact 2027 where published, and safe fallback', async () => {
+    expect(ALL_NATIONAL_MODEL_IDS.length).toBe(31);
 
     for (const modelId of ALL_NATIONAL_MODEL_IDS) {
       const adapter = await loadV2RulesetAdapter(modelId);
@@ -141,8 +160,8 @@ describe('27-country table consistency suite (2025/2026, DACH 2027 & fallback)',
     }
   });
 
-  it('verifies all 27 native Gross-to-Net engines (2025/2026 exact, 2027 fallback, monotonicity, codec roundtrip)', () => {
-    expect(ALL_GROSS_NET_COUNTRIES.length).toBe(27);
+  it('verifies all native Gross-to-Net engines (2025/2026 exact, 2027, fallback, monotonicity, codec roundtrip)', () => {
+    expect(ALL_GROSS_NET_COUNTRIES.length).toBe(31);
 
     for (const country of ALL_GROSS_NET_COUNTRIES) {
       const { low, high } = sampleMonthlyAmounts(country);
@@ -167,11 +186,10 @@ describe('27-country table consistency suite (2025/2026, DACH 2027 & fallback)',
         );
       }
 
-      const fb = calculateGrossNet(makeGnInput(country, 2027, low));
-      expect(fb.tableYear, `${country} 2027 fallback tableYear`).toBe(2026);
+      const fb = calculateGrossNet(makeGnInput(country, 2028, low));
       expect(
         fb.warnings.some((w) => w.code === 'table_year_fallback'),
-        `${country} 2027 should emit table_year_fallback`,
+        `${country} 2028 should emit table_year_fallback`,
       ).toBe(true);
 
       const roundtrip = importPrivateGrossNetJson(
@@ -181,8 +199,8 @@ describe('27-country table consistency suite (2025/2026, DACH 2027 & fallback)',
     }
   });
 
-  it('verifies all 27 national ruleset table modules export valid TABLE_META', async () => {
-    expect(ALL_TABLE_KEYS.length).toBe(27);
+  it('verifies all national ruleset table modules export valid TABLE_META', async () => {
+    expect(ALL_TABLE_KEYS.length).toBe(31);
     for (const key of ALL_TABLE_KEYS) {
       const mod = (await import(`../rulesets/tables/${key}Tables.ts`)) as {
         TABLE_META?: TableSourceMeta;

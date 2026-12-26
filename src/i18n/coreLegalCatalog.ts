@@ -27,7 +27,11 @@ export type JurisdictionKey =
   | 'BA'
   | 'RS'
   | 'ME'
-  | 'SI';
+  | 'SI'
+  | 'PL'
+  | 'CZ'
+  | 'SK'
+  | 'HU';
 
 export interface LegalReferenceLink {
   label: string;
@@ -52,7 +56,9 @@ export interface LegalCatalog {
   privacyBirthDateNote: string;
   privacyLlmRedaction: string;
   privacyFxNote: string;
-  jurisdictions: Readonly<Record<JurisdictionKey, JurisdictionNotice>>;
+  jurisdictions: Readonly<Partial<Record<JurisdictionKey, JurisdictionNotice>>> & {
+    readonly generic: JurisdictionNotice;
+  };
 }
 
 /**
@@ -381,6 +387,10 @@ export const LEGAL_CORE: Readonly<Record<'de' | 'en', LegalCatalog>> = {
       RS: { label: 'Serbia (Porodični zakon Art. 162)', originalTerm: 'Porodični zakon (RS)', note: 'Non-binding RS orientation (15–50% range, 50% cap).', officialLinks: [{ label: 'Paragraf.rs', url: 'https://www.paragraf.rs/' }, { label: 'MinRZS', url: 'https://www.minrzs.gov.rs/' }, { label: 'eUprava', url: 'https://euprava.gov.rs/' }] },
       ME: { label: 'Montenegro (Porodični zakon CG Art. 265)', originalTerm: 'Porodični zakon CG (ME)', note: 'Non-binding ME orientation (15–50% range, 50% cap).', officialLinks: [{ label: 'Skupština CG', url: 'https://www.skupstina.me/' }, { label: 'Gov.me', url: 'https://www.gov.me/' }] },
       SI: { label: 'Slovenia (Družinski zakonik)', originalTerm: 'Družinski zakonik (SI)', note: 'Non-binding SI proportional needs-and-resources orientation.', officialLinks: [{ label: 'PISRS', url: 'https://www.pisrs.si/' }, { label: 'Gov.si', url: 'https://www.gov.si/' }] },
+      PL: { label: 'Polen (KRO Art. 133–135)', originalTerm: 'Kodeks rodzinny i opiekuńczy (PL)', note: 'Unverbindliche PL-Orientierung (Rodzina 800+ nicht abziehbar).', officialLinks: [{ label: 'ISAP Sejm', url: 'https://isap.sejm.gov.pl/' }, { label: 'Gov.pl', url: 'https://www.gov.pl/' }] },
+      CZ: { label: 'Tschechien (MSp-Tabelle)', originalTerm: 'Doporučující tabulka MSp (CZ)', note: 'Unverbindliche CZ-Orientierungstabelle nach Alter & Kinderzahl.', officialLinks: [{ label: 'MSp výživné', url: 'https://vyzivne.justice.cz/' }, { label: 'Zákony', url: 'https://www.zakonyprolidi.cz/' }] },
+      SK: { label: 'Slowakei (Zákon o rodine)', originalTerm: 'Zákon o rodine (SK)', note: 'Unverbindliche SK-Orientierung (Mindestunterhalt an Existenzminimum gekoppelt).', officialLinks: [{ label: 'Slov-Lex', url: 'https://www.slov-lex.sk/' }, { label: 'MPSVR SR', url: 'https://www.employment.gov.sk/' }] },
+      HU: { label: 'Ungarn (Ptk. 4:218 §)', originalTerm: 'Polgári Törvénykönyv (HU)', note: 'Unverbindliche HU-Orientierung (15–25 %, gesetzliche 50-%-Deckelung).', officialLinks: [{ label: 'NJT', url: 'https://njt.hu/' }, { label: 'Kormány.hu', url: 'https://kormany.hu/' }] },
     },
   },
   en: {
@@ -703,6 +713,10 @@ export const LEGAL_CORE: Readonly<Record<'de' | 'en', LegalCatalog>> = {
       RS: { label: 'Serbia (Porodični zakon Art. 162)', originalTerm: 'Porodični zakon (RS)', note: 'Non-binding RS orientation (15–50% range, 50% cap).', officialLinks: [{ label: 'Paragraf.rs', url: 'https://www.paragraf.rs/' }, { label: 'MinRZS', url: 'https://www.minrzs.gov.rs/' }, { label: 'eUprava', url: 'https://euprava.gov.rs/' }] },
       ME: { label: 'Montenegro (Porodični zakon CG Art. 265)', originalTerm: 'Porodični zakon CG (ME)', note: 'Non-binding ME orientation (15–50% range, 50% cap).', officialLinks: [{ label: 'Skupština CG', url: 'https://www.skupstina.me/' }, { label: 'Gov.me', url: 'https://www.gov.me/' }] },
       SI: { label: 'Slovenia (Družinski zakonik)', originalTerm: 'Družinski zakonik (SI)', note: 'Non-binding SI proportional needs-and-resources orientation.', officialLinks: [{ label: 'PISRS', url: 'https://www.pisrs.si/' }, { label: 'Gov.si', url: 'https://www.gov.si/' }] },
+      PL: { label: 'Poland (KRO Art. 133–135)', originalTerm: 'Kodeks rodzinny i opiekuńczy (PL)', note: 'Non-binding PL orientation (Rodzina 800+ is non-deductible).', officialLinks: [{ label: 'ISAP Sejm', url: 'https://isap.sejm.gov.pl/' }, { label: 'Gov.pl', url: 'https://www.gov.pl/' }] },
+      CZ: { label: 'Czechia (MSp Guidelines)', originalTerm: 'Doporučující tabulka MSp (CZ)', note: 'Non-binding CZ guideline table by age tier and child count.', officialLinks: [{ label: 'MSp výživné', url: 'https://vyzivne.justice.cz/' }, { label: 'Zákony', url: 'https://www.zakonyprolidi.cz/' }] },
+      SK: { label: 'Slovakia (Zákon o rodine)', originalTerm: 'Zákon o rodine (SK)', note: 'Non-binding SK orientation (statutory minimum tied to subsistence minimum).', officialLinks: [{ label: 'Slov-Lex', url: 'https://www.slov-lex.sk/' }, { label: 'MPSVR SR', url: 'https://www.employment.gov.sk/' }] },
+      HU: { label: 'Hungary (Ptk. 4:218 §)', originalTerm: 'Polgári Törvénykönyv (HU)', note: 'Non-binding HU orientation (15–25% guideline, 50% statutory cap).', officialLinks: [{ label: 'NJT', url: 'https://njt.hu/' }, { label: 'Kormány.hu', url: 'https://kormany.hu/' }] },
     },
   },
 };
@@ -737,10 +751,25 @@ export function resolveJurisdictionKey(isoCountry: string | undefined): Jurisdic
     upper === 'BA' ||
     upper === 'RS' ||
     upper === 'ME' ||
-    upper === 'SI'
+    upper === 'SI' ||
+    upper === 'PL' ||
+    upper === 'CZ' ||
+    upper === 'SK' ||
+    upper === 'HU'
   ) {
     return upper;
   }
   return 'generic';
+}
+
+export function getJurisdictionNotice(
+  legal: LegalCatalog,
+  key: JurisdictionKey,
+): JurisdictionNotice {
+  return (
+    legal.jurisdictions[key] ??
+    LEGAL_CORE.en.jurisdictions[key] ??
+    legal.jurisdictions.generic
+  );
 }
 

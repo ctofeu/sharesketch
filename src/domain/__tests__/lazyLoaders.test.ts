@@ -70,8 +70,8 @@ describe('on-demand lazy loaders (rulesets, childBenefits, locales)', () => {
     expect(getUiCatalog('es').modelEsV1Option).toContain('España');
     expect(getUiCatalog('sv').modelSeV1Option).toContain('Sverige');
     expect(getUiCatalog('hr').modelHrV1Option).toContain('Hrvatska');
-    expect(getLegalCatalog('fr').jurisdictions.CA.officialLinks.length).toBeGreaterThan(0);
-    expect(getLegalCatalog('rm').jurisdictions.AU.officialLinks.length).toBeGreaterThan(0);
+    expect(getLegalCatalog('fr').jurisdictions.CA!.officialLinks.length).toBeGreaterThan(0);
+    expect(getLegalCatalog('rm').jurisdictions.AU!.officialLinks.length).toBeGreaterThan(0);
 
     const frWarn = formatRuntimeRulesetWarning(
       { code: 'ca_guidelines_info', severity: 'info', message: 'fallback' },

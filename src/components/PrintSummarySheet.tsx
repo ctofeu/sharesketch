@@ -15,7 +15,7 @@ import {
   formatParentName,
   getChildSingularWord,
 } from '../i18n/entityLabels';
-import { resolveJurisdictionKey } from '../i18n/coreLegalCatalog';
+import { getJurisdictionNotice, resolveJurisdictionKey } from '../i18n/coreLegalCatalog';
 import { formatCurrency, formatPercent, getIntlLocaleTag, type Locale } from '../i18n/locale';
 import { formatRuntimeRulesetWarning, getLegalCatalog } from '../i18n/localeLoader';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -35,7 +35,7 @@ interface PrintSummarySheetProps {
   qrTooLong?: boolean;
 }
 
-function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
+function benefitLabel(code: ChildBenefitCode, ui: UiCatalog, fallbackLabel: string): string {
   switch (code) {
     case 'at_familienbeihilfe_kab':
       return ui.benefitLabelAtFbhKab;
@@ -99,6 +99,8 @@ function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
       return ui.benefitLabelMeDodatak;
     case 'si_otroski_dodatek':
       return ui.benefitLabelSiDodatak;
+    default:
+      return fallbackLabel;
   }
 }
 
@@ -184,7 +186,7 @@ export function PrintSummarySheet({
   const legal = getLegalCatalog(locale);
   const jurisdictionKey =
     payload.modelId === 'generic_v1' ? 'generic' : resolveJurisdictionKey(primaryCountry);
-  const jurisdiction = legal.jurisdictions[jurisdictionKey];
+  const jurisdiction = getJurisdictionNotice(legal, jurisdictionKey);
   const visibleWarnings = result.warnings.filter(
     (w) => !(payload.modelId === 'generic_v1' && w.code === 'generic_non_binding'),
   );
@@ -487,7 +489,7 @@ export function PrintSummarySheet({
                   <tr key={`${item.code}-${item.childId}`}>
                     <td>
                       {allChildren.length > 1 ? `${formatChildName(item.childId, locale)}: ` : ''}
-                      {benefitLabel(item.code, ui)}
+                      {benefitLabel(item.code, ui, item.originalTerm)}
                     </td>
                     <td className="num">{fmt(item.amountAnnual)}</td>
                     <td className="num">{fmt(item.amountMonthly)}</td>

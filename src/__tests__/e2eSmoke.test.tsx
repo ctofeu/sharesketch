@@ -378,7 +378,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
       expect(html).toContain(ui.spousalSketchAt33);
       expect(html).toContain(ui.benefitsPoolResultTitle);
       expect(html).toContain(ui.specialNeedsCardTitle);
-      expect(html).toContain(LEGAL_CATALOG[locale].jurisdictions.AT.note);
+      expect(html).toContain(LEGAL_CATALOG[locale].jurisdictions.AT!.note);
       expect(html).toContain(LEGAL_CATALOG[locale].legalScopeNote);
       expect(html).not.toContain(LEGAL_CATALOG[locale].modelScopeNote);
       expect(html).toContain('https://www.ris.bka.gv.at');

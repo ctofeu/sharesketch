@@ -17,7 +17,10 @@ export type GrossNetCurrency =
   | 'NOK'
   | 'ISK'
   | 'BAM'
-  | 'RSD';
+  | 'RSD'
+  | 'PLN'
+  | 'CZK'
+  | 'HUF';
 export type GrossNetPositionCurrency =
   | 'EUR'
   | 'CHF'
@@ -31,7 +34,10 @@ export type GrossNetPositionCurrency =
   | 'NOK'
   | 'ISK'
   | 'BAM'
-  | 'RSD';
+  | 'RSD'
+  | 'PLN'
+  | 'CZK'
+  | 'HUF';
 export type GrossNetForeignCurrency = Exclude<GrossNetPositionCurrency, 'EUR'>;
 export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] = [
   'EUR',
@@ -47,6 +53,9 @@ export const GROSS_NET_POSITION_CURRENCIES: readonly GrossNetPositionCurrency[] 
   'ISK',
   'BAM',
   'RSD',
+  'PLN',
+  'CZK',
+  'HUF',
 ];
 export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, number>> = {
   CHF: DEFAULT_CHF_TO_EUR_RATE,
@@ -61,6 +70,9 @@ export const DEFAULT_FX_TO_EUR_RATES: Readonly<Record<GrossNetForeignCurrency, n
   ISK: 0.0067,
   BAM: 0.5113,
   RSD: 0.00855,
+  PLN: 0.235,
+  CZK: 0.04,
+  HUF: 0.0025,
 };
 export type GrossNetCountry =
   | 'AT'
@@ -89,7 +101,11 @@ export type GrossNetCountry =
   | 'BA'
   | 'RS'
   | 'ME'
-  | 'SI';
+  | 'SI'
+  | 'PL'
+  | 'CZ'
+  | 'SK'
+  | 'HU';
 
 export const ALL_GROSS_NET_COUNTRIES: readonly GrossNetCountry[] = [
   'AT',
@@ -119,6 +135,10 @@ export const ALL_GROSS_NET_COUNTRIES: readonly GrossNetCountry[] = [
   'RS',
   'ME',
   'SI',
+  'PL',
+  'CZ',
+  'SK',
+  'HU',
 ];
 export type GrossNetPositionKind =
   | 'employed'
@@ -272,6 +292,9 @@ export function currencyForCountry(country: GrossNetCountry): GrossNetCurrency {
   if (country === 'IS') return 'ISK';
   if (country === 'BA') return 'BAM';
   if (country === 'RS') return 'RSD';
+  if (country === 'PL') return 'PLN';
+  if (country === 'CZ') return 'CZK';
+  if (country === 'HU') return 'HUF';
   return 'EUR';
 }
 
@@ -312,6 +335,9 @@ export function resolveAllFxRatesToEur(
     ISK: resolveFxRateToEur('ISK', input),
     BAM: resolveFxRateToEur('BAM', input),
     RSD: resolveFxRateToEur('RSD', input),
+    PLN: resolveFxRateToEur('PLN', input),
+    CZK: resolveFxRateToEur('CZK', input),
+    HUF: resolveFxRateToEur('HUF', input),
   };
 }
 

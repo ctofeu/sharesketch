@@ -122,7 +122,10 @@ export type FormatCurrencyCode =
   | 'NOK'
   | 'ISK'
   | 'BAM'
-  | 'RSD';
+  | 'RSD'
+  | 'PLN'
+  | 'CZK'
+  | 'HUF';
 
 export function getIntlLocaleTag(
   locale: Locale,

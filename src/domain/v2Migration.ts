@@ -109,6 +109,9 @@ const CURRENCIES = new Set<CurrencyCode>([
   'ISK',
   'BAM',
   'RSD',
+  'PLN',
+  'CZK',
+  'HUF',
 ]);
 const EMPLOYMENT_STATUSES = new Set<EmploymentStatus>(['employed', 'not_employed']);
 const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'parentIds', 'manualAnnual', 'manualPayer', 'diffPct']);
@@ -266,7 +269,13 @@ export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPay
                           ? 'BAM'
                           : payload.modelId === 'rs_v1'
                             ? 'RSD'
-                            : 'EUR';
+                            : payload.modelId === 'pl_v1'
+                              ? 'PLN'
+                              : payload.modelId === 'cz_v1'
+                                ? 'CZK'
+                                : payload.modelId === 'hu_v1'
+                                  ? 'HUF'
+                                  : 'EUR';
 
   const out: V2ScenarioPayload = {
     v: 2,

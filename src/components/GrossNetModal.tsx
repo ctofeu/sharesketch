@@ -135,6 +135,9 @@ export function GrossNetModal({
     'ISK',
     'BAM',
     'RSD',
+    'PLN',
+    'CZK',
+    'HUF',
   ] as const).filter(
     (cur) => {
       if (input.positions.some((p) => (p.currency ?? calcCurrency) === cur && cur !== calcCurrency)) {
@@ -349,6 +352,10 @@ export function GrossNetModal({
                 <option value="RS">RS · RSD</option>
                 <option value="SE">SE · SEK</option>
                 <option value="SI">SI · EUR</option>
+                <option value="CZ">CZ · CZK</option>
+                <option value="HU">HU · HUF</option>
+                <option value="PL">PL · PLN</option>
+                <option value="SK">SK · EUR</option>
                 <option value="UK">UK · GBP</option>
               </optgroup>
               <optgroup label={ui.modelGroupGlobal}>

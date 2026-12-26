@@ -87,6 +87,9 @@ const POSITION_CURRENCIES = new Set<GrossNetPositionCurrency>([
   'ISK',
   'BAM',
   'RSD',
+  'PLN',
+  'CZK',
+  'HUF',
 ]);
 const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>([
   'CHF',
@@ -101,6 +104,9 @@ const FX_RATE_KEYS = new Set<GrossNetForeignCurrency>([
   'ISK',
   'BAM',
   'RSD',
+  'PLN',
+  'CZK',
+  'HUF',
 ]);
 const COUNTRIES = new Set<GrossNetCountry>(ALL_GROSS_NET_COUNTRIES);
 const POSITION_KINDS = new Set<GrossNetPositionKind>([
