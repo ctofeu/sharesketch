@@ -9,17 +9,25 @@ export interface StandardGrossNetYearTable {
   readonly year: number;
   readonly ssEmployeeRate: number;
   readonly ssEmployeeCapAnnual?: number;
+  readonly ssEmployeeThreshold?: number;
+  readonly ssEmployeeAboveThresholdRate?: number;
   readonly healthEmployeeRate?: number;
   readonly healthCapAnnual?: number;
   readonly healthAfterSocial?: boolean;
   readonly ssSelfEmployedRate: number;
   readonly ssSelfEmployedCapAnnual?: number;
+  readonly ssSelfEmployedFlatAnnual?: number;
+  readonly svDeductibleFromTaxBase?: boolean;
+  readonly applySsToOtherTaxable?: boolean;
   readonly standardDeductionAnnual?: number;
   readonly basicAllowanceAnnual: number;
+  readonly allowanceAsTaxCredit?: boolean;
   readonly basicTaxCreditAnnual?: number;
+  readonly taxSurchargeMultiplier?: number;
   readonly brackets: readonly ProgressiveTaxBracket[];
   readonly summaryHint: string;
   readonly originalTerm: string;
+  readonly warningCode?: string;
 }
 
 /**

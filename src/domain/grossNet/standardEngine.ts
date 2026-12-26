@@ -3,8 +3,10 @@ import type { ProgressiveTaxBracket, StandardGrossNetYearTable } from './euStand
 import {
   convertCurrencyAmount,
   currencyForCountry,
+  GROSS_NET_POSITION_CURRENCIES,
   resolveAllFxRatesToEur,
   type GrossNetCountry,
+  type GrossNetForeignCurrency,
   type GrossNetInput,
   type GrossNetPosition,
   type GrossNetPositionCurrency,
@@ -36,7 +38,7 @@ function resolveStandardYearTable(
   return { table: tables[nearest], fallbackUsed: true };
 }
 
-function computeProgressiveTax(
+function computeProgressiveTaxRaw(
   taxable: number,
   brackets: readonly ProgressiveTaxBracket[],
 ): number {
@@ -52,7 +54,7 @@ function computeProgressiveTax(
     remaining -= slice;
     if (b.upTo !== null) prevCap = b.upTo;
   }
-  return round2(tax);
+  return tax;
 }
 
 interface StdWork {
@@ -82,12 +84,17 @@ export function calculateStandardGrossNet(
     });
   }
 
+  const warningCode = table.warningCode ?? 'eu_gn_orientation_hint';
   warnings.push({
-    code: 'eu_gn_orientation_hint',
+    code: warningCode,
     severity: 'info',
-    message: `${country} orientation: ${table.summaryHint}`,
+    message: warningCode === 'eu_gn_orientation_hint'
+      ? `${country} orientation: ${table.summaryHint}`
+      : table.summaryHint,
     originalTerm: table.originalTerm,
-    params: { country, summary: table.summaryHint },
+    ...(warningCode === 'eu_gn_orientation_hint'
+      ? { params: { country, summary: table.summaryHint } }
+      : {}),
   });
 
   const calcCurrency = currencyForCountry(country);
@@ -109,54 +116,97 @@ export function calculateStandardGrossNet(
     };
   });
 
-  if (works.some((w) => w.rawAnnual > 0 && w.posCurrency !== calcCurrency)) {
+  const mismatched = works.filter((w) => w.rawAnnual > 0 && w.posCurrency !== calcCurrency);
+  if (mismatched.length > 0) {
+    const foreignSet = new Set<GrossNetForeignCurrency>();
+    if (calcCurrency === 'CHF') foreignSet.add('CHF');
+    for (const w of mismatched) {
+      if (w.posCurrency !== 'EUR') foreignSet.add(w.posCurrency);
+    }
+    const usedForeign = GROSS_NET_POSITION_CURRENCIES.filter(
+      (c): c is GrossNetForeignCurrency => c !== 'EUR' && foreignSet.has(c),
+    );
+    const currenciesStr = usedForeign.join(', ');
+    const onlyChf = usedForeign.length === 1 && usedForeign[0] === 'CHF';
     warnings.push({
       code: 'gross_net_fx_applied',
       severity: 'info',
-      message: `Mixed currencies converted into ${calcCurrency}.`,
-      params: { currency: calcCurrency },
+      message: onlyChf
+        ? `Mixed position currencies were converted into ${calcCurrency} using 1 CHF = ${fxRates.CHF} EUR.`
+        : `Mixed position currencies (${currenciesStr}) were converted into ${calcCurrency}.`,
+      originalTerm: 'Wechselkurs',
+      params: { currency: calcCurrency, fxRate: fxRates.CHF, currencies: currenciesStr },
     });
   }
 
+  const svDeductible = table.svDeductibleFromTaxBase !== false;
+  const applySsToOther = table.applySsToOtherTaxable !== false;
+
   for (const w of works) {
     if (w.isDirectNet) continue;
-    if (w.pos.kind === 'employed' || w.pos.kind === 'other_taxable') {
+    if (w.pos.kind === 'employed' || (applySsToOther && w.pos.kind === 'other_taxable')) {
       const ssBase =
         table.ssEmployeeCapAnnual !== undefined
           ? Math.min(w.rawAnnual, table.ssEmployeeCapAnnual)
           : w.rawAnnual;
       const social = ssBase * table.ssEmployeeRate;
+      const aboveThr =
+        table.ssEmployeeThreshold !== undefined && table.ssEmployeeAboveThresholdRate !== undefined
+          ? Math.max(0, w.rawAnnual - table.ssEmployeeThreshold) * table.ssEmployeeAboveThresholdRate
+          : 0;
       const healthBaseRaw = table.healthAfterSocial ? Math.max(0, w.rawAnnual - social) : w.rawAnnual;
       const healthBase =
         table.healthCapAnnual !== undefined
           ? Math.min(healthBaseRaw, table.healthCapAnnual)
           : healthBaseRaw;
       const health = (table.healthEmployeeRate ?? 0) * healthBase;
-      w.sv = round2(social + health);
-      w.regularTaxable = Math.max(0, w.rawAnnual - (table.healthAfterSocial ? social : w.sv));
+      w.sv = round2(social + aboveThr + health);
+      const deductibleSv = svDeductible
+        ? (table.healthAfterSocial ? social + aboveThr : w.sv)
+        : 0;
+      w.regularTaxable = Math.max(0, w.rawAnnual - deductibleSv);
     } else if (w.pos.kind === 'self_employed') {
-      const seBase =
-        table.ssSelfEmployedCapAnnual !== undefined
-          ? Math.min(w.rawAnnual, table.ssSelfEmployedCapAnnual)
-          : w.rawAnnual;
-      w.sv = round2(seBase * table.ssSelfEmployedRate);
-      w.regularTaxable = Math.max(0, w.rawAnnual - w.sv);
+      if (table.ssSelfEmployedFlatAnnual !== undefined) {
+        w.sv = w.rawAnnual > 0 ? round2(Math.min(w.rawAnnual, table.ssSelfEmployedFlatAnnual)) : 0;
+      } else {
+        const seBase =
+          table.ssSelfEmployedCapAnnual !== undefined
+            ? Math.min(w.rawAnnual, table.ssSelfEmployedCapAnnual)
+            : w.rawAnnual;
+        w.sv = round2(seBase * table.ssSelfEmployedRate);
+      }
+      w.regularTaxable = Math.max(0, w.rawAnnual - (svDeductible ? w.sv : 0));
+    } else if (w.pos.kind === 'other_taxable') {
+      w.regularTaxable = Math.max(0, w.rawAnnual);
     }
   }
 
   const socialSecurityTotal = round2(works.reduce((acc, w) => acc + w.sv, 0));
   const rawTaxable = works.reduce((acc, w) => acc + w.regularTaxable, 0);
   const stdDeduction = rawTaxable > 0 ? (table.standardDeductionAnnual ?? 0) : 0;
+  const allowanceAsCredit = table.allowanceAsTaxCredit === true;
   const taxableBaseAnnual = round2(
     Math.max(
       0,
       rawTaxable -
         stdDeduction -
-        table.basicAllowanceAnnual -
+        (allowanceAsCredit ? 0 : table.basicAllowanceAnnual) -
         clampNonNeg(input.extraTaxDeductibleAnnual),
     ),
   );
-  const incomeTaxGross = computeProgressiveTax(taxableBaseAnnual, table.brackets);
+  const grossBracketTax = computeProgressiveTaxRaw(taxableBaseAnnual, table.brackets);
+  const afterAllowanceTax = allowanceAsCredit
+    ? Math.max(
+        0,
+        grossBracketTax -
+          computeProgressiveTaxRaw(
+            Math.min(taxableBaseAnnual, table.basicAllowanceAnnual),
+            table.brackets,
+          ),
+      )
+    : grossBracketTax;
+  const surchargeMult = table.taxSurchargeMultiplier ?? 0;
+  const incomeTaxGross = round2(afterAllowanceTax * (1 + surchargeMult));
   const totalCredits =
     (rawTaxable > 0 ? (table.basicTaxCreditAnnual ?? 0) : 0) +
     clampNonNeg(input.extraTaxCreditAnnual);
