@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { formatParentName } from '../i18n/entityLabels';
 import type { Locale } from '../i18n/locale';
 import {
@@ -26,14 +27,8 @@ export function PromptLibraryModal({
   const [activeId, setActiveId] = useState<PromptTemplateId>('income_doc');
   const [targetParent, setTargetParent] = useState<string>(parentIds[0] ?? 'parent_a');
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
 
   useEffect(() => {
     setCopied(false);
@@ -62,7 +57,7 @@ export function PromptLibraryModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-card modal-card-wide">
+      <div ref={dialogRef} tabIndex={-1} className="modal-card modal-card-wide">
         <div className="modal-header">
           <div>
             <h2 id="prompt-modal-title">{ui.promptModalTitle}</h2>

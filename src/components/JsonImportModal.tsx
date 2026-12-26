@@ -1,10 +1,11 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import {
   importScenarioOrPartialJson,
   type V2PartialImportPayload,
 } from '../domain/partialImport';
 import type { V2ScenarioPayload } from '../domain/v2Types';
 import type { ValidationIssue } from '../domain/validation';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface JsonImportModalProps {
@@ -22,14 +23,8 @@ export function JsonImportModal({
 }: JsonImportModalProps) {
   const [rawJson, setRawJson] = useState('');
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -68,7 +63,7 @@ export function JsonImportModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-card">
+      <div ref={dialogRef} tabIndex={-1} className="modal-card">
         <div className="modal-header">
           <div>
             <h2 id="import-modal-title">{ui.importModalTitle}</h2>

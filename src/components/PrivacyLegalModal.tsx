@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { getLegalCatalog } from '../i18n/localeLoader';
 import type { Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -17,14 +18,8 @@ export function PrivacyLegalModal({
   onClose,
 }: PrivacyLegalModalProps) {
   const legal = getLegalCatalog(locale);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
 
   const officialGroups = (['AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US', 'CA', 'AU', 'ES', 'NZ', 'DK', 'SE', 'NO', 'FI', 'IS', 'HR', 'BA', 'RS', 'ME', 'SI'] as const).map((code) => ({
     code,
@@ -41,7 +36,7 @@ export function PrivacyLegalModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-card modal-card-wide">
+      <div ref={dialogRef} tabIndex={-1} className="modal-card modal-card-wide">
         <div className="modal-header">
           <div>
             <h2 id="privacy-modal-title">{ui.privacyModalTitle}</h2>

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { generateShareQrSvg, generateShareV2QrSvg, type QrExportResult } from '../codec/qrExport';
 import { toV1IfCompatible } from '../domain/v2Migration';
 import type { V2ScenarioPayload } from '../domain/v2Types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface QrModalProps {
@@ -23,6 +24,8 @@ export function QrModal({
 }: QrModalProps) {
   const [qrResult, setQrResult] = useState<QrExportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
 
   useEffect(() => {
     let active = true;
@@ -42,14 +45,6 @@ export function QrModal({
     };
   }, [payload, baseUrl]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
   const svgDataUrl =
     qrResult && qrResult.ok
       ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrResult.svg)}`
@@ -65,7 +60,7 @@ export function QrModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-card">
+      <div ref={dialogRef} tabIndex={-1} className="modal-card">
         <div className="modal-header">
           <div>
             <h2 id="qr-modal-title">{ui.qrModalTitle}</h2>

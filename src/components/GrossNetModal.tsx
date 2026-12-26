@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import {
   exportPrivateGrossNetJson,
   importPrivateGrossNetJson,
@@ -109,6 +110,7 @@ export function GrossNetModal({
   const [fxErrorMap, setFxErrorMap] = useState<Partial<Record<GrossNetForeignCurrency, string>>>({});
   const fileRef = useRef<HTMLInputElement | null>(null);
   const dirtyRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const result = useMemo(
     () => calculateGrossNet(input, context.localRegion),
@@ -179,13 +181,7 @@ export function GrossNetModal({
     onClose();
   };
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  useDialogFocus(dialogRef, handleClose);
 
   const at = input.at ?? defaultAtReliefs(context);
   const de = input.de ?? defaultDeReliefs(context);
@@ -312,7 +308,7 @@ export function GrossNetModal({
         if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="modal-card modal-card-wide gross-net-modal">
+      <div ref={dialogRef} tabIndex={-1} className="modal-card modal-card-wide gross-net-modal">
         <div className="modal-header">
           <div>
             <h2 id="gross-net-modal-title">
