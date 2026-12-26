@@ -94,7 +94,7 @@ const EXTRA_PARENT_ALLOWED_KEYS = new Set([
   'livingCostAnnual',
   'otherChildObligations',
 ]);
-const CURRENCIES = new Set<CurrencyCode>(['EUR', 'CHF']);
+const CURRENCIES = new Set<CurrencyCode>(['EUR', 'CHF', 'GBP', 'USD']);
 const EMPLOYMENT_STATUSES = new Set<EmploymentStatus>(['employed', 'not_employed']);
 const SPOUSAL_ALLOWED_KEYS = new Set(['enabled', 'mode', 'parentIds', 'manualAnnual', 'manualPayer', 'diffPct']);
 const PAYOUT_MODES = new Set<ChildPayoutMode>(['between_parents', 'direct_to_child']);
@@ -227,7 +227,13 @@ function canonicalizeParentExtras(p: {
 export function canonicalizeV2Payload(payload: V2ScenarioPayload): V2ScenarioPayload {
   const child = canonicalizeChildBase(payload.child);
   const defaultCurrency: CurrencyCode =
-    payload.modelId === 'ch_v1' || payload.modelId === 'li_v1' ? 'CHF' : 'EUR';
+    payload.modelId === 'ch_v1' || payload.modelId === 'li_v1'
+      ? 'CHF'
+      : payload.modelId === 'uk_v1'
+        ? 'GBP'
+        : payload.modelId === 'us_v1'
+          ? 'USD'
+          : 'EUR';
 
   const out: V2ScenarioPayload = {
     v: 2,

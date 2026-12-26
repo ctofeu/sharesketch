@@ -94,7 +94,7 @@ export interface GrossNetScenarioContext {
   /** Active scenario country code (may differ from tax engine `country` for LI/LU/BE/IT). */
   scenarioCountry?: string;
   year: number;
-  currency: GrossNetCurrency;
+  currency: GrossNetPositionCurrency;
   localRegion?: string;
   childrenUnder18Count: number;
   children18PlusCount: number;

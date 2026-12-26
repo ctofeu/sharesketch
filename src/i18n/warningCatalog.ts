@@ -236,6 +236,26 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
         return 'Vermerk Sonderbedarf (MT): Außerordentliche Kosten werden separat vom laufenden Unterhalt aufgeteilt.';
       case 'mt_spousal_sketch_info':
         return 'Skizze Ehegattenunterhalt (MT): 30 % der Differenz nach Kindesunterhalt (ohne Einzelfallfaktoren).';
+      case 'uk_cms_info':
+        return 'Hinweis UK: Werte folgen der unverbindlichen CMS-Formel (Basic/Basic Plus; CMS nutzt formell das Bruttoeinkommen, gedeckelt bei £156.000/Jahr).';
+      case 'uk_cms_cap_info':
+        return 'Hinweis CMS-Deckel: Das Einkommen übersteigt £156.000/Jahr (£3.000/Woche) — Aufstockungen erfolgen nur per Vereinbarung oder Gericht.';
+      case 'uk_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (UK): Schulgebühren und außerordentliche Kosten sind nicht im CMS-Satz enthalten.';
+      case 'uk_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (UK): 30 % der Differenz nach Kindesunterhalt (ohne Bedarfs-/Fairnessprüfung).';
+      case 'us_state_law_info':
+        return 'Hinweis USA: Kindesunterhalt ist Bundesstaatenrecht — Standard ist eine allgemeine Income-Shares-Skizze. Optional lokale Region (z. B. US-TX, US-NY, US-CA) setzen.';
+      case 'us_state_guideline_local':
+        return `US-Bundesstaatsrichtlinie (${str(p, 'region')}) lokal angewandt; geteilte Links ohne Region nutzen die allgemeine US-Skizze.`;
+      case 'us_subsistence_warning':
+        return parent
+          ? `${parent}: Zahlbetrag auf ${str(p, 'pct')} % begrenzt, um den Self-Support-Reserve-Richtwert ($${str(p, 'floorMonthly')}/Monat) zu wahren.`
+          : warning.message;
+      case 'us_sonderbedarf_info':
+        return 'Vermerk Sonderbedarf (US / add-on expenses): Medizinische Zusatzkosten, Aktivitäten und College-Kosten werden separat aufgeteilt.';
+      case 'us_spousal_sketch_info':
+        return 'Skizze Ehegattenunterhalt (US / alimony): 30 % der Differenz nach Kindesunterhalt (variiert stark nach Bundesstaat).';
       default:
         return warning.message;
     }
@@ -441,6 +461,26 @@ export function formatRulesetWarning(warning: RulesetWarning, locale: Locale): s
       return 'Extraordinary expenses note (MT): Extraordinary costs are split separately from periodic maintenance.';
     case 'mt_spousal_sketch_info':
       return 'Spousal maintenance sketch (MT): 30% of post-child difference (individual factors excluded).';
+    case 'uk_cms_info':
+      return 'UK note: Values follow the non-binding CMS Basic/Basic Plus formula orientation (CMS formally uses gross taxable income; £156,000/yr cap).';
+    case 'uk_cms_cap_info':
+      return 'CMS cap note: Income exceeds £156,000/yr (£3,000/wk) — top-ups require agreement or court order.';
+    case 'uk_sonderbedarf_info':
+      return 'Special expenses note (UK): School fees and major extraordinary expenses are separate from CMS rates.';
+    case 'uk_spousal_sketch_info':
+      return 'UK spousal maintenance sketch: 30% of post-child difference (needs/fairness not modeled).';
+    case 'us_state_law_info':
+      return 'US note: Child support is governed by state law — default uses a general Income Shares orientation. Set a local region (e.g. US-TX, US-NY, US-CA) for state guidance.';
+    case 'us_state_guideline_local':
+      return `US state guideline (${str(p, 'region')}) applied locally; shared links without region use the general US sketch.`;
+    case 'us_subsistence_warning':
+      return parent
+        ? `${parent}: Outgoing support scaled to ${str(p, 'pct')}% to preserve the self-support reserve ($${str(p, 'floorMonthly')}/mo).`
+        : warning.message;
+    case 'us_sonderbedarf_info':
+      return 'Add-on expenses note (US): Uninsured medical, extracurricular, and college costs are allocated separately.';
+    case 'us_spousal_sketch_info':
+      return 'US alimony sketch: 30% of post-child difference (varies substantially by state and marriage length).';
     default:
       return warning.message;
   }

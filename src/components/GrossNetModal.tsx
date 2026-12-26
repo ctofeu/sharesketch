@@ -123,6 +123,9 @@ export function GrossNetModal({
       if (input.positions.some((p) => (p.currency ?? calcCurrency) === cur && cur !== calcCurrency)) {
         return true;
       }
+      if (needsScenarioConversion && context.currency === cur) {
+        return true;
+      }
       if (cur === 'CHF') {
         if (needsScenarioConversion) return true;
         if (

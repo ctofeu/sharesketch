@@ -205,6 +205,26 @@ export function formatExtraLocaleWarning(
         return 'Note frais extraordinaires (MT) : répartis séparément.';
       case 'mt_spousal_sketch_info':
         return 'Ébauche pension entre époux (MT) : 30 % de l’écart après entretien des enfants.';
+      case 'uk_cms_info':
+        return 'Note UK : valeurs selon la formule CMS (Basic/Basic Plus ; plafond 156 000 £/an ; le CMS utilise formellement le revenu brut).';
+      case 'uk_cms_cap_info':
+        return 'Note plafond CMS : le revenu dépasse 156 000 £/an (3 000 £/semaine) — tout complément requiert un accord ou une décision.';
+      case 'uk_sonderbedarf_info':
+        return 'Note frais spéciaux (UK) : frais scolaires et dépenses extraordinaires séparés des taux CMS.';
+      case 'uk_spousal_sketch_info':
+        return 'Ébauche pension entre époux (UK) : 30 % de l’écart après entretien des enfants.';
+      case 'us_state_law_info':
+        return 'Note USA : la pension relève du droit de chaque État — esquisse générale Income Shares par défaut (région locale p. ex. US-TX, US-NY, US-CA).';
+      case 'us_state_guideline_local':
+        return `Règle d’État US (${str('region')}) appliquée localement ; les liens partagés sans région utilisent la base générale US.`;
+      case 'us_subsistence_warning':
+        return parent
+          ? `${parent} : contribution réduite à ${str('pct')} % pour préserver la réserve minimale ($${str('floorMonthly')}/mois).`
+          : warning.message;
+      case 'us_sonderbedarf_info':
+        return 'Note frais additionnels (US / add-on expenses) : frais médicaux et scolaires partagés séparément.';
+      case 'us_spousal_sketch_info':
+        return 'Ébauche pension entre époux (US / alimony) : 30 % de l’écart après entretien des enfants.';
       default:
         return warning.message;
     }
@@ -400,6 +420,26 @@ export function formatExtraLocaleWarning(
         return 'Nota spese straordinarie (MT): ripartite separatamente.';
       case 'mt_spousal_sketch_info':
         return 'Bozza assegno coniugale (MT): 30 % della differenza dopo il mantenimento figli.';
+      case 'uk_cms_info':
+        return 'Nota UK: valori basati sulla formula CMS (Basic/Basic Plus; tetto 156.000 £/anno; il CMS usa formalmente il reddito lordo).';
+      case 'uk_cms_cap_info':
+        return 'Nota tetto CMS: reddito superiore a 156.000 £/anno (3.000 £/settimana).';
+      case 'uk_sonderbedarf_info':
+        return 'Nota spese straordinarie (UK): rette scolastiche e costi eccezionali esclusi dalla formula CMS.';
+      case 'uk_spousal_sketch_info':
+        return 'Bozza assegno coniugale (UK): 30 % della differenza dopo il mantenimento figli.';
+      case 'us_state_law_info':
+        return 'Nota USA: materia statale — bozza generale Income Shares predefinita (regione locale es. US-TX, US-NY, US-CA).';
+      case 'us_state_guideline_local':
+        return `Linea guida statale USA (${str('region')}) applicata localmente; i link condivisi usano la base generale USA.`;
+      case 'us_subsistence_warning':
+        return parent
+          ? `${parent}: contributo ridotto al ${str('pct')} % per tutelare la riserva minima ($${str('floorMonthly')}/mese).`
+          : warning.message;
+      case 'us_sonderbedarf_info':
+        return 'Nota spese aggiuntive (US / add-on expenses): spese mediche e scolastiche ripartite a parte.';
+      case 'us_spousal_sketch_info':
+        return 'Bozza assegno coniugale (US / alimony): 30 % della differenza dopo il mantenimento figli.';
       default:
         return warning.message;
     }
@@ -595,6 +635,26 @@ export function formatExtraLocaleWarning(
         return 'Opmerking buitengewone kosten (MT): worden afzonderlijk gedeeld.';
       case 'mt_spousal_sketch_info':
         return 'Schets partneralimentatie (MT): 30 % van het verschil na kinderalimentatie.';
+      case 'uk_cms_info':
+        return 'Opmerking VK: gebaseerd op de CMS-formule (Basic/Basic Plus; plafond £156.000/jaar; CMS rekent formeel met bruto).';
+      case 'uk_cms_cap_info':
+        return 'Opmerking CMS-plafond: inkomen overschrijdt £156.000/jaar (£3.000/week).';
+      case 'uk_sonderbedarf_info':
+        return 'Opmerking buitengewone kosten (VK): schoolgeld en bijzondere kosten vallen buiten CMS.';
+      case 'uk_spousal_sketch_info':
+        return 'Schets partneralimentatie (VK): 30 % van het verschil na kinderalimentatie.';
+      case 'us_state_law_info':
+        return 'Opmerking VS: kinderalimentatie is staatsrecht — standaard algemene Income Shares-schets (lokale regio bv. US-TX, US-NY, US-CA).';
+      case 'us_state_guideline_local':
+        return `Amerikaanse staatsrichtlijn (${str('region')}) lokaal toegepast; deellinks zonder regio gebruiken de algemene VS-schets.`;
+      case 'us_subsistence_warning':
+        return parent
+          ? `${parent}: bijdrage begrensd op ${str('pct')} % om het zelfonderhoud ($${str('floorMonthly')}/mnd) te bewaren.`
+          : warning.message;
+      case 'us_sonderbedarf_info':
+        return 'Opmerking extra kosten (VS / add-on expenses): medische en schoolkosten apart gedeeld.';
+      case 'us_spousal_sketch_info':
+        return 'Schets partneralimentatie (VS / alimony): 30 % van het verschil na kinderalimentatie.';
       default:
         return warning.message;
     }
@@ -788,6 +848,26 @@ export function formatExtraLocaleWarning(
         return 'Hiweis Sonderbedarf (MT): gi separat opgedeelt.';
       case 'mt_spousal_sketch_info':
         return 'Skizz Ehegattenunterhalt (MT): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'uk_cms_info':
+        return 'Hiweis UK: orientéiert un der CMS-Formel (Basic/Basic Plus; Plafong £156.000/Joer; CMS rechent formell mam Brutto).';
+      case 'uk_cms_cap_info':
+        return 'Hiweis CMS-Plafong: Akommes iwwer £156.000/Joer (£3.000/Woch).';
+      case 'uk_sonderbedarf_info':
+        return 'Hiweis Sonderbedarf (UK): Schoulkäschten an aussergewéinlech Käschte sinn net am CMS-Saz.';
+      case 'uk_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (UK): 30 % vun der Differenz no Kanneralimentatioun.';
+      case 'us_state_law_info':
+        return 'Hiweis USA: Bundesstaatenrecht — Standard ass eng allgemeng Income-Shares-Skizz (lokal Regioun z. B. US-TX, US-NY, US-CA).';
+      case 'us_state_guideline_local':
+        return `US-Bundesstaatsrichtlinn (${str('region')}) lokal ugewandt; gedeelt Linken notzen d’allgemeng US-Skizz.`;
+      case 'us_subsistence_warning':
+        return parent
+          ? `${parent}: Montant op ${str('pct')} % begrenzt fir d’Self-Support-Reserve ($${str('floorMonthly')}/Mount) ze schützen.`
+          : warning.message;
+      case 'us_sonderbedarf_info':
+        return 'Hiweis add-on expenses (US): medezinesch a Schoulkäschte gi separat opgedeelt.';
+      case 'us_spousal_sketch_info':
+        return 'Skizz Ehegattenunterhalt (US / alimony): 30 % vun der Differenz no Kanneralimentatioun.';
       default:
         return warning.message;
     }
@@ -981,6 +1061,26 @@ export function formatExtraLocaleWarning(
       return 'Nota custs extraordinaris (MT): repartids separadamain.';
     case 'mt_spousal_sketch_info':
       return 'Sboz mantegniment conjugal (MT): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'uk_cms_info':
+      return 'Nota UK: sboz tenor la furmla CMS (Basic/Basic Plus; limit £156.000/onn; CMS dovra formalmain il brut).';
+    case 'uk_cms_cap_info':
+      return 'Nota limit CMS: l’entrada surpassa £156.000/onn (£3.000/emna).';
+    case 'uk_sonderbedarf_info':
+      return 'Nota custs spezialas (UK): taxas da scola e custs extraordinaris vegnan repartids separadamain.';
+    case 'uk_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (UK): 30 % da la differenza suenter il mantegniment d’uffants.';
+    case 'us_state_law_info':
+      return 'Nota USA: dretg dals stadis — standard è in sboz general Income Shares (regiun locala p. ex. US-TX, US-NY, US-CA).';
+    case 'us_state_guideline_local':
+      return `Directiva dal stadi US (${str('region')}) applitgada localmain; colliaziuns dovran la basa generala USA.`;
+    case 'us_subsistence_warning':
+      return parent
+        ? `${parent}: contribuziun limitada a ${str('pct')} % per proteger la reserva minimala ($${str('floorMonthly')}/mais).`
+        : warning.message;
+    case 'us_sonderbedarf_info':
+      return 'Nota add-on expenses (US): custs medicinals e da scola repartids separadamain.';
+    case 'us_spousal_sketch_info':
+      return 'Sboz mantegniment conjugal (US / alimony): 30 % da la differenza suenter il mantegniment d’uffants.';
     default:
       return warning.message;
   }

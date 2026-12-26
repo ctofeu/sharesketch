@@ -157,6 +157,28 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
         },
         spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
       },
+      {
+        ...createDefaultV2Scenario(),
+        modelId: 'uk_v1',
+        year: 2026,
+        child: { id: 'child_1', birth: '2016-01', careShareA: 0, c: 'GB' },
+        parents: {
+          a: { netAnnual: 40000, pct: 0 },
+          b: { netAnnual: 24000, pct: 0 },
+        },
+        spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+      },
+      {
+        ...createDefaultV2Scenario(),
+        modelId: 'us_v1',
+        year: 2026,
+        child: { id: 'child_1', birth: '2016-01', careShareA: 0, c: 'US' },
+        parents: {
+          a: { netAnnual: 80000, pct: 0 },
+          b: { netAnnual: 40000, pct: 0 },
+        },
+        spousal: { enabled: true, mode: 'income_diff_pct', diffPct: 0 },
+      },
     ];
 
     for (const payload of scenarios) {

@@ -199,6 +199,8 @@ export interface UiCatalog {
   modelNlV1Option: string;
   modelIeV1Option: string;
   modelMtV1Option: string;
+  modelUkV1Option: string;
+  modelUsV1Option: string;
   nationalChildDetailsTitle: string;
   childOwnIncomeLabel: string;
   childcareCostLabel: string;
@@ -348,6 +350,8 @@ export interface UiCatalog {
   regionHintNl: string;
   regionHintIe: string;
   regionHintMt: string;
+  regionHintGb: string;
+  regionHintUs: string;
   regionHintGeneric: string;
   midYearSwitchExplanation: string;
   gnFxRateLabel: string;
@@ -393,6 +397,8 @@ export interface UiCatalog {
   benefitLabelNlKinderbijslag: string;
   benefitLabelIeChildBenefit: string;
   benefitLabelMtAllowance: string;
+  benefitLabelUkChildBenefit: string;
+  benefitLabelUsCtc: string;
   btnPrintPdf: string;
   printSheetTitle: string;
   printGeneratedOn: string;
@@ -424,6 +430,8 @@ export interface UiCatalog {
   spousalSketchNl30: string;
   spousalSketchIe30: string;
   spousalSketchMt30: string;
+  spousalSketchUk30: string;
+  spousalSketchUs30: string;
   spousalNationalSwitchManualHint: string;
   spousalDiffPresetsLabel: string;
   childSpecialNeedsLabel: string;
@@ -650,6 +658,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     modelNlV1Option: 'Niederlande (nl_v1 · Entwurf)',
     modelIeV1Option: 'Irland (ie_v1 · Entwurf)',
     modelMtV1Option: 'Malta (mt_v1 · Entwurf)',
+    modelUkV1Option: 'Vereinigtes Königreich (uk_v1 · Entwurf)',
+    modelUsV1Option: 'USA (us_v1 · Entwurf)',
     nationalChildDetailsTitle: 'Optionale Details für Landesmodell',
     childOwnIncomeLabel: 'Eigenes Einkommen Kind / Jahr',
     childcareCostLabel: 'Fremdbetreuungskosten / Jahr',
@@ -799,6 +809,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     regionHintNl: 'Rein informativ — niederländisches Kinderbijslag (SVB) gilt landesweit (nie geteilt).',
     regionHintIe: 'Rein informativ — irisches Child Benefit (DSP) gilt landesweit (nie geteilt).',
     regionHintMt: 'Rein informativ — maltesische Children’s Allowance gilt landesweit (nie geteilt).',
+    regionHintGb: 'Rein informativ (GB-ENG/SCT/WLS/NIR) — CMS-Richtsätze gelten UK-weit (nie geteilt).',
+    regionHintUs: 'Steuert lokal US-Bundesstaatsrichtlinien (z. B. US-TX, US-NY, US-CA, US-FL, US-IL, US-WA; nie geteilt).',
     regionHintGeneric: 'Optionaler lokaler Regionscode (ISO-3166-2), wird nie geteilt.',
     midYearSwitchExplanation: 'Dokumentiert einen Wohnsitzwechsel im Jahr (z. B. Umzug AT → DE ab Juli) als Hinweis im geteilten Szenario. Die Berechnung nutzt aktuell das oben gewählte Hauptmodell.',
     gnFxRateLabel: 'Wechselkurs (1 CHF =)',
@@ -844,6 +856,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     benefitLabelNlKinderbijslag: 'Kinderbijslag (SVB)',
     benefitLabelIeChildBenefit: 'Child Benefit (DSP)',
     benefitLabelMtAllowance: 'Children’s Allowance (MT)',
+    benefitLabelUkChildBenefit: 'Child Benefit (HMRC)',
+    benefitLabelUsCtc: 'Child Tax Credit (IRS)',
     btnPrintPdf: 'Drucken / PDF',
     printSheetTitle: 'ShareSketch — Szenario-Übersicht (unverbindlich)',
     printGeneratedOn: 'Erstellt am',
@@ -875,6 +889,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSketchNl30: 'NL-Skizze: 30 % der Differenz (Partneralimentatie)',
     spousalSketchIe30: 'IE-Skizze: 30 % der Differenz nach Kindesunterhalt',
     spousalSketchMt30: 'MT-Skizze: 30 % der Differenz nach Kindesunterhalt',
+    spousalSketchUk30: 'UK-Skizze: 30 % der Differenz nach Kindesunterhalt',
+    spousalSketchUs30: 'US-Skizze: 30 % der Differenz (Alimony)',
     spousalNationalSwitchManualHint: 'Für individuelle Beträge oben auf „Fester Jahresbetrag“ wechseln.',
     spousalDiffPresetsLabel: 'Richtwerte:',
     childSpecialNeedsLabel: 'Sonder- / Mehrbedarf / Jahr (optional, separat)',
@@ -1098,6 +1114,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     modelNlV1Option: 'Netherlands (nl_v1 · draft)',
     modelIeV1Option: 'Ireland (ie_v1 · draft)',
     modelMtV1Option: 'Malta (mt_v1 · draft)',
+    modelUkV1Option: 'United Kingdom (uk_v1 · draft)',
+    modelUsV1Option: 'United States (us_v1 · draft)',
     nationalChildDetailsTitle: 'Optional national-model details',
     childOwnIncomeLabel: 'Child own income / year',
     childcareCostLabel: 'Childcare costs / year',
@@ -1247,6 +1265,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     regionHintNl: 'Informational only — Dutch SVB Kinderbijslag applies nationwide (never shared).',
     regionHintIe: 'Informational only — Irish DSP Child Benefit applies nationwide (never shared).',
     regionHintMt: 'Informational only — Maltese Children’s Allowance applies nationwide (never shared).',
+    regionHintGb: 'Informational only (GB-ENG/SCT/WLS/NIR) — CMS rates apply across the UK (never shared).',
+    regionHintUs: 'Controls local US state guidelines (e.g. US-TX, US-NY, US-CA, US-FL, US-IL, US-WA; never shared).',
     regionHintGeneric: 'Optional local region code (ISO-3166-2), never shared.',
     midYearSwitchExplanation: 'Records a mid-year move (e.g. AT → DE from July) as a note in the shared scenario. Calculations currently use the main model above.',
     gnFxRateLabel: 'Exchange rate (1 CHF =)',
@@ -1292,6 +1312,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     benefitLabelNlKinderbijslag: 'Kinderbijslag (SVB)',
     benefitLabelIeChildBenefit: 'Child Benefit (DSP)',
     benefitLabelMtAllowance: 'Children’s Allowance (MT)',
+    benefitLabelUkChildBenefit: 'Child Benefit (HMRC)',
+    benefitLabelUsCtc: 'Child Tax Credit (IRS)',
     btnPrintPdf: 'Print / PDF',
     printSheetTitle: 'ShareSketch — Scenario Summary (non-binding)',
     printGeneratedOn: 'Generated on',
@@ -1323,6 +1345,8 @@ export const UI_CATALOG: Readonly<Record<Locale, UiCatalog>> = {
     spousalSketchNl30: 'NL sketch: 30% of difference (partneralimentatie)',
     spousalSketchIe30: 'IE sketch: 30% of difference after child support',
     spousalSketchMt30: 'MT sketch: 30% of difference after child support',
+    spousalSketchUk30: 'UK sketch: 30% of difference after child support',
+    spousalSketchUs30: 'US sketch: 30% of difference (alimony)',
     spousalNationalSwitchManualHint: 'Switch to "Fixed annual amount" above for custom values.',
     spousalDiffPresetsLabel: 'Reference:',
     childSpecialNeedsLabel: 'Special / extra needs / year (optional, separate)',

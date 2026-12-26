@@ -49,7 +49,9 @@ function modelUsesOtherChildObligations(modelId: V2ScenarioPayload['modelId']): 
     modelId === 'de_v1' ||
     modelId === 'li_v1' ||
     modelId === 'fr_v1' ||
-    modelId === 'nl_v1'
+    modelId === 'nl_v1' ||
+    modelId === 'uk_v1' ||
+    modelId === 'us_v1'
   );
 }
 

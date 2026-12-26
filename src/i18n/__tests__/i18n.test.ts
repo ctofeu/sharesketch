@@ -34,7 +34,7 @@ describe('i18n catalogs & locale separation', () => {
     for (const { code: locale } of SUPPORTED_LOCALES) {
       expect(LEGAL_CATALOG[locale].nonBindingDisclaimer.length).toBeGreaterThan(20);
       expect(LEGAL_CATALOG[locale].privacyTitle.length).toBeGreaterThan(5);
-      for (const key of ['generic', 'AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT'] as const) {
+      for (const key of ['generic', 'AT', 'DE', 'CH', 'LI', 'LU', 'BE', 'IT', 'FR', 'NL', 'IE', 'MT', 'GB', 'US'] as const) {
         expect(LEGAL_CATALOG[locale].jurisdictions[key].originalTerm.length).toBeGreaterThan(0);
         if (key !== 'generic') {
           expect(LEGAL_CATALOG[locale].jurisdictions[key].officialLinks.length).toBeGreaterThan(0);
@@ -63,7 +63,9 @@ describe('i18n catalogs & locale separation', () => {
     expect(resolveJurisdictionKey('NL')).toBe('NL');
     expect(resolveJurisdictionKey('ie')).toBe('IE');
     expect(resolveJurisdictionKey('mt')).toBe('MT');
-    expect(resolveJurisdictionKey('US')).toBe('generic');
+    expect(resolveJurisdictionKey('GB')).toBe('GB');
+    expect(resolveJurisdictionKey('US')).toBe('US');
+    expect(resolveJurisdictionKey('JP')).toBe('generic');
     expect(resolveJurisdictionKey(undefined)).toBe('generic');
   });
 
@@ -196,6 +198,16 @@ describe('i18n catalogs & locale separation', () => {
       },
       {
         code: 'mt_case_by_case_info',
+        severity: 'info' as const,
+        message: 'fallback',
+      },
+      {
+        code: 'uk_cms_info',
+        severity: 'info' as const,
+        message: 'fallback',
+      },
+      {
+        code: 'us_state_law_info',
         severity: 'info' as const,
         message: 'fallback',
       },

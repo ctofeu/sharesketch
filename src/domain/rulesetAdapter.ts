@@ -11,6 +11,8 @@ import { liV1Adapter } from './rulesets/liRuleset';
 import { luV1Adapter } from './rulesets/luRuleset';
 import { mtV1Adapter } from './rulesets/mtRuleset';
 import { nlV1Adapter } from './rulesets/nlRuleset';
+import { ukV1Adapter } from './rulesets/ukRuleset';
+import { usV1Adapter } from './rulesets/usRuleset';
 import type { CalculationResult, IsoCountry, V1ScenarioPayload } from './types';
 import { calculateScenarioV2 } from './v2Engine';
 import type { CurrencyCode, V2CalculationResult, V2ScenarioPayload } from './v2Types';
@@ -28,7 +30,9 @@ export type RulesetModelId =
   | 'fr_v1'
   | 'nl_v1'
   | 'ie_v1'
-  | 'mt_v1';
+  | 'mt_v1'
+  | 'uk_v1'
+  | 'us_v1';
 
 export interface RulesetWarning {
   code: string;
@@ -158,7 +162,15 @@ const genericV2Wrapper: V2RulesetAdapter = {
     }
     return {
       ...base,
-      currency: payload.currency ?? (payload.child.c === 'CH' ? 'CHF' : 'EUR'),
+      currency:
+        payload.currency ??
+        (payload.child.c === 'CH' || payload.child.c === 'LI'
+          ? 'CHF'
+          : payload.child.c === 'GB'
+            ? 'GBP'
+            : payload.child.c === 'US'
+              ? 'USD'
+              : 'EUR'),
       warnings,
       trace: [],
     };
@@ -205,7 +217,15 @@ const atStubV2Wrapper: V2RulesetAdapter = {
     }
     return {
       ...base,
-      currency: payload.currency ?? (payload.child.c === 'CH' ? 'CHF' : 'EUR'),
+      currency:
+        payload.currency ??
+        (payload.child.c === 'CH' || payload.child.c === 'LI'
+          ? 'CHF'
+          : payload.child.c === 'GB'
+            ? 'GBP'
+            : payload.child.c === 'US'
+              ? 'USD'
+              : 'EUR'),
       warnings,
       trace: [],
     };
@@ -403,6 +423,38 @@ export const RULESET_ADAPTERS: Readonly<Record<RulesetModelId, RulesetAdapter>> 
         ctx,
       ),
   },
+  uk_v1: {
+    modelId: 'uk_v1',
+    supportedCountries: ['GB'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      ukV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'uk_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
+  us_v1: {
+    modelId: 'us_v1',
+    supportedCountries: ['US'],
+    calculate: (p) => calculateGenericV1(p),
+    warnings: (_p, ctx) =>
+      usV1Adapter.warnings(
+        {
+          v: 2,
+          modelId: 'us_v1',
+          year: _p.year,
+          child: { ..._p.child },
+          parents: { a: { ..._p.parents.a }, b: { ..._p.parents.b } },
+        },
+        ctx,
+      ),
+  },
 };
 
 export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapter>> = {
@@ -419,6 +471,8 @@ export const V2_RULESET_ADAPTERS: Readonly<Record<RulesetModelId, V2RulesetAdapt
   nl_v1: nlV1Adapter,
   ie_v1: ieV1Adapter,
   mt_v1: mtV1Adapter,
+  uk_v1: ukV1Adapter,
+  us_v1: usV1Adapter,
 };
 
 export function getRulesetAdapter(modelId: string): RulesetAdapter | undefined {

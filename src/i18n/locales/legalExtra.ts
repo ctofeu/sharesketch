@@ -203,6 +203,26 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
           { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
         ],
       },
+      GB: {
+        label: 'Royaume-Uni (CMS / Child Maintenance)',
+        originalTerm: 'Child Maintenance Service (CMS)',
+        note: 'Ébauche UK sans engagement (CMS Basic / Basic Plus / Flat-rate, plafond £156 000/an, HMRC Child Benefit).',
+        officialLinks: [
+          { label: 'legislation.gov.uk', url: 'https://www.legislation.gov.uk/' },
+          { label: 'GOV.UK : Child maintenance', url: 'https://www.gov.uk/calculate-child-maintenance' },
+          { label: 'GOV.UK : Child Benefit', url: 'https://www.gov.uk/child-benefit' },
+        ],
+      },
+      US: {
+        label: 'États-Unis (Income Shares / droit des États)',
+        originalTerm: 'Child Support Guidelines (US)',
+        note: 'Ébauche US sans engagement (droit des États ; défaut Income Shares ; local US-TX/NY/CA/FL/IL/WA ; IRS Child Tax Credit).',
+        officialLinks: [
+          { label: 'ACF : Child Support', url: 'https://www.acf.hhs.gov/css' },
+          { label: 'usa.gov : Child support', url: 'https://www.usa.gov/child-support' },
+          { label: 'IRS : Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
+        ],
+      },
     },
   },
   it: {
@@ -403,6 +423,26 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
           { label: 'Legislation Malta', url: 'https://legislation.mt/' },
           { label: 'Social Security MT', url: 'https://socialsecurity.gov.mt/' },
           { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
+        ],
+      },
+      GB: {
+        label: 'Regno Unito (CMS / Child Maintenance)',
+        originalTerm: 'Child Maintenance Service (CMS)',
+        note: 'Bozza UK non vincolante (CMS Basic / Basic Plus / Flat-rate, tetto £156.000/anno, HMRC Child Benefit).',
+        officialLinks: [
+          { label: 'legislation.gov.uk', url: 'https://www.legislation.gov.uk/' },
+          { label: 'GOV.UK: Child maintenance', url: 'https://www.gov.uk/calculate-child-maintenance' },
+          { label: 'GOV.UK: Child Benefit', url: 'https://www.gov.uk/child-benefit' },
+        ],
+      },
+      US: {
+        label: 'Stati Uniti (Income Shares / diritto statale)',
+        originalTerm: 'Child Support Guidelines (US)',
+        note: 'Bozza US non vincolante (diritto statale; base Income Shares; locale US-TX/NY/CA/FL/IL/WA; IRS Child Tax Credit).',
+        officialLinks: [
+          { label: 'ACF: Child Support', url: 'https://www.acf.hhs.gov/css' },
+          { label: 'usa.gov: Child support', url: 'https://www.usa.gov/child-support' },
+          { label: 'IRS: Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
         ],
       },
     },
@@ -607,6 +647,26 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
           { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
         ],
       },
+      GB: {
+        label: 'Verenigd Koninkrijk (CMS / Child Maintenance)',
+        originalTerm: 'Child Maintenance Service (CMS)',
+        note: 'Vrijblijvende UK-schets (CMS Basic / Basic Plus / Flat-rate, plafond £156.000/jaar, HMRC Child Benefit).',
+        officialLinks: [
+          { label: 'legislation.gov.uk', url: 'https://www.legislation.gov.uk/' },
+          { label: 'GOV.UK: Child maintenance', url: 'https://www.gov.uk/calculate-child-maintenance' },
+          { label: 'GOV.UK: Child Benefit', url: 'https://www.gov.uk/child-benefit' },
+        ],
+      },
+      US: {
+        label: 'Verenigde Staten (Income Shares / staatsrecht)',
+        originalTerm: 'Child Support Guidelines (US)',
+        note: 'Vrijblijvende VS-schets (staatsrecht; standaard Income Shares; lokaal US-TX/NY/CA/FL/IL/WA; IRS Child Tax Credit).',
+        officialLinks: [
+          { label: 'ACF: Child Support', url: 'https://www.acf.hhs.gov/css' },
+          { label: 'usa.gov: Child support', url: 'https://www.usa.gov/child-support' },
+          { label: 'IRS: Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
+        ],
+      },
     },
   },
   lb: {
@@ -809,6 +869,26 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
           { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
         ],
       },
+      GB: {
+        label: 'Groussbritannien (CMS / Child Maintenance)',
+        originalTerm: 'Child Maintenance Service (CMS)',
+        note: 'Onverbindlech UK-Skizz (CMS Basic / Basic Plus / Flat-rate, Plafong £156.000/Joer, HMRC Child Benefit).',
+        officialLinks: [
+          { label: 'legislation.gov.uk', url: 'https://www.legislation.gov.uk/' },
+          { label: 'GOV.UK: Child maintenance', url: 'https://www.gov.uk/calculate-child-maintenance' },
+          { label: 'GOV.UK: Child Benefit', url: 'https://www.gov.uk/child-benefit' },
+        ],
+      },
+      US: {
+        label: 'USA (Income Shares / Bundesstaatenrecht)',
+        originalTerm: 'Child Support Guidelines (US)',
+        note: 'Onverbindlech US-Skizz (Bundesstaatenrecht; Standard Income Shares; lokal US-TX/NY/CA/FL/IL/WA; IRS Child Tax Credit).',
+        officialLinks: [
+          { label: 'ACF: Child Support', url: 'https://www.acf.hhs.gov/css' },
+          { label: 'usa.gov: Child support', url: 'https://www.usa.gov/child-support' },
+          { label: 'IRS: Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
+        ],
+      },
     },
   },
   rm: {
@@ -1009,6 +1089,26 @@ export const LEGAL_EXTRA: Readonly<Record<ExtraLocale, LegalCatalog>> = {
           { label: 'Legislation Malta', url: 'https://legislation.mt/' },
           { label: 'Social Security MT', url: 'https://socialsecurity.gov.mt/' },
           { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
+        ],
+      },
+      GB: {
+        label: 'Reginavel Unì (CMS / Child Maintenance)',
+        originalTerm: 'Child Maintenance Service (CMS)',
+        note: 'Sboz UK nunliant (CMS Basic / Basic Plus / Flat-rate, limit £156.000/onn, HMRC Child Benefit).',
+        officialLinks: [
+          { label: 'legislation.gov.uk', url: 'https://www.legislation.gov.uk/' },
+          { label: 'GOV.UK: Child maintenance', url: 'https://www.gov.uk/calculate-child-maintenance' },
+          { label: 'GOV.UK: Child Benefit', url: 'https://www.gov.uk/child-benefit' },
+        ],
+      },
+      US: {
+        label: 'Stadis Unids (Income Shares / dretg dals stadis)',
+        originalTerm: 'Child Support Guidelines (US)',
+        note: 'Sboz US nunliant (dretg dals stadis; standard Income Shares; local US-TX/NY/CA/FL/IL/WA; IRS Child Tax Credit).',
+        officialLinks: [
+          { label: 'ACF: Child Support', url: 'https://www.acf.hhs.gov/css' },
+          { label: 'usa.gov: Child support', url: 'https://www.usa.gov/child-support' },
+          { label: 'IRS: Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
         ],
       },
     },

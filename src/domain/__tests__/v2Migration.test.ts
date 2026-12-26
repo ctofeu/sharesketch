@@ -405,8 +405,10 @@ describe('V2 migration, validation & share codec', () => {
     expect(res.payload.parents.b.otherChildObligations).toBeUndefined();
     expect(res.payload.child.childcareCostAnnual).toBe(6000);
 
-    // Invalid currency / employment / benefitRecipient
-    expect(validateV2ScenarioPayload({ ...chPayload, currency: 'USD' }).ok).toBe(false);
+    // Valid GBP/USD currencies, invalid currency / employment / benefitRecipient
+    expect(validateV2ScenarioPayload({ ...chPayload, currency: 'USD' }).ok).toBe(true);
+    expect(validateV2ScenarioPayload({ ...chPayload, currency: 'GBP' }).ok).toBe(true);
+    expect(validateV2ScenarioPayload({ ...chPayload, currency: 'JPY' }).ok).toBe(false);
     expect(
       validateV2ScenarioPayload({
         ...chPayload,

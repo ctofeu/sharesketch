@@ -6,6 +6,7 @@ import {
   parseBirthDate,
 } from '../domain/birthDate';
 import { SUPPORTED_CH_CANTON_CODES } from '../domain/rulesets/tables/chTables';
+import { SUPPORTED_US_STATE_CODES } from '../domain/rulesets/tables/usTables';
 import { AGE_BRACKETS, type AgeBracket, type CountryPeriod } from '../domain/types';
 import {
   addParentToChildShares,
@@ -97,6 +98,10 @@ function regionSuggestionsForCountry(code: string): readonly string[] {
       return ['AT-1', 'AT-2', 'AT-3', 'AT-4', 'AT-5', 'AT-6', 'AT-7', 'AT-8', 'AT-9'];
     case 'DE':
       return ['DE-BW', 'DE-BY', 'DE-BE', 'DE-HH', 'DE-HE', 'DE-NI', 'DE-NW', 'DE-SN'];
+    case 'GB':
+      return ['GB-ENG', 'GB-SCT', 'GB-WLS', 'GB-NIR'];
+    case 'US':
+      return SUPPORTED_US_STATE_CODES;
     default:
       return [];
   }
@@ -179,7 +184,9 @@ export function ScenarioForm({
     payload.modelId === 'de_v1' ||
     payload.modelId === 'li_v1' ||
     payload.modelId === 'fr_v1' ||
-    payload.modelId === 'nl_v1';
+    payload.modelId === 'nl_v1' ||
+    payload.modelId === 'uk_v1' ||
+    payload.modelId === 'us_v1';
   const usesChildcareCost =
     payload.modelId === 'de_v1' ||
     payload.modelId === 'ch_v1' ||
@@ -189,11 +196,13 @@ export function ScenarioForm({
     payload.modelId === 'fr_v1' ||
     payload.modelId === 'nl_v1' ||
     payload.modelId === 'ie_v1' ||
-    payload.modelId === 'mt_v1';
+    payload.modelId === 'mt_v1' ||
+    payload.modelId === 'us_v1';
   const hasActiveRegionalEffect =
     payload.modelId === 'ch_v1' ||
     payload.modelId === 'be_v1' ||
-    payload.modelId === 'it_v1';
+    payload.modelId === 'it_v1' ||
+    payload.modelId === 'us_v1';
   const showBenefitRecipient = isNationalModel || payload.childBenefitsPoolMode === true;
   const showTaxCreditRecipient =
     payload.modelId === 'at_v1' ||
@@ -536,7 +545,11 @@ export function ScenarioForm({
                             ? ui.regionHintIe
                             : period1[0] === 'MT'
                               ? ui.regionHintMt
-                              : ui.regionHintGeneric}
+                              : period1[0] === 'GB'
+                                ? ui.regionHintGb
+                                : period1[0] === 'US'
+                                  ? ui.regionHintUs
+                                  : ui.regionHintGeneric}
       </span>
     </div>
   );
@@ -1630,7 +1643,11 @@ export function ScenarioForm({
                                             ? ui.spousalSketchIe30
                                             : activeSpousalResult?.sketchCode === 'mt_30'
                                               ? ui.spousalSketchMt30
-                                              : ui.spousalSketchChTwoStage}
+                                              : activeSpousalResult?.sketchCode === 'uk_30'
+                                                ? ui.spousalSketchUk30
+                                                : activeSpousalResult?.sketchCode === 'us_30'
+                                                  ? ui.spousalSketchUs30
+                                                  : ui.spousalSketchChTwoStage}
                   </strong>
                   <p className="hint-text" style={{ margin: '4px 0 0' }}>
                     {formatParentName(spouseFirst, locale)}:{' '}
@@ -1733,6 +1750,8 @@ export function ScenarioForm({
                     >
                       <option value="EUR">EUR</option>
                       <option value="CHF">CHF</option>
+                      <option value="GBP">GBP</option>
+                      <option value="USD">USD</option>
                     </select>
                   )}
                 </div>

@@ -65,6 +65,10 @@ function benefitLabel(code: ChildBenefitCode, ui: UiCatalog): string {
       return ui.benefitLabelIeChildBenefit;
     case 'mt_childrens_allowance':
       return ui.benefitLabelMtAllowance;
+    case 'uk_child_benefit':
+      return ui.benefitLabelUkChildBenefit;
+    case 'us_child_tax_credit':
+      return ui.benefitLabelUsCtc;
   }
 }
 
@@ -98,6 +102,10 @@ function spousalSketchLabel(code: SpousalSketchCode, ui: UiCatalog): string {
       return ui.spousalSketchIe30;
     case 'mt_30':
       return ui.spousalSketchMt30;
+    case 'uk_30':
+      return ui.spousalSketchUk30;
+    case 'us_30':
+      return ui.spousalSketchUs30;
   }
 }
 

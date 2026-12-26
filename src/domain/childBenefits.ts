@@ -23,6 +23,8 @@ import {
 import { resolveLuAllocationFamilialeMonthly, resolveLuTable } from './rulesets/tables/luTables';
 import { resolveMtAllowanceMonthly, resolveMtTable } from './rulesets/tables/mtTables';
 import { resolveNlKinderbijslagMonthly, resolveNlTable } from './rulesets/tables/nlTables';
+import { resolveUkChildBenefitAnnual, resolveUkTable } from './rulesets/tables/ukTables';
+import { resolveUsCtcAnnual, resolveUsTable } from './rulesets/tables/usTables';
 import type { AgeBracket } from './types';
 import { settleParentDeltas } from './v2Engine';
 import {
@@ -50,7 +52,9 @@ export type ChildBenefitCode =
   | 'fr_allocations_familiales'
   | 'nl_kinderbijslag'
   | 'ie_child_benefit'
-  | 'mt_childrens_allowance';
+  | 'mt_childrens_allowance'
+  | 'uk_child_benefit'
+  | 'us_child_tax_credit';
 
 export interface ChildBenefitItem {
   code: ChildBenefitCode;
@@ -72,7 +76,7 @@ export interface ChildBenefitPoolChildRow {
 }
 
 export interface ChildBenefitsSummary {
-  country: 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' | 'FR' | 'NL' | 'IE' | 'MT';
+  country: 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' | 'FR' | 'NL' | 'IE' | 'MT' | 'GB' | 'US';
   currency: CurrencyCode;
   items: readonly ChildBenefitItem[];
   totalBenefitsAnnual: number;
@@ -98,7 +102,7 @@ function round2(value: number): number {
 
 function resolveCountry(
   payload: V2ScenarioPayload,
-): 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' | 'FR' | 'NL' | 'IE' | 'MT' {
+): 'AT' | 'DE' | 'CH' | 'LI' | 'LU' | 'BE' | 'IT' | 'FR' | 'NL' | 'IE' | 'MT' | 'GB' | 'US' {
   if (payload.modelId === 'at_v1' || payload.modelId === 'at_stub') return 'AT';
   if (payload.modelId === 'de_v1') return 'DE';
   if (payload.modelId === 'ch_v1') return 'CH';
@@ -110,6 +114,8 @@ function resolveCountry(
   if (payload.modelId === 'nl_v1') return 'NL';
   if (payload.modelId === 'ie_v1') return 'IE';
   if (payload.modelId === 'mt_v1') return 'MT';
+  if (payload.modelId === 'uk_v1') return 'GB';
+  if (payload.modelId === 'us_v1') return 'US';
   if (payload.child.c === 'DE') return 'DE';
   if (payload.child.c === 'CH') return 'CH';
   if (payload.child.c === 'LI') return 'LI';
@@ -120,6 +126,8 @@ function resolveCountry(
   if (payload.child.c === 'NL') return 'NL';
   if (payload.child.c === 'IE') return 'IE';
   if (payload.child.c === 'MT') return 'MT';
+  if (payload.child.c === 'GB') return 'GB';
+  if (payload.child.c === 'US') return 'US';
   return 'AT';
 }
 
@@ -217,6 +225,8 @@ export function computeChildBenefitsSummary(
   const nlTable = resolveNlTable(payload.year).table;
   const ieTable = resolveIeTable(payload.year).table;
   const mtTable = resolveMtTable(payload.year).table;
+  const ukTable = resolveUkTable(payload.year).table;
+  const usTable = resolveUsTable(payload.year).table;
   const siblingBonusAt =
     atTable.geschwisterStaffelMonthly[Math.min(allChildren.length, 7) - 1] ?? 0;
 
@@ -408,6 +418,30 @@ export function computeChildBenefitsSummary(
           originalTerm: "Children's Allowance (MT)",
           amountAnnual: mtAnnual,
           amountMonthly: round2(mtAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+    } else if (country === 'GB') {
+      const cbAnnual = resolveUkChildBenefitAnnual(ukTable, i, age);
+      if (cbAnnual > 0) {
+        childItems.push({
+          code: 'uk_child_benefit',
+          childId: child.id,
+          originalTerm: 'Child Benefit (HMRC)',
+          amountAnnual: cbAnnual,
+          amountMonthly: round2(cbAnnual / 12),
+          payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
+        });
+      }
+    } else if (country === 'US') {
+      const ctcAnnual = resolveUsCtcAnnual(usTable, age);
+      if (ctcAnnual > 0) {
+        childItems.push({
+          code: 'us_child_tax_credit',
+          childId: child.id,
+          originalTerm: 'Child Tax Credit (IRS)',
+          amountAnnual: ctcAnnual,
+          amountMonthly: round2(ctcAnnual / 12),
           payoutShares: resolveRecipientShares(child.benefitRecipient, child, 'primary_carer'),
         });
       }

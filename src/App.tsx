@@ -619,7 +619,9 @@ export function App() {
                   payload.modelId === 'fr_v1' ||
                   payload.modelId === 'nl_v1' ||
                   payload.modelId === 'ie_v1' ||
-                  payload.modelId === 'mt_v1'
+                  payload.modelId === 'mt_v1' ||
+                  payload.modelId === 'uk_v1' ||
+                  payload.modelId === 'us_v1'
                 ? 'DE'
                 : payload.modelId === 'it_v1'
                   ? 'AT'
@@ -676,7 +678,11 @@ export function App() {
                               ? 'IE'
                               : payload.modelId === 'mt_v1'
                                 ? 'MT'
-                                : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
+                                : payload.modelId === 'uk_v1'
+                                  ? 'GB'
+                                  : payload.modelId === 'us_v1'
+                                    ? 'US'
+                                    : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
         year: payload.year,
         currency: activeCurrency,
         ...(normalizedLocalRegion ? { localRegion: normalizedLocalRegion } : {}),
@@ -744,22 +750,30 @@ export function App() {
     const nextCurrency: CurrencyCode =
       modelId === 'ch_v1' || modelId === 'li_v1'
         ? 'CHF'
-        : modelId === 'at_v1' ||
-            modelId === 'at_stub' ||
-            modelId === 'de_v1' ||
-            modelId === 'lu_v1' ||
-            modelId === 'be_v1' ||
-            modelId === 'it_v1' ||
-            modelId === 'fr_v1' ||
-            modelId === 'nl_v1' ||
-            modelId === 'ie_v1' ||
-            modelId === 'mt_v1'
-          ? 'EUR'
-          : prevIsNational
-            ? prevCurrency
-            : countryPeriods[0]?.[0] === 'CH' || countryPeriods[0]?.[0] === 'LI'
-              ? 'CHF'
-              : 'EUR';
+        : modelId === 'uk_v1'
+          ? 'GBP'
+          : modelId === 'us_v1'
+            ? 'USD'
+            : modelId === 'at_v1' ||
+                modelId === 'at_stub' ||
+                modelId === 'de_v1' ||
+                modelId === 'lu_v1' ||
+                modelId === 'be_v1' ||
+                modelId === 'it_v1' ||
+                modelId === 'fr_v1' ||
+                modelId === 'nl_v1' ||
+                modelId === 'ie_v1' ||
+                modelId === 'mt_v1'
+              ? 'EUR'
+              : prevIsNational
+                ? prevCurrency
+                : countryPeriods[0]?.[0] === 'CH' || countryPeriods[0]?.[0] === 'LI'
+                  ? 'CHF'
+                  : countryPeriods[0]?.[0] === 'GB'
+                    ? 'GBP'
+                    : countryPeriods[0]?.[0] === 'US'
+                      ? 'USD'
+                      : 'EUR';
     const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
 
     commitDraftChange((prev) => {
@@ -800,7 +814,11 @@ export function App() {
                             ? 'IE'
                             : modelId === 'mt_v1'
                               ? 'MT'
-                              : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+                              : modelId === 'uk_v1'
+                                ? 'GB'
+                                : modelId === 'us_v1'
+                                  ? 'US'
+                                  : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
       const nextPeriods: CountryPeriod[] =
         prev.countryPeriods.length >= 2
           ? [[nextCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
@@ -837,7 +855,13 @@ export function App() {
     commitDraftChange((prev) => {
       const nextPayload: V2ScenarioPayload = { ...prev.payload };
       const baseCountry = prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
-      if (nextCurrency === 'EUR' && baseCountry !== 'CH' && baseCountry !== 'LI') {
+      if (
+        nextCurrency === 'EUR' &&
+        baseCountry !== 'CH' &&
+        baseCountry !== 'LI' &&
+        baseCountry !== 'GB' &&
+        baseCountry !== 'US'
+      ) {
         delete nextPayload.currency;
       } else {
         nextPayload.currency = nextCurrency;
@@ -1558,6 +1582,8 @@ export function App() {
             <option value="nl_v1">{ui.modelNlV1Option}</option>
             <option value="ie_v1">{ui.modelIeV1Option}</option>
             <option value="mt_v1">{ui.modelMtV1Option}</option>
+            <option value="uk_v1">{ui.modelUkV1Option}</option>
+            <option value="us_v1">{ui.modelUsV1Option}</option>
           </select>
           <select
             className="model-select lang-select"

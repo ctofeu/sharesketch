@@ -13,7 +13,9 @@ export type JurisdictionKey =
   | 'FR'
   | 'NL'
   | 'IE'
-  | 'MT';
+  | 'MT'
+  | 'GB'
+  | 'US';
 
 export interface LegalReferenceLink {
   label: string;
@@ -253,6 +255,26 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
           { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
         ],
       },
+      GB: {
+        label: 'Vereinigtes Königreich (CMS / Child Maintenance)',
+        originalTerm: 'Child Maintenance Service (CMS)',
+        note: 'Unverbindliche UK-Skizze (CMS Basic / Basic Plus / Flat-Rate, £156.000/Jahr-Deckel, HMRC Child Benefit).',
+        officialLinks: [
+          { label: 'legislation.gov.uk', url: 'https://www.legislation.gov.uk/' },
+          { label: 'GOV.UK: Child maintenance', url: 'https://www.gov.uk/calculate-child-maintenance' },
+          { label: 'GOV.UK: Child Benefit', url: 'https://www.gov.uk/child-benefit' },
+        ],
+      },
+      US: {
+        label: 'USA (Income Shares / Bundesstaatenrecht)',
+        originalTerm: 'Child Support Guidelines (US)',
+        note: 'Unverbindliche US-Skizze (Bundesstaatenrecht! Standard: Income Shares; lokal US-TX/NY/CA/FL/IL/WA; IRS Child Tax Credit).',
+        officialLinks: [
+          { label: 'ACF: Child Support', url: 'https://www.acf.hhs.gov/css' },
+          { label: 'usa.gov: Child support', url: 'https://www.usa.gov/child-support' },
+          { label: 'IRS: Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
+        ],
+      },
     },
   },
   en: {
@@ -461,6 +483,26 @@ export const LEGAL_CATALOG: Readonly<Record<Locale, LegalCatalog>> = {
           { label: 'servizz.gov.mt', url: 'https://www.servizz.gov.mt/' },
         ],
       },
+      GB: {
+        label: 'United Kingdom (CMS / Child Maintenance)',
+        originalTerm: 'Child Maintenance Service (CMS)',
+        note: 'Non-binding UK sketch (CMS Basic / Basic Plus / Flat-rate, £156,000/yr cap, HMRC Child Benefit).',
+        officialLinks: [
+          { label: 'legislation.gov.uk', url: 'https://www.legislation.gov.uk/' },
+          { label: 'GOV.UK: Child maintenance', url: 'https://www.gov.uk/calculate-child-maintenance' },
+          { label: 'GOV.UK: Child Benefit', url: 'https://www.gov.uk/child-benefit' },
+        ],
+      },
+      US: {
+        label: 'United States (Income Shares / State law)',
+        originalTerm: 'Child Support Guidelines (US)',
+        note: 'Non-binding US sketch (state-law governed! Default Income Shares; local US-TX/NY/CA/FL/IL/WA; IRS Child Tax Credit).',
+        officialLinks: [
+          { label: 'ACF: Child Support', url: 'https://www.acf.hhs.gov/css' },
+          { label: 'usa.gov: Child support', url: 'https://www.usa.gov/child-support' },
+          { label: 'IRS: Child Tax Credit', url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit' },
+        ],
+      },
     },
   },
   ...LEGAL_EXTRA,
@@ -480,7 +522,9 @@ export function resolveJurisdictionKey(isoCountry: string | undefined): Jurisdic
     upper === 'FR' ||
     upper === 'NL' ||
     upper === 'IE' ||
-    upper === 'MT'
+    upper === 'MT' ||
+    upper === 'GB' ||
+    upper === 'US'
   ) {
     return upper;
   }

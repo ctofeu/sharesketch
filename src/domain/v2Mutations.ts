@@ -530,7 +530,11 @@ export function carryOverNationalToGeneric(
                         ? 'IE'
                         : payload.modelId === 'mt_v1'
                           ? 'MT'
-                          : payload.child.c;
+                          : payload.modelId === 'uk_v1'
+                            ? 'GB'
+                            : payload.modelId === 'us_v1'
+                              ? 'US'
+                              : payload.child.c;
 
   const nextChild: V2ScenarioPayload['child'] = {
     ...payload.child,
@@ -559,7 +563,7 @@ export function carryOverNationalToGeneric(
     };
   });
 
-  const keepCurrency = currentResult.currency === 'CHF' ? 'CHF' : undefined;
+  const keepCurrency = currentResult.currency !== 'EUR' ? currentResult.currency : undefined;
 
   return canonicalizeV2Payload({
     ...payload,

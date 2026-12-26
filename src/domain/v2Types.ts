@@ -8,7 +8,7 @@ export type PartyId = ParentPartyId | ChildPartyId;
 export type TransferCategory = 'child' | 'spousal';
 export type ChildPayoutMode = 'between_parents' | 'direct_to_child';
 export type SpousalSupportMode = 'manual' | 'income_diff_pct';
-export type CurrencyCode = 'EUR' | 'CHF';
+export type CurrencyCode = 'EUR' | 'CHF' | 'GBP' | 'USD';
 export type EmploymentStatus = 'employed' | 'not_employed';
 export type BenefitRecipient = ParentPartyId | 'split' | 'child';
 
@@ -372,7 +372,9 @@ export type SpousalSketchCode =
   | 'fr_30'
   | 'nl_30'
   | 'ie_30'
-  | 'mt_30';
+  | 'mt_30'
+  | 'uk_30'
+  | 'us_30';
 
 export interface V2SpousalClaimResult {
   id: string;
