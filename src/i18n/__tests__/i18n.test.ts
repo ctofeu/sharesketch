@@ -276,6 +276,13 @@ describe('i18n catalogs & locale separation', () => {
       { code: 'li_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
       { code: 'ie_gn_paye_usc_hint', severity: 'info' as const, message: 'fallback' },
       { code: 'nz_gn_paye_acc_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'mt_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'is_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'hr_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'ba_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'rs_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'me_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
+      { code: 'si_gn_orientation_hint', severity: 'info' as const, message: 'fallback' },
     ];
 
     for (const w of samples) {
