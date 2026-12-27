@@ -36,9 +36,10 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const careSlider = page.locator('#care-share-slider');
     await expect(parentANet).toHaveValue('0');
     await expect(careSlider).toHaveValue('50');
+    await expect(page.locator('.slots-tab-body')).toHaveCount(0);
+    await expect(page.locator('header.app-header')).not.toContainText('IndexedDB');
 
-    const exampleSelect = page.locator('.slots-actions select');
-    await exampleSelect.selectOption('residenz');
+    await page.locator('.empty-start-actions button[data-example="residenz"]').click();
 
     await expect(parentANet).not.toHaveValue('0');
     const flowSummary = page.locator('.flow-summary-text').first();
@@ -59,11 +60,13 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
-    await page.locator('.slots-actions select').selectOption('residenz');
+    await page.locator('.empty-start-actions button[data-example="residenz"]').click();
 
     const modelSelect = page.locator('header select.model-select').first();
     await modelSelect.selectOption('at_v1');
-    await expect(page.locator('header .badge-model')).toContainText('at_v1');
+    await expect(modelSelect).toHaveValue('at_v1');
+    await expect(page.locator('details.legal-notes-details')).toBeVisible();
+    await expect(page.locator('details.legal-notes-details')).not.toHaveAttribute('open', '');
 
     // Switch child age input to birth date mode and enter a year right before tier 6
     const scenarioYear = Number(await page.locator('#scenario-year').inputValue());
@@ -76,7 +79,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
 
     // Switch to lazy-loaded es_v1 model
     await modelSelect.selectOption('es_v1');
-    await expect(page.locator('header .badge-model')).toContainText('es_v1');
+    await expect(modelSelect).toHaveValue('es_v1');
 
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
@@ -90,7 +93,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
-    await page.locator('.slots-actions select').selectOption('residenz');
+    await page.locator('.empty-start-actions button[data-example="residenz"]').click();
 
     const langSelect = page.locator('select.lang-select');
     await langSelect.selectOption('es');
@@ -230,7 +233,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
-    await page.locator('.slots-actions select').selectOption('patchwork');
+    await page.locator('.empty-start-actions button[data-example="patchwork"]').click();
     await expect(page.locator('#export-scope-select')).toBeVisible();
 
     await page.locator('#export-scope-select').selectOption('child:child_2');
@@ -264,7 +267,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
-    await page.locator('.slots-actions select').selectOption('patchwork');
+    await page.locator('.empty-start-actions button[data-example="patchwork"]').click();
     await expect(page.locator('.parent-card')).toHaveCount(3);
 
     // Click the first spousal tab (already present in patchwork example)
@@ -286,11 +289,10 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
-    await page.locator('.slots-actions select').selectOption('residenz');
+    await page.locator('.empty-start-actions button[data-example="residenz"]').click();
 
-    // Open QR modal (5th button inside .share-actions)
-    const shareButtons = page.locator('.share-actions button');
-    await shareButtons.nth(4).click();
+    // Open QR modal
+    await page.locator('.share-bar button[data-action="qr"]').click();
 
     const qrDialog = page.locator('[role="dialog"][aria-labelledby="qr-modal-title"]');
     await expect(qrDialog).toBeVisible();
@@ -319,17 +321,17 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     await skipLink.focus();
     await expect(skipLink).toBeFocused();
 
-    // Open Prompt Library modal (1st button inside .share-actions)
-    await page.locator('.share-actions button').first().click();
+    // Open Prompt Library modal inside collapsible advanced share details
+    await page.locator('.share-backup-details summary').click();
+    await page.locator('.share-bar button[data-action="prompts"]').click();
     const promptDialog = page.locator('[role="dialog"][aria-labelledby="prompt-modal-title"]');
     await expect(promptDialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(promptDialog).toBeHidden();
 
-    // Load example, blur select, and press Ctrl+Z to undo back to neutral
+    // Load example, blur button, and press Ctrl+Z to undo back to neutral
     const parentANet = page.locator('#parent-a-net');
-    const exampleSelect = page.locator('.slots-actions select');
-    await exampleSelect.selectOption('residenz');
+    await page.locator('.empty-start-actions button[data-example="residenz"]').click();
     await expect(parentANet).not.toHaveValue('0');
 
     await page.locator('header h1').first().click();
@@ -346,7 +348,8 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
-    const promptTrigger = page.locator('.share-actions button').first();
+    await page.locator('.share-backup-details summary').click();
+    const promptTrigger = page.locator('.share-bar button[data-action="prompts"]');
     await promptTrigger.focus();
     await promptTrigger.click();
 
@@ -380,9 +383,9 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
-    await page.locator('.slots-actions select').selectOption('residenz');
+    await page.locator('.empty-start-actions button[data-example="residenz"]').click();
     await page.locator('header select.model-select').first().selectOption('at_v1');
-    await expect(page.locator('header .badge-model')).toContainText('at_v1');
+    await expect(page.locator('header select.model-select').first()).toHaveValue('at_v1');
 
     await page.emulateMedia({ media: 'print' });
 
@@ -402,8 +405,9 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
-    // Open Import JSON modal (3rd button inside .share-actions)
-    await page.locator('.share-actions button').nth(2).click();
+    // Open Import JSON modal inside collapsible advanced share details
+    await page.locator('.share-backup-details summary').click();
+    await page.locator('.share-bar button[data-action="import-json"]').click();
     const importDialog = page.locator('[role="dialog"][aria-labelledby="import-modal-title"]');
     await expect(importDialog).toBeVisible();
 
@@ -432,7 +436,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     await tzPage.goto('/');
 
     // Startup remains neutral (generic_v1, 0 net income) with CH/CHF pre-selected locally
-    await expect(tzPage.locator('header .badge-model')).toContainText('generic_v1 · CH');
+    await expect(tzPage.locator('header select.model-select').first()).toHaveValue('generic_v1');
     await expect(tzPage.locator('#parent-a-net')).toHaveValue('0');
 
     const hintBanner = tzPage.locator('.country-hint-banner');
@@ -442,7 +446,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
 
     // 1-click switch activates ch_v1 and dismisses recommendation banner
     await hintBanner.locator('button.btn-primary').click();
-    await expect(tzPage.locator('header .badge-model')).toContainText('ch_v1 · CH');
+    await expect(tzPage.locator('header select.model-select').first()).toHaveValue('ch_v1');
     await expect(hintBanner).toBeHidden();
 
     expect(errors.pageErrors).toEqual([]);
@@ -510,7 +514,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     });
 
     await page.goto('/');
-    await page.locator('.slots-actions select').selectOption('residenz');
+    await page.locator('.empty-start-actions button[data-example="residenz"]').click();
 
     // Clipboard failure opens read-only fallback input with #s=z. link
     await page.locator('.share-bar button.btn-primary').click();
@@ -538,7 +542,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/#ch/fr');
 
-    await expect(page.locator('header .badge-model')).toContainText('ch_v1 · CH');
+    await expect(page.locator('header select.model-select').first()).toHaveValue('ch_v1');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     const parentANet = page.locator('#parent-a-net');
     await expect(parentANet).toHaveValue('0');
@@ -549,11 +553,11 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     await page.evaluate(() => {
       window.location.hash = '#de';
     });
-    await expect(page.locator('header .badge-model')).toContainText('de_v1 · DE');
+    await expect(page.locator('header select.model-select').first()).toHaveValue('de_v1');
     await page.evaluate(() => {
       window.location.hash = '#ch/fr';
     });
-    await expect(page.locator('header .badge-model')).toContainText('ch_v1 · CH');
+    await expect(page.locator('header select.model-select').first()).toHaveValue('ch_v1');
     await expect(parentANet).toHaveValue('60000');
     await expect(page.locator('.slots-tab-strip [role="tab"]')).toHaveCount(2);
 
@@ -588,7 +592,7 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     await page.evaluate(() => {
       window.location.hash = '#ch/fr/new';
     });
-    await expect(page.locator('header .badge-model')).toContainText('ch_v1 · CH');
+    await expect(page.locator('header select.model-select').first()).toHaveValue('ch_v1');
     await expect(parentANet).toHaveValue('0');
     await page.locator('header h1').first().click();
     await page.keyboard.press('Control+z');
@@ -675,16 +679,16 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     await page.locator('#parent-b-net').fill('60000');
     await page.locator('#parent-a-net').blur();
 
-    await expect(page.locator('header .badge-model')).toContainText('pl_v1');
+    await expect(page.locator('select.model-select').first()).toHaveValue('pl_v1');
     await expect(page.locator('main')).toContainText('Wynik');
     await expect(page.locator('main')).toContainText(/PLN|zł/);
 
     await page.locator('select.model-select').first().selectOption('cz_v1');
-    await expect(page.locator('header .badge-model')).toContainText('cz_v1');
+    await expect(page.locator('select.model-select').first()).toHaveValue('cz_v1');
     await expect(page.locator('main')).toContainText(/CZK|Kč/);
 
     await page.locator('select.model-select').first().selectOption('ee_v1');
-    await expect(page.locator('header .badge-model')).toContainText('ee_v1');
+    await expect(page.locator('select.model-select').first()).toHaveValue('ee_v1');
     await expect(page.locator('main')).toContainText(/EUR|€/);
 
     await expect(page.locator('.share-bar, .action-bar').first()).toBeVisible();

@@ -13,6 +13,7 @@ import {
   getChildSingularWord,
 } from '../i18n/entityLabels';
 import { getJurisdictionNotice, resolveJurisdictionKey } from '../i18n/coreLegalCatalog';
+import { getDeclutterLabels } from '../i18n/declutterLabels';
 import { formatCurrency, formatPercent, type Locale } from '../i18n/locale';
 import { formatRuntimeRulesetWarning, getLegalCatalog } from '../i18n/localeLoader';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -193,6 +194,9 @@ export function ResultPanel({
   const visibleWarnings = warnings.filter(
     (w) => !(modelId === 'generic_v1' && w.code === 'generic_non_binding'),
   );
+  const activeAlerts = visibleWarnings.filter((w) => w.severity === 'warning');
+  const infoNotes = visibleWarnings.filter((w) => w.severity !== 'warning');
+  const declutter = getDeclutterLabels(locale);
   const showChildBenefitsCard =
     childBenefits.items.length > 0 &&
     (modelId !== 'generic_v1' || childBenefits.poolEnabled);
@@ -255,6 +259,7 @@ export function ResultPanel({
             <button
               type="button"
               className="btn btn-sm"
+              data-example="residenz"
               onClick={() => onLoadExample('residenz')}
             >
               {ui.exampleResidenz}
@@ -262,9 +267,18 @@ export function ResultPanel({
             <button
               type="button"
               className="btn btn-sm"
+              data-example="wechselmodell"
               onClick={() => onLoadExample('wechselmodell')}
             >
               {ui.exampleWechselmodell}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              data-example="patchwork"
+              onClick={() => onLoadExample('patchwork')}
+            >
+              {ui.examplePatchwork}
             </button>
           </div>
         </div>
@@ -895,11 +909,11 @@ export function ResultPanel({
         </div>
       )}
 
-      {visibleWarnings.length > 0 && (
+      {activeAlerts.length > 0 && (
         <div className="warnings-box" role="note">
           <strong>{ui.warningsTitle}</strong>
           <ul className="issue-list">
-            {visibleWarnings.map((w, idx) => (
+            {activeAlerts.map((w, idx) => (
               <li key={`${w.code}-${idx}`}>
                 {w.originalTerm ? <em>[{w.originalTerm}] </em> : null}
                 {formatRuntimeRulesetWarning(w, locale)}
@@ -907,6 +921,22 @@ export function ResultPanel({
             ))}
           </ul>
         </div>
+      )}
+
+      {infoNotes.length > 0 && (
+        <details className="country-details legal-notes-details">
+          <summary>
+            {declutter.legalNotesDetailsTitle} ({infoNotes.length})
+          </summary>
+          <ul className="issue-list">
+            {infoNotes.map((w, idx) => (
+              <li key={`${w.code}-${idx}`}>
+                {w.originalTerm ? <em>[{w.originalTerm}] </em> : null}
+                {formatRuntimeRulesetWarning(w, locale)}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {trace.length > 0 && (

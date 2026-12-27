@@ -5,6 +5,7 @@ import {
   type ExportScope,
   type ScopedExportSummary,
 } from '../domain/scopedExport';
+import { getDeclutterLabels } from '../i18n/declutterLabels';
 import { formatChildName, formatParentName } from '../i18n/entityLabels';
 import type { Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -49,6 +50,7 @@ export function ShareBar({
   onImportBackup,
 }: ShareBarProps) {
   const backupInputRef = useRef<HTMLInputElement>(null);
+  const declutter = getDeclutterLabels(locale);
 
   const childScopes = availableScopes.filter(
     (s): s is { kind: 'child'; childId: string } => s.kind === 'child',
@@ -74,27 +76,18 @@ export function ShareBar({
       <div className="share-row">
         <span className="share-bar-title">{ui.shareBarTitle}</span>
         <div className="share-actions">
-          <button type="button" className="btn" onClick={onOpenPrompts}>
-            {ui.btnPromptLibrary}
-          </button>
-          <button type="button" className="btn" onClick={onExportJson}>
-            {ui.btnExportJson}
-          </button>
-          <button type="button" className="btn" onClick={onOpenImportJson}>
-            {ui.btnImportJson}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={onCopyUrl}>
+          <button type="button" className="btn btn-primary" data-action="copy-url" onClick={onCopyUrl}>
             {ui.btnCopyUrl}
           </button>
           {onNativeShare && (
-            <button type="button" className="btn" onClick={onNativeShare}>
+            <button type="button" className="btn" data-action="native-share" onClick={onNativeShare}>
               {ui.btnNativeShare}
             </button>
           )}
-          <button type="button" className="btn" onClick={onOpenQr}>
+          <button type="button" className="btn" data-action="qr" onClick={onOpenQr}>
             {ui.btnShowQr}
           </button>
-          <button type="button" className="btn" onClick={onPrint}>
+          <button type="button" className="btn" data-action="print" onClick={onPrint}>
             {ui.btnPrintPdf}
           </button>
         </div>
@@ -213,29 +206,43 @@ export function ShareBar({
       )}
 
       <details className="share-backup-details">
-        <summary>{ui.backupSectionLabel}</summary>
-        <div className="share-backup-row">
+        <summary>{declutter.advancedShareDetailsTitle}</summary>
+        <div className="share-advanced-body">
           <div className="share-actions">
-            <button type="button" className="btn btn-sm" onClick={onExportBackup}>
-              {ui.btnExportBackup}
+            <button type="button" className="btn btn-sm" data-action="prompts" onClick={onOpenPrompts}>
+              {ui.btnPromptLibrary}
             </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => backupInputRef.current?.click()}
-            >
-              {ui.btnImportBackup}
+            <button type="button" className="btn btn-sm" data-action="export-json" onClick={onExportJson}>
+              {ui.btnExportJson}
             </button>
-            <input
-              ref={backupInputRef}
-              type="file"
-              accept=".json,application/json"
-              style={{ display: 'none' }}
-              aria-label={ui.btnImportBackup}
-              onChange={(e) => {
-                void handleBackupFileChange(e);
-              }}
-            />
+            <button type="button" className="btn btn-sm" data-action="import-json" onClick={onOpenImportJson}>
+              {ui.btnImportJson}
+            </button>
+          </div>
+          <div className="share-backup-row">
+            <span className="hint-text">{ui.backupSectionLabel}:</span>
+            <div className="share-actions">
+              <button type="button" className="btn btn-sm" onClick={onExportBackup}>
+                {ui.btnExportBackup}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => backupInputRef.current?.click()}
+              >
+                {ui.btnImportBackup}
+              </button>
+              <input
+                ref={backupInputRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: 'none' }}
+                aria-label={ui.btnImportBackup}
+                onChange={(e) => {
+                  void handleBackupFileChange(e);
+                }}
+              />
+            </div>
           </div>
         </div>
       </details>

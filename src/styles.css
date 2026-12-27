@@ -991,11 +991,27 @@ textarea:focus-visible {
 .slots-tab-header {
   background: var(--surface-subtle);
   padding: 8px 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
+}
+
+.slots-tab-header.slots-single-row {
+  padding: 6px 12px;
+}
+
+.slots-tab-header.slots-single-row .tab-item.active {
+  border-bottom-color: var(--border);
+  border-radius: var(--radius-sm);
 }
 
 .slots-tab-strip {
   padding-right: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .slots-tab-body {
@@ -1342,13 +1358,28 @@ textarea:focus-visible {
   color: var(--text-muted);
 }
 
+.share-advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
 .share-backup-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: 8px;
   padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.legal-notes-details > .issue-list {
+  padding: 0 12px 10px 28px;
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
 }
 
 .share-bar-title {

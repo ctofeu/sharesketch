@@ -18,6 +18,7 @@ import { buildScopedExportPayload } from '../domain/scopedExport';
 import { DEFAULT_SCENARIO_ID } from '../domain/types';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../domain/v2Types';
 import { LEGAL_CATALOG } from '../i18n/legalCatalog';
+import { getDeclutterLabels } from '../i18n/declutterLabels';
 import { SUPPORTED_LOCALES } from '../i18n/locale';
 import { UI_CATALOG } from '../i18n/uiCatalog';
 import { fetchEcbLatestRate } from '../services/ecbFxRates';
@@ -338,7 +339,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
       );
       expect(html).toContain(ui.chBreakdownTitle);
       expect(html).toContain(ui.spousalSketchChTwoStage);
-      expect(html).toContain(ui.warningsTitle.replace(/&/g, '&amp;'));
+      expect(html).toContain(getDeclutterLabels(locale).legalNotesDetailsTitle.replace(/&/g, '&amp;'));
       expect(html).toContain('CH-GE');
     }
 

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { type ExampleScenarioId } from '../domain/exampleScenarios';
 import { isV2RulesetLoaded, loadV2RulesetAdapter } from '../domain/rulesetRegistry';
 import { compareScenariosV2 } from '../domain/scenarioCompare';
 import type { LocalScenarioRecord } from '../domain/types';
@@ -24,7 +23,6 @@ interface ScenarioSlotsBarProps {
   onDeleteSlot: (slotId: string) => void;
   onUndo: () => void;
   onRedo: () => void;
-  onLoadExample: (id: ExampleScenarioId) => void;
 }
 
 function asV2Payload(payload: V2ScenarioPayload): V2ScenarioPayload {
@@ -55,7 +53,6 @@ export function ScenarioSlotsBar({
   onDeleteSlot,
   onUndo,
   onRedo,
-  onLoadExample,
 }: ScenarioSlotsBarProps) {
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareWithId, setCompareWithId] = useState<string>('');
@@ -104,9 +101,11 @@ export function ScenarioSlotsBar({
     return `${deltaA > 0 ? 'A→B ' : 'B→A '}${formatCurrency(Math.abs(deltaA), locale, cur)}`;
   };
 
+  const hasMultipleSlots = otherEntries.length > 0;
+
   return (
     <section className="slots-bar" aria-label={ui.slotsTitle}>
-      <div className="slots-tab-header">
+      <div className={`slots-tab-header${hasMultipleSlots ? '' : ' slots-single-row'}`}>
         <div className="tab-strip slots-tab-strip">
           <span className="tab-strip-label">{ui.slotsTitle}</span>
           <div className="tab-list-inner" role="tablist" aria-label={ui.slotsTitle}>
@@ -145,9 +144,7 @@ export function ScenarioSlotsBar({
             </button>
           )}
         </div>
-      </div>
 
-      <div className="slots-tab-body">
         <div className="slots-actions">
           <button
             type="button"
@@ -169,32 +166,7 @@ export function ScenarioSlotsBar({
           >
             ↷
           </button>
-          <input
-            type="text"
-            className="slot-label-input"
-            maxLength={MAX_SLOT_LABEL_LENGTH}
-            value={activeLabel}
-            placeholder={ui.slotLabelPlaceholder}
-            aria-label={ui.slotLabelAria}
-            onChange={(e) => onRenameActiveSlot(e.target.value)}
-          />
-          <select
-            className="header-select"
-            aria-label={ui.exampleSelectPlaceholder}
-            value=""
-            onChange={(e) => {
-              const val = e.target.value;
-              if (val === 'residenz' || val === 'wechselmodell' || val === 'patchwork') {
-                onLoadExample(val);
-              }
-            }}
-          >
-            <option value="">{ui.exampleSelectPlaceholder}</option>
-            <option value="residenz">{ui.exampleResidenz}</option>
-            <option value="wechselmodell">{ui.exampleWechselmodell}</option>
-            <option value="patchwork">{ui.examplePatchwork}</option>
-          </select>
-          {otherEntries.length > 0 && (
+          {hasMultipleSlots && (
             <button
               type="button"
               className={`btn btn-sm ${compareOpen ? 'btn-primary' : ''}`}
@@ -205,8 +177,23 @@ export function ScenarioSlotsBar({
             </button>
           )}
         </div>
+      </div>
 
-        {compareOpen && comparison && activeEntry && compareEntry && (
+      {hasMultipleSlots && (
+        <div className="slots-tab-body">
+          <div className="slots-actions">
+            <input
+              type="text"
+              className="slot-label-input"
+              maxLength={MAX_SLOT_LABEL_LENGTH}
+              value={activeLabel}
+              placeholder={ui.slotLabelPlaceholder}
+              aria-label={ui.slotLabelAria}
+              onChange={(e) => onRenameActiveSlot(e.target.value)}
+            />
+          </div>
+
+          {compareOpen && comparison && activeEntry && compareEntry && (
           <div className="compare-panel">
             <div className="compare-header">
               <strong>{ui.compareTitle}</strong>
@@ -304,6 +291,7 @@ export function ScenarioSlotsBar({
           </div>
         )}
       </div>
+      )}
     </section>
   );
 }

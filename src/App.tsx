@@ -1590,7 +1590,6 @@ export function App() {
         ui={ui}
         locale={locale}
         activeModelId={activeModelId}
-        primaryCountry={primaryCountry}
         normalizedLocalRegion={normalizedLocalRegion}
         storageBackend={storageBackend}
         detectedLocal={detectedLocal}
@@ -1674,17 +1673,6 @@ export function App() {
         onDeleteSlot={handleDeleteSlot}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        onLoadExample={(id: ExampleScenarioId) => {
-          commitDraftChange((prev) => {
-            const built = buildExampleScenario(id, prev.payload.modelId, prev.payload.year);
-            return {
-              ...prev,
-              countryPeriods: built.countryPeriods,
-              payload: built.payload,
-            };
-          });
-          setBanner({ tone: 'info', text: ui.statusExampleLoaded });
-        }}
       />
 
       <main id="main-content" className="main-grid">

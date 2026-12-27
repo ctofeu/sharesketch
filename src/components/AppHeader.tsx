@@ -9,7 +9,6 @@ interface AppHeaderProps {
   ui: UiCatalog;
   locale: Locale;
   activeModelId: RulesetModelId;
-  primaryCountry: string;
   normalizedLocalRegion?: string;
   storageBackend: StorageBackend | null;
   detectedLocal: LocalCountryDetection;
@@ -54,7 +53,6 @@ export function AppHeader({
   ui,
   locale,
   activeModelId,
-  primaryCountry,
   normalizedLocalRegion,
   storageBackend,
   detectedLocal,
@@ -86,24 +84,13 @@ export function AppHeader({
       <div className="brand-group">
         <div className="brand-title-row">
           <h1>{ui.appTitle}</h1>
-          <span className="badge badge-model">
-            {activeModelId} · {primaryCountry}
-          </span>
           {normalizedLocalRegion && (
             <span className="badge badge-local">
               {ui.localRegionBadgePrefix}: {normalizedLocalRegion}
             </span>
           )}
-          {storageBackend && (
-            <span
-              className={`badge ${
-                storageBackend === 'indexeddb' ? 'badge-local' : 'badge-memory'
-              }`}
-            >
-              {storageBackend === 'indexeddb'
-                ? ui.storageBadgeIndexedDb
-                : ui.storageBadgeMemory}
-            </span>
+          {storageBackend === 'memory' && (
+            <span className="badge badge-memory">{ui.storageBadgeMemory}</span>
           )}
         </div>
         <p className="brand-subtitle">{ui.appSubtitle}</p>
