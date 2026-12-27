@@ -1,3 +1,4 @@
+import { getManifestByModelId } from './countryRegistry';
 import type { V2RulesetCalculationResult } from './rulesetAdapter';
 import { canonicalizeV2Payload } from './v2Migration';
 import {
@@ -507,62 +508,7 @@ export function carryOverNationalToGeneric(
     }
   }
 
-  const countryCode =
-    payload.modelId === 'at_v1'
-      ? 'AT'
-      : payload.modelId === 'de_v1'
-        ? 'DE'
-        : payload.modelId === 'ch_v1'
-          ? 'CH'
-          : payload.modelId === 'li_v1'
-            ? 'LI'
-            : payload.modelId === 'lu_v1'
-              ? 'LU'
-              : payload.modelId === 'be_v1'
-                ? 'BE'
-                : payload.modelId === 'it_v1'
-                  ? 'IT'
-                  : payload.modelId === 'fr_v1'
-                    ? 'FR'
-                    : payload.modelId === 'nl_v1'
-                      ? 'NL'
-                      : payload.modelId === 'ie_v1'
-                        ? 'IE'
-                        : payload.modelId === 'mt_v1'
-                          ? 'MT'
-                          : payload.modelId === 'uk_v1'
-                            ? 'GB'
-                            : payload.modelId === 'us_v1'
-                              ? 'US'
-                              : payload.modelId === 'ca_v1'
-                                ? 'CA'
-                                : payload.modelId === 'au_v1'
-                                  ? 'AU'
-                                  : payload.modelId === 'es_v1'
-                                    ? 'ES'
-                                    : payload.modelId === 'nz_v1'
-                                      ? 'NZ'
-                                      : payload.modelId === 'dk_v1'
-                                        ? 'DK'
-                                        : payload.modelId === 'se_v1'
-                                          ? 'SE'
-                                          : payload.modelId === 'no_v1'
-                                            ? 'NO'
-                                            : payload.modelId === 'fi_v1'
-                                              ? 'FI'
-                                              : payload.modelId === 'is_v1'
-                                                ? 'IS'
-                                                : payload.modelId === 'hr_v1'
-                                                  ? 'HR'
-                                                  : payload.modelId === 'ba_v1'
-                                                    ? 'BA'
-                                                    : payload.modelId === 'rs_v1'
-                                                      ? 'RS'
-                                                      : payload.modelId === 'me_v1'
-                                                        ? 'ME'
-                                                        : payload.modelId === 'si_v1'
-                                                          ? 'SI'
-                                                          : payload.child.c;
+  const countryCode = getManifestByModelId(payload.modelId)?.country ?? payload.child.c;
 
   const nextChild: V2ScenarioPayload['child'] = {
     ...payload.child,

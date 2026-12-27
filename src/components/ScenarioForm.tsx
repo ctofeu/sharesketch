@@ -42,6 +42,9 @@ import { formatCurrency, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { CareShareControl } from './CareShareControl';
 import { MultiParentCareControl } from './MultiParentCareControl';
+import { CountryRegionSection } from './scenarioForm/CountryRegionSection';
+import { ParentCard } from './scenarioForm/ParentCard';
+import { SpousalTabPanel } from './scenarioForm/SpousalTabPanel';
 import { WheelNumberInput } from './WheelNumberInput';
 
 interface ScenarioFormProps {
@@ -1046,340 +1049,118 @@ export function ScenarioForm({
               </div>
 
               <div className="parent-grid">
-        <div
-          className={`parent-card parent-a ${hasExtraParents && !parentAIncluded ? 'inactive-parent' : ''} ${isParentACollapsed ? 'collapsed-parent' : ''}`}
-        >
-          <div className="parent-card-title-row">
-            <label className="parent-card-heading-label">
-              {hasExtraParents && (
-                <input
-                  type="checkbox"
-                  checked={parentAIncluded}
-                  disabled={parentAIncluded && activeChild.parentIds.length <= 2}
-                  aria-label={`${ui.participatingParentsLabel}: ${formatParentName('parent_a', locale)}`}
-                  onChange={(e) => handleToggleParentParticipation('parent_a', e.target.checked)}
-                />
-              )}
-              <h3 className="parent-card-title">{formatParentName('parent_a', locale)}</h3>
-            </label>
-            {hasExtraParents && (
-              <div className="parent-card-actions">
-                {!parentAIncluded && (
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    aria-expanded={!isParentACollapsed}
-                    aria-label={collapseToggleLabel(isParentACollapsed, formatParentName('parent_a', locale))}
-                    title={collapseToggleLabel(isParentACollapsed, formatParentName('parent_a', locale))}
-                    onClick={() => toggleInactiveParentExpanded('parent_a')}
-                  >
-                    {isParentACollapsed ? '▸' : '▾'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  aria-label={`${ui.btnRemoveParent} ${formatParentName('parent_a', locale)}`}
-                  title={ui.btnRemoveParent}
-                  onClick={() => onRemoveParent('parent_a')}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-          </div>
-          {isParentACollapsed ? (
-            <div className="parent-collapsed-meta">
-              <span>{fmt(payload.parents.a.netAnnual)}</span>
-              {hasMultipleChildren && (
-                <span>
-                  {' · '}
-                  {formatParentCashSummary(result.parentTotals.parent_a, locale, currency, ui)}
-                </span>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="field">
-                {renderNetFieldHeader('parent-a-net', 'parent_a')}
-                <WheelNumberInput
-                  id="parent-a-net"
-                  min={0}
-                  step={incomeInputPeriod === 'monthly' ? 50 : 100}
-                  shiftStep={incomeInputPeriod === 'monthly' ? 250 : 1000}
-                  decimals={incomeInputPeriod === 'monthly' ? 2 : 0}
-                  value={
-                    incomeInputPeriod === 'monthly'
-                      ? Math.round((payload.parents.a.netAnnual / 12) * 100) / 100
-                      : payload.parents.a.netAnnual
-                  }
-                  onValueChange={(next) =>
-                    onParentNetChange(
-                      'parent_a',
-                      incomeInputPeriod === 'monthly' ? Math.round(next * 12) : next,
-                    )
+                <ParentCard
+                  parentId="parent_a"
+                  parent={payload.parents.a}
+                  cardClass="parent-a"
+                  netInputId="parent-a-net"
+                  pctInputId="parent-a-pct"
+                  hasExtraParents={hasExtraParents}
+                  isIncluded={parentAIncluded}
+                  isCollapsed={isParentACollapsed}
+                  disableUncheck={parentAIncluded && activeChild.parentIds.length <= 2}
+                  hasMultipleChildren={hasMultipleChildren}
+                  activeChildLabel={activeChildLabel}
+                  isNationalModel={isNationalModel}
+                  incomeInputPeriod={incomeInputPeriod}
+                  pctValue={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
+                  contribution={activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0}
+                  totals={result.parentTotals.parent_a}
+                  locale={locale}
+                  currency={currency}
+                  ui={ui}
+                  fmt={fmt}
+                  collapseToggleLabel={collapseToggleLabel}
+                  formatParentCashSummary={formatParentCashSummary}
+                  renderNetFieldHeader={renderNetFieldHeader}
+                  renderIncomePeriodHint={renderIncomePeriodHint}
+                  renderNationalParentFields={renderNationalParentFields}
+                  onToggleParticipation={handleToggleParentParticipation}
+                  onToggleCollapsed={toggleInactiveParentExpanded}
+                  onRemoveParent={onRemoveParent}
+                  onNetChange={onParentNetChange}
+                  onPctChange={(pid, next) =>
+                    onChildPctChange(safeChildIndex, pid, clamp(next, 0, 100))
                   }
                 />
-                {renderIncomePeriodHint(payload.parents.a.netAnnual)}
-              </div>
-              {!isNationalModel && (
-                <div className="field">
-                  <label htmlFor="parent-a-pct">
-                    {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-                  </label>
-                  <WheelNumberInput
-                    id="parent-a-pct"
-                    min={0}
-                    max={100}
-                    step={0.5}
-                    decimals={1}
-                    value={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
-                    disabled={!parentAIncluded}
-                    onValueChange={(next) =>
-                      onChildPctChange(safeChildIndex, 'parent_a', clamp(next, 0, 100))
-                    }
-                  />
-                </div>
-              )}
-              {renderNationalParentFields('parent_a', payload.parents.a)}
-              <div className="parent-card-preview">
-                <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-                <strong>{fmt(activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0)}</strong>
-              </div>
-              {hasMultipleChildren && (
-                <div className="parent-card-preview">
-                  <span>{ui.cashSummaryAllChildren}</span>
-                  <strong>{formatParentCashSummary(result.parentTotals.parent_a, locale, currency, ui)}</strong>
-                </div>
-              )}
-            </>
-          )}
-        </div>
 
-        <div
-          className={`parent-card parent-b ${hasExtraParents && !parentBIncluded ? 'inactive-parent' : ''} ${isParentBCollapsed ? 'collapsed-parent' : ''}`}
-        >
-          <div className="parent-card-title-row">
-            <label className="parent-card-heading-label">
-              {hasExtraParents && (
-                <input
-                  type="checkbox"
-                  checked={parentBIncluded}
-                  disabled={parentBIncluded && activeChild.parentIds.length <= 2}
-                  aria-label={`${ui.participatingParentsLabel}: ${formatParentName('parent_b', locale)}`}
-                  onChange={(e) => handleToggleParentParticipation('parent_b', e.target.checked)}
-                />
-              )}
-              <h3 className="parent-card-title">{formatParentName('parent_b', locale)}</h3>
-            </label>
-            {hasExtraParents && (
-              <div className="parent-card-actions">
-                {!parentBIncluded && (
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    aria-expanded={!isParentBCollapsed}
-                    aria-label={collapseToggleLabel(isParentBCollapsed, formatParentName('parent_b', locale))}
-                    title={collapseToggleLabel(isParentBCollapsed, formatParentName('parent_b', locale))}
-                    onClick={() => toggleInactiveParentExpanded('parent_b')}
-                  >
-                    {isParentBCollapsed ? '▸' : '▾'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  aria-label={`${ui.btnRemoveParent} ${formatParentName('parent_b', locale)}`}
-                  title={ui.btnRemoveParent}
-                  onClick={() => onRemoveParent('parent_b')}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-          </div>
-          {isParentBCollapsed ? (
-            <div className="parent-collapsed-meta">
-              <span>{fmt(payload.parents.b.netAnnual)}</span>
-              {hasMultipleChildren && (
-                <span>
-                  {' · '}
-                  {formatParentCashSummary(result.parentTotals.parent_b, locale, currency, ui)}
-                </span>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="field">
-                {renderNetFieldHeader('parent-b-net', 'parent_b')}
-                <WheelNumberInput
-                  id="parent-b-net"
-                  min={0}
-                  step={incomeInputPeriod === 'monthly' ? 50 : 100}
-                  shiftStep={incomeInputPeriod === 'monthly' ? 250 : 1000}
-                  decimals={incomeInputPeriod === 'monthly' ? 2 : 0}
-                  value={
-                    incomeInputPeriod === 'monthly'
-                      ? Math.round((payload.parents.b.netAnnual / 12) * 100) / 100
-                      : payload.parents.b.netAnnual
-                  }
-                  onValueChange={(next) =>
-                    onParentNetChange(
-                      'parent_b',
-                      incomeInputPeriod === 'monthly' ? Math.round(next * 12) : next,
-                    )
+                <ParentCard
+                  parentId="parent_b"
+                  parent={payload.parents.b}
+                  cardClass="parent-b"
+                  netInputId="parent-b-net"
+                  pctInputId="parent-b-pct"
+                  hasExtraParents={hasExtraParents}
+                  isIncluded={parentBIncluded}
+                  isCollapsed={isParentBCollapsed}
+                  disableUncheck={parentBIncluded && activeChild.parentIds.length <= 2}
+                  hasMultipleChildren={hasMultipleChildren}
+                  activeChildLabel={activeChildLabel}
+                  isNationalModel={isNationalModel}
+                  incomeInputPeriod={incomeInputPeriod}
+                  pctValue={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
+                  contribution={activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0}
+                  totals={result.parentTotals.parent_b}
+                  locale={locale}
+                  currency={currency}
+                  ui={ui}
+                  fmt={fmt}
+                  collapseToggleLabel={collapseToggleLabel}
+                  formatParentCashSummary={formatParentCashSummary}
+                  renderNetFieldHeader={renderNetFieldHeader}
+                  renderIncomePeriodHint={renderIncomePeriodHint}
+                  renderNationalParentFields={renderNationalParentFields}
+                  onToggleParticipation={handleToggleParentParticipation}
+                  onToggleCollapsed={toggleInactiveParentExpanded}
+                  onRemoveParent={onRemoveParent}
+                  onNetChange={onParentNetChange}
+                  onPctChange={(pid, next) =>
+                    onChildPctChange(safeChildIndex, pid, clamp(next, 0, 100))
                   }
                 />
-                {renderIncomePeriodHint(payload.parents.b.netAnnual)}
-              </div>
-              {!isNationalModel && (
-                <div className="field">
-                  <label htmlFor="parent-b-pct">
-                    {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-                  </label>
-                  <WheelNumberInput
-                    id="parent-b-pct"
-                    min={0}
-                    max={100}
-                    step={0.5}
-                    decimals={1}
-                    value={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
-                    disabled={!parentBIncluded}
-                    onValueChange={(next) =>
-                      onChildPctChange(safeChildIndex, 'parent_b', clamp(next, 0, 100))
-                    }
-                  />
-                </div>
-              )}
-              {renderNationalParentFields('parent_b', payload.parents.b)}
-              <div className="parent-card-preview">
-                <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-                <strong>{fmt(activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0)}</strong>
-              </div>
-              {hasMultipleChildren && (
-                <div className="parent-card-preview">
-                  <span>{ui.cashSummaryAllChildren}</span>
-                  <strong>{formatParentCashSummary(result.parentTotals.parent_b, locale, currency, ui)}</strong>
-                </div>
-              )}
-            </>
-          )}
-        </div>
 
-        {(payload.extraParents ?? []).map((ep) => {
-          const isIncluded = activeChild.parentIds.includes(ep.id);
-          const isCollapsed = !isIncluded && !expandedInactiveParents[ep.id];
-          const epLabel = formatParentName(ep.id, locale);
-          return (
-            <div
-              key={ep.id}
-              className={`parent-card parent-extra ${!isIncluded ? 'inactive-parent' : ''} ${isCollapsed ? 'collapsed-parent' : ''}`}
-            >
-              <div className="parent-card-title-row">
-                <label className="parent-card-heading-label">
-                  <input
-                    type="checkbox"
-                    checked={isIncluded}
-                    disabled={isIncluded && activeChild.parentIds.length <= 2}
-                    aria-label={`${ui.participatingParentsLabel}: ${epLabel}`}
-                    onChange={(e) => handleToggleParentParticipation(ep.id, e.target.checked)}
-                  />
-                  <h3 className="parent-card-title">{epLabel}</h3>
-                </label>
-                <div className="parent-card-actions">
-                  {!isIncluded && (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      aria-expanded={!isCollapsed}
-                      aria-label={collapseToggleLabel(isCollapsed, epLabel)}
-                      title={collapseToggleLabel(isCollapsed, epLabel)}
-                      onClick={() => toggleInactiveParentExpanded(ep.id)}
-                    >
-                      {isCollapsed ? '▸' : '▾'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    aria-label={`${ui.btnRemoveParent} ${epLabel}`}
-                    title={ui.btnRemoveParent}
-                    onClick={() => onRemoveParent(ep.id)}
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-              {isCollapsed ? (
-                <div className="parent-collapsed-meta">
-                  <span>{fmt(ep.netAnnual)}</span>
-                  {hasMultipleChildren && (
-                    <span>
-                      {' · '}
-                      {formatParentCashSummary(result.parentTotals[ep.id], locale, currency, ui)}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div className="field">
-                    {renderNetFieldHeader(`${ep.id}-net`, ep.id)}
-                    <WheelNumberInput
-                      id={`${ep.id}-net`}
-                      min={0}
-                      step={incomeInputPeriod === 'monthly' ? 50 : 100}
-                      shiftStep={incomeInputPeriod === 'monthly' ? 250 : 1000}
-                      decimals={incomeInputPeriod === 'monthly' ? 2 : 0}
-                      value={
-                        incomeInputPeriod === 'monthly'
-                          ? Math.round((ep.netAnnual / 12) * 100) / 100
-                          : ep.netAnnual
-                      }
-                      onValueChange={(next) =>
-                        onParentNetChange(
-                          ep.id,
-                          incomeInputPeriod === 'monthly' ? Math.round(next * 12) : next,
-                        )
+                {(payload.extraParents ?? []).map((ep) => {
+                  const isIncluded = activeChild.parentIds.includes(ep.id);
+                  const isCollapsed = !isIncluded && !expandedInactiveParents[ep.id];
+                  return (
+                    <ParentCard
+                      key={ep.id}
+                      parentId={ep.id}
+                      parent={ep}
+                      cardClass="parent-extra"
+                      netInputId={`${ep.id}-net`}
+                      pctInputId={`${ep.id}-pct`}
+                      hasExtraParents={true}
+                      isIncluded={isIncluded}
+                      isCollapsed={isCollapsed}
+                      disableUncheck={isIncluded && activeChild.parentIds.length <= 2}
+                      hasMultipleChildren={hasMultipleChildren}
+                      activeChildLabel={activeChildLabel}
+                      isNationalModel={isNationalModel}
+                      incomeInputPeriod={incomeInputPeriod}
+                      pctValue={activeChild.parentPcts[ep.id] ?? ep.pct}
+                      contribution={activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0}
+                      totals={result.parentTotals[ep.id]}
+                      locale={locale}
+                      currency={currency}
+                      ui={ui}
+                      fmt={fmt}
+                      collapseToggleLabel={collapseToggleLabel}
+                      formatParentCashSummary={formatParentCashSummary}
+                      renderNetFieldHeader={renderNetFieldHeader}
+                      renderIncomePeriodHint={renderIncomePeriodHint}
+                      renderNationalParentFields={renderNationalParentFields}
+                      onToggleParticipation={handleToggleParentParticipation}
+                      onToggleCollapsed={toggleInactiveParentExpanded}
+                      onRemoveParent={onRemoveParent}
+                      onNetChange={onParentNetChange}
+                      onPctChange={(pid, next) =>
+                        onChildPctChange(safeChildIndex, pid, clamp(next, 0, 100))
                       }
                     />
-                    {renderIncomePeriodHint(ep.netAnnual)}
-                  </div>
-                  {!isNationalModel && (
-                    <div className="field">
-                      <label htmlFor={`${ep.id}-pct`}>
-                        {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
-                      </label>
-                      <WheelNumberInput
-                        id={`${ep.id}-pct`}
-                        min={0}
-                        max={100}
-                        step={0.5}
-                        decimals={1}
-                        value={activeChild.parentPcts[ep.id] ?? ep.pct}
-                        disabled={!isIncluded}
-                        onValueChange={(next) =>
-                          onChildPctChange(safeChildIndex, ep.id, clamp(next, 0, 100))
-                        }
-                      />
-                    </div>
-                  )}
-                  {renderNationalParentFields(ep.id, ep)}
-                  <div className="parent-card-preview">
-                    <span>{hasMultipleChildren ? `${ui.contributionPreview} (${activeChildLabel})` : ui.contributionPreview}</span>
-                    <strong>{fmt(activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0)}</strong>
-                  </div>
-                  {hasMultipleChildren && (
-                    <div className="parent-card-preview">
-                      <span>{ui.cashSummaryAllChildren}</span>
-                      <strong>{formatParentCashSummary(result.parentTotals[ep.id], locale, currency, ui)}</strong>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                  );
+                })}
+              </div>
 
       <label className="checkbox-label">
         <input
@@ -1536,438 +1317,58 @@ export function ScenarioForm({
             </>
           ) : (
             <>
-              <div className="parent-grid">
-                {allParents.map((p) => {
-                  const isIncluded = displayedSpouseIds.includes(p.id);
-                  const isCollapsed = hasExtraParents && !isIncluded && !expandedInactiveParents[p.id];
-                  const pLabel = formatParentName(p.id, locale);
-                  const pTotals = result.parentTotals[p.id];
-                  const cardTone =
-                    p.id === 'parent_a'
-                      ? 'parent-a'
-                      : p.id === 'parent_b'
-                        ? 'parent-b'
-                        : 'parent-extra';
-                  return (
-                    <div
-                      key={p.id}
-                      className={`parent-card ${cardTone} ${hasExtraParents && !isIncluded ? 'inactive-parent' : ''} ${isCollapsed ? 'collapsed-parent' : ''}`}
-                    >
-                      <div className="parent-card-title-row">
-                        <label className="parent-card-heading-label">
-                          {hasExtraParents && (
-                            <input
-                              type="checkbox"
-                              checked={isIncluded}
-                              disabled={isIncluded && displayedSpouseIds.length <= 1}
-                              aria-label={`${ui.spousalTabLabel}: ${pLabel}`}
-                              onChange={(e) =>
-                                handleToggleSpouseParticipation(p.id, e.target.checked)
-                              }
-                            />
-                          )}
-                          <h3 className="parent-card-title">{pLabel}</h3>
-                        </label>
-                        {hasExtraParents && (
-                          <div className="parent-card-actions">
-                            {!isIncluded && (
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                aria-expanded={!isCollapsed}
-                                aria-label={collapseToggleLabel(isCollapsed, pLabel)}
-                                title={collapseToggleLabel(isCollapsed, pLabel)}
-                                onClick={() => toggleInactiveParentExpanded(p.id)}
-                              >
-                                {isCollapsed ? '▸' : '▾'}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="btn btn-sm"
-                              aria-label={`${ui.btnRemoveParent} ${pLabel}`}
-                              title={ui.btnRemoveParent}
-                              onClick={() => onRemoveParent(p.id)}
-                            >
-                              ×
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      {isCollapsed ? (
-                        <div className="parent-collapsed-meta">
-                          <span>{fmt(p.netAnnual)}</span>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="field">
-                            {renderNetFieldHeader(`spousal-${p.id}-net`, p.id)}
-                            <WheelNumberInput
-                              id={`spousal-${p.id}-net`}
-                              min={0}
-                              step={100}
-                              shiftStep={1000}
-                              value={p.netAnnual}
-                              onValueChange={(next) => onParentNetChange(p.id, next)}
-                            />
-                          </div>
-                          <div className="parent-card-preview">
-                            <span>{ui.spousalChildDeductionLabel}</span>
-                            <strong>
-                              {fmt(pTotals?.totalChildContribution ?? 0)}
-                            </strong>
-                          </div>
-                          <div className="parent-card-preview">
-                            <span>{ui.spousalPostChildBaseLabel}</span>
-                            <strong>{fmt(pTotals?.postChildBase ?? 0)}</strong>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {pendingSingleSpouse && (
-                <div className="direct-child-notice" role="note">
-                  {ui.spousalSelectSecondHint}
-                </div>
-              )}
-
-              <div className="spousal-mode-row" role="group" aria-label={ui.spousalModeLabel}>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${spousalMode === 'income_diff_pct' ? 'btn-primary' : ''}`}
-                  onClick={() =>
-                    onUpdateSpousal(
-                      safeSpousalIndex,
-                      buildSpousalPatch({ mode: 'income_diff_pct' }),
-                    )
-                  }
-                >
-                  {isNationalModel ? ui.spousalNationalModeLabel : ui.spousalModeDiffPct}
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${spousalMode === 'manual' ? 'btn-primary' : ''}`}
-                  onClick={() =>
-                    onUpdateSpousal(safeSpousalIndex, buildSpousalPatch({ mode: 'manual' }))
-                  }
-                >
-                  {ui.spousalModeManual}
-                </button>
-              </div>
-
-              {spousalMode === 'manual' ? (
-                <div className="field-row-2">
-                  <div className="field">
-                    <label htmlFor="spousal-manual-amount">
-                      {ui.spousalManualAmountLabel} ({currency})
-                    </label>
-                    <input
-                      ref={spousalManualWheelRef}
-                      id="spousal-manual-amount"
-                      type="number"
-                      min={0}
-                      step={100}
-                      value={spousalManualAnnual}
-                      onChange={(e) =>
-                        onUpdateSpousal(
-                          safeSpousalIndex,
-                          buildSpousalPatch({
-                            mode: 'manual',
-                            manualAnnual: Math.max(0, Number(e.target.value) || 0),
-                          }),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="spousal-manual-payer">{ui.spousalManualPayerLabel}</label>
-                    <select
-                      id="spousal-manual-payer"
-                      value={spousalManualPayer}
-                      onChange={(e) =>
-                        onUpdateSpousal(
-                          safeSpousalIndex,
-                          buildSpousalPatch({
-                            mode: 'manual',
-                            manualPayer: e.target.value,
-                          }),
-                        )
-                      }
-                    >
-                      <option value={spouseFirst}>{spouseFlowAToBLabel}</option>
-                      <option value={spouseSecond}>{spouseFlowBToALabel}</option>
-                    </select>
-                  </div>
-                </div>
-              ) : isNationalModel ? (
-                <div className="direct-child-notice" role="note">
-                  <strong>
-                    {activeSpousalResult?.sketchCode === 'at_33'
-                      ? ui.spousalSketchAt33
-                      : activeSpousalResult?.sketchCode === 'at_40'
-                        ? ui.spousalSketchAt40
-                        : activeSpousalResult?.sketchCode === 'de_45'
-                          ? ui.spousalSketchDe45
-                          : activeSpousalResult?.sketchCode === 'de_50'
-                            ? ui.spousalSketchDe50
-                            : activeSpousalResult?.sketchCode === 'li_33'
-                              ? ui.spousalSketchLi33
-                              : activeSpousalResult?.sketchCode === 'li_40'
-                                ? ui.spousalSketchLi40
-                                : activeSpousalResult?.sketchCode === 'lu_33'
-                                  ? ui.spousalSketchLu33
-                                  : activeSpousalResult?.sketchCode === 'be_33'
-                                    ? ui.spousalSketchBe33
-                                    : activeSpousalResult?.sketchCode === 'it_30'
-                                      ? ui.spousalSketchIt30
-                                      : activeSpousalResult?.sketchCode === 'fr_30'
-                                        ? ui.spousalSketchFr30
-                                        : activeSpousalResult?.sketchCode === 'nl_30'
-                                          ? ui.spousalSketchNl30
-                                          : activeSpousalResult?.sketchCode === 'ie_30'
-                                            ? ui.spousalSketchIe30
-                                            : activeSpousalResult?.sketchCode === 'mt_30'
-                                              ? ui.spousalSketchMt30
-                                              : activeSpousalResult?.sketchCode === 'uk_30'
-                                                ? ui.spousalSketchUk30
-                                                : activeSpousalResult?.sketchCode === 'us_30'
-                                                  ? ui.spousalSketchUs30
-                                                : activeSpousalResult?.sketchCode === 'ca_30'
-                                                  ? ui.spousalSketchCa30
-                                                  : activeSpousalResult?.sketchCode === 'au_30'
-                                                    ? ui.spousalSketchAu30
-                                                    : activeSpousalResult?.sketchCode === 'es_30'
-                                                      ? ui.spousalSketchEs30
-                                                      : activeSpousalResult?.sketchCode === 'nz_30'
-                                                        ? ui.spousalSketchNz30
-                                                        : activeSpousalResult?.sketchCode === 'dk_30'
-                                                          ? ui.spousalSketchDk30
-                                                          : activeSpousalResult?.sketchCode === 'se_30'
-                                                            ? ui.spousalSketchSe30
-                                                            : activeSpousalResult?.sketchCode === 'no_30'
-                                                              ? ui.spousalSketchNo30
-                                                              : activeSpousalResult?.sketchCode === 'fi_30'
-                                                                ? ui.spousalSketchFi30
-                                                                : activeSpousalResult?.sketchCode === 'is_30'
-                                                                  ? ui.spousalSketchIs30
-                                                                  : activeSpousalResult?.sketchCode === 'hr_30'
-                                                                    ? ui.spousalSketchHr30
-                                                                    : activeSpousalResult?.sketchCode === 'ba_30'
-                                                                      ? ui.spousalSketchBa30
-                                                                      : activeSpousalResult?.sketchCode === 'rs_30'
-                                                                        ? ui.spousalSketchRs30
-                                                                        : activeSpousalResult?.sketchCode === 'me_30'
-                                                                          ? ui.spousalSketchMe30
-                                                                          : activeSpousalResult?.sketchCode === 'si_30'
-                                                                            ? ui.spousalSketchSi30
-                                                                            : ui.spousalSketchChTwoStage}
-                  </strong>
-                  <p className="hint-text" style={{ margin: '4px 0 0' }}>
-                    {formatParentName(spouseFirst, locale)}:{' '}
-                    {fmt(activeSpousalResult?.postChildBaseA ?? 0)} ·{' '}
-                    {formatParentName(spouseSecond, locale)}:{' '}
-                    {fmt(activeSpousalResult?.postChildBaseB ?? 0)}
-                  </p>
-                  <p className="hint-text" style={{ margin: '4px 0 0' }}>
-                    {ui.spousalNationalSwitchManualHint}
-                  </p>
-                </div>
-              ) : (
-                <div className="field">
-                  <label htmlFor="spousal-diff-pct">{ui.spousalDiffPctLabel}</label>
-                  <input
-                    ref={spousalDiffWheelRef}
-                    id="spousal-diff-pct"
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={0.5}
-                    value={spousalDiffPct}
-                    onChange={(e) =>
-                      onUpdateSpousal(
-                        safeSpousalIndex,
-                        buildSpousalPatch({
-                          mode: 'income_diff_pct',
-                          diffPct: clamp(Number(e.target.value) || 0, 0, 100),
-                        }),
-                      )
-                    }
-                  />
-                  <div className="gn-quick-add" style={{ paddingTop: 4 }}>
-                    <span className="hint-text">{ui.spousalDiffPresetsLabel}</span>
-                    {[33, 40, 45].map((pct) => (
-                      <button
-                        key={pct}
-                        type="button"
-                        className={`btn btn-sm ${spousalDiffPct === pct ? 'btn-primary' : ''}`}
-                        onClick={() =>
-                          onUpdateSpousal(
-                            safeSpousalIndex,
-                            buildSpousalPatch({
-                              mode: 'income_diff_pct',
-                              diffPct: pct,
-                            }),
-                          )
-                        }
-                      >
-                        {pct} %
-                      </button>
-                    ))}
-                  </div>
-                  <p className="hint-text">
-                    {formatParentName(spouseFirst, locale)}:{' '}
-                    {fmt(activeSpousalResult?.postChildBaseA ?? 0)} ·{' '}
-                    {formatParentName(spouseSecond, locale)}:{' '}
-                    {fmt(activeSpousalResult?.postChildBaseB ?? 0)}
-                  </p>
-                </div>
-              )}
-
-              <p className="hint-text">{ui.spousalDisclaimerNote}</p>
+              <SpousalTabPanel
+                allParents={allParents}
+                parentTotals={result.parentTotals}
+                displayedSpouseIds={displayedSpouseIds}
+                hasExtraParents={hasExtraParents}
+                expandedInactiveParents={expandedInactiveParents}
+                pendingSingleSpouse={Boolean(pendingSingleSpouse)}
+                safeSpousalIndex={safeSpousalIndex}
+                spousalMode={spousalMode}
+                spousalManualAnnual={spousalManualAnnual}
+                spousalManualPayer={spousalManualPayer}
+                spousalDiffPct={spousalDiffPct}
+                spouseFirst={spouseFirst}
+                spouseSecond={spouseSecond}
+                spouseFlowAToBLabel={spouseFlowAToBLabel}
+                spouseFlowBToALabel={spouseFlowBToALabel}
+                isNationalModel={isNationalModel}
+                activeSpousalResult={activeSpousalResult}
+                currency={currency}
+                locale={locale}
+                ui={ui}
+                fmt={fmt}
+                spousalManualWheelRef={spousalManualWheelRef}
+                spousalDiffWheelRef={spousalDiffWheelRef}
+                collapseToggleLabel={collapseToggleLabel}
+                renderNetFieldHeader={renderNetFieldHeader}
+                buildSpousalPatch={buildSpousalPatch}
+                onToggleSpouseParticipation={handleToggleSpouseParticipation}
+                onToggleInactiveParentExpanded={toggleInactiveParentExpanded}
+                onRemoveParent={onRemoveParent}
+                onParentNetChange={onParentNetChange}
+                onUpdateSpousal={onUpdateSpousal}
+              />
             </>
           )}
         </div>
       </div>
 
-      {hasActiveRegionalEffect && (
-        <div className="inline-region-bar">{renderRegionField()}</div>
-      )}
-
-      <details className="country-details">
-        <summary>{ui.countrySectionTitle}</summary>
-        <div className="country-details-body">
-          <p className="hint-text">{ui.countrySectionHint}</p>
-
-          <div className={hasActiveRegionalEffect ? 'field' : 'field-row-2'}>
-            <div className="field">
-              <label htmlFor="country-primary">{ui.primaryCountryLabel}</label>
-              {isNationalModel ? (
-                <div className="static-value-box">
-                  {period1[0]} · {currency}
-                </div>
-              ) : (
-                <div className="gn-country-currency-pair">
-                  <input
-                    id="country-primary"
-                    type="text"
-                    maxLength={2}
-                    value={period1[0]}
-                    placeholder="AT"
-                    onChange={(e) => handlePrimaryCountryChange(e.target.value)}
-                  />
-                  {onCurrencyChange && (
-                    <select
-                      aria-label={ui.scenarioCurrencyLabel}
-                      value={currency}
-                      onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
-                    >
-                      <option value="EUR">EUR</option>
-                      <option value="CHF">CHF</option>
-                      <option value="GBP">GBP</option>
-                      <option value="USD">USD</option>
-                      <option value="CAD">CAD</option>
-                      <option value="AUD">AUD</option>
-                      <option value="NZD">NZD</option>
-                      <option value="DKK">DKK</option>
-                      <option value="SEK">SEK</option>
-                      <option value="NOK">NOK</option>
-                      <option value="ISK">ISK</option>
-                      <option value="BAM">BAM</option>
-                      <option value="RSD">RSD</option>
-                    </select>
-                  )}
-                </div>
-              )}
-              {isNationalModel && <span className="hint-text">{ui.countryLockedHint}</span>}
-            </div>
-
-            {!hasActiveRegionalEffect && renderRegionField()}
-          </div>
-
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={hasMidYearSwitch}
-              onChange={(e) => handleToggleMidYear(e.target.checked)}
-            />
-            {ui.midYearSwitchToggle}
-          </label>
-          <p className="hint-text" style={{ margin: 0 }}>{ui.midYearSwitchExplanation}</p>
-
-          {hasMidYearSwitch && (
-            <>
-              <div className="period-grid">
-                <div className="field">
-                  <label htmlFor="cp1-country">{ui.period1Label}</label>
-                  <input
-                    id="cp1-country"
-                    type="text"
-                    maxLength={2}
-                    value={period1[0]}
-                    onChange={(e) => handlePeriodUpdate(0, 0, e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="cp1-from">{ui.fromMonthLabel}</label>
-                  <input
-                    id="cp1-from"
-                    type="text"
-                    placeholder="2026-01"
-                    value={period1[1] ?? ''}
-                    onChange={(e) => handlePeriodUpdate(0, 1, e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="cp1-to">{ui.toMonthLabel}</label>
-                  <input
-                    id="cp1-to"
-                    type="text"
-                    placeholder="2026-06"
-                    value={period1[2] ?? ''}
-                    onChange={(e) => handlePeriodUpdate(0, 2, e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="period-grid">
-                <div className="field">
-                  <label htmlFor="cp2-country">{ui.period2Label}</label>
-                  <input
-                    id="cp2-country"
-                    type="text"
-                    maxLength={2}
-                    value={period2[0]}
-                    onChange={(e) => handlePeriodUpdate(1, 0, e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="cp2-from">{ui.fromMonthLabel}</label>
-                  <input
-                    id="cp2-from"
-                    type="text"
-                    placeholder="2026-07"
-                    value={period2[1] ?? ''}
-                    onChange={(e) => handlePeriodUpdate(1, 1, e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="cp2-to">{ui.toMonthLabel}</label>
-                  <input
-                    id="cp2-to"
-                    type="text"
-                    placeholder="2026-12"
-                    value={period2[2] ?? ''}
-                    onChange={(e) => handlePeriodUpdate(1, 2, e.target.value)}
-                  />
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      </details>
+      <CountryRegionSection
+        ui={ui}
+        currency={currency}
+        isNationalModel={isNationalModel}
+        hasActiveRegionalEffect={hasActiveRegionalEffect}
+        hasMidYearSwitch={hasMidYearSwitch}
+        period1={period1}
+        period2={period2}
+        renderRegionField={renderRegionField}
+        onPrimaryCountryChange={handlePrimaryCountryChange}
+        onCurrencyChange={onCurrencyChange}
+        onToggleMidYear={handleToggleMidYear}
+        onPeriodUpdate={handlePeriodUpdate}
+      />
     </section>
   );
 }

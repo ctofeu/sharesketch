@@ -5,6 +5,8 @@ import {
   type ParsedPresetHash,
 } from './codec/presetHash';
 import { decodeShareV2Hash, encodeShareV2Url, exportScenarioV2Json } from './codec/v2ShareCodec';
+import { AppHeader } from './components/AppHeader';
+import { CountryHintBanner } from './components/CountryHintBanner';
 import { PrintSummarySheet } from './components/PrintSummarySheet';
 import { ResultPanel } from './components/ResultPanel';
 import { ScenarioForm } from './components/ScenarioForm';
@@ -29,13 +31,13 @@ const QrModal = lazy(() =>
 );
 import { getImprintLinkLabel } from './i18n/imprintLabel';
 import { computeNextAgeTransitions } from './domain/ageTransitions';
-import { NEW_EU_COUNTRY_MANIFESTS } from './domain/countryRegistry';
+import { getManifestByModelId, getManifestCurrencyForCountry } from './domain/countryRegistry';
+import { buildLocalRecord, getBaseUrlWithoutHash, withCompactedCountryV2 } from './domain/draftHelpers';
+import { buildGrossNetContextForParent } from './domain/grossNet/contextBuilder';
 import { buildExampleScenario, type ExampleScenarioId } from './domain/exampleScenarios';
 import { computeSpecialNeedsSummary } from './domain/specialNeeds';
 import {
-  compactCountryForPayload,
   expandCountryFromPayload,
-  normalizeCountryPeriods,
   normalizeRegionCode,
 } from './domain/countryPeriods';
 import type { RulesetModelId } from './domain/v2Types';
@@ -69,11 +71,9 @@ import {
 } from './domain/v2Mutations';
 import {
   createDefaultGrossNetInput,
-  type GrossNetCountry,
   type GrossNetInput,
   type GrossNetScenarioContext,
 } from './domain/grossNet/types';
-import { deriveAgeInfoForYear } from './domain/birthDate';
 import {
   getAllV2Children,
   createDefaultV2Scenario,
@@ -107,7 +107,7 @@ import {
   readCountryHintDismissed,
   writeCountryHintDismissed,
 } from './i18n/detectCountry';
-import { detectInitialLocale, SUPPORTED_LOCALES, writeStoredLocale, type Locale } from './i18n/locale';
+import { detectInitialLocale, writeStoredLocale, type Locale } from './i18n/locale';
 import {
   applyThemeToDocument,
   readStoredTheme,
@@ -139,78 +139,6 @@ interface StatusBanner {
   tone: 'info' | 'ok' | 'warn' | 'error';
   text: string;
   actionKind?: 'undo' | 'reload_store';
-}
-
-function withCompactedCountryV2(
-  base: V2ScenarioPayload,
-  periods: readonly CountryPeriod[],
-): V2ScenarioPayload {
-  const compacted = compactCountryForPayload(periods, DEFAULT_COUNTRY);
-  const child: V2ScenarioPayload['child'] = {
-    id: base.child.id,
-    careShareA: base.child.careShareA,
-  };
-  if (base.child.ageBracket !== undefined) child.ageBracket = base.child.ageBracket;
-  if (base.child.birth !== undefined) child.birth = base.child.birth;
-  if (base.child.payoutMode === 'direct_to_child') child.payoutMode = 'direct_to_child';
-  if (base.child.parentShares) child.parentShares = { ...base.child.parentShares };
-  if (base.child.parentPcts) child.parentPcts = { ...base.child.parentPcts };
-  if (base.child.ownIncomeAnnual !== undefined) child.ownIncomeAnnual = base.child.ownIncomeAnnual;
-  if (base.child.childcareCostAnnual !== undefined) child.childcareCostAnnual = base.child.childcareCostAnnual;
-  if (base.child.specialNeedsAnnual !== undefined) child.specialNeedsAnnual = base.child.specialNeedsAnnual;
-  if (base.child.benefitRecipient !== undefined) child.benefitRecipient = base.child.benefitRecipient;
-  if (base.child.taxCreditRecipient !== undefined && base.child.taxCreditRecipient !== 'split') {
-    child.taxCreditRecipient = base.child.taxCreditRecipient;
-  }
-  if (compacted.c !== undefined) child.c = compacted.c;
-  if (compacted.cp !== undefined) child.cp = compacted.cp;
-  return {
-    v: 2,
-    modelId: base.modelId,
-    year: base.year,
-    ...(base.currency ? { currency: base.currency } : {}),
-    ...(base.childBenefitsPoolMode === true ? { childBenefitsPoolMode: true } : {}),
-    child,
-    ...(base.children && base.children.length > 0 ? { children: base.children } : {}),
-    parents: {
-      a: { ...base.parents.a },
-      b: { ...base.parents.b },
-    },
-    ...(base.extraParents && base.extraParents.length > 0
-      ? { extraParents: base.extraParents }
-      : {}),
-    ...(base.spousal?.enabled ? { spousal: { ...base.spousal } } : {}),
-    ...(base.extraSpousals && base.extraSpousals.length > 0
-      ? { extraSpousals: base.extraSpousals.map((s) => ({ ...s })) }
-      : {}),
-  };
-}
-
-function buildLocalRecord(
-  id: string,
-  payload: V2ScenarioPayload,
-  countryPeriods: readonly CountryPeriod[],
-  localRegion: string,
-  localLabel: string,
-): LocalScenarioRecord {
-  const region = normalizeRegionCode(localRegion);
-  const label = sanitizeSlotLabel(localLabel);
-  return {
-    id,
-    updatedAt: Date.now(),
-    payload,
-    localMeta: {
-      countryPeriods: normalizeCountryPeriods(countryPeriods),
-      ...(label ? { label } : {}),
-      ...(region ? { region } : {}),
-    },
-  };
-}
-
-function getBaseUrlWithoutHash(): string {
-  const url = new URL(window.location.href);
-  url.hash = '';
-  return url.toString();
 }
 
 export function App() {
@@ -795,209 +723,16 @@ export function App() {
   }, [activeSlotId, refreshSavedGrossNetIds]);
 
   const buildGrossNetContext = useCallback(
-    (parentId: string): GrossNetScenarioContext => {
-      const countryRaw: string =
-        payload.modelId === 'at_v1'
-          ? 'AT'
-          : payload.modelId === 'de_v1'
-            ? 'DE'
-            : payload.modelId === 'ch_v1'
-              ? 'CH'
-              : payload.modelId === 'li_v1'
-                ? 'LI'
-                : payload.modelId === 'fr_v1'
-                  ? 'FR'
-                  : payload.modelId === 'nl_v1'
-                    ? 'NL'
-                    : payload.modelId === 'uk_v1'
-                      ? 'UK'
-                      : payload.modelId === 'us_v1'
-                        ? 'US'
-                        : payload.modelId === 'ca_v1'
-                          ? 'CA'
-                          : payload.modelId === 'au_v1'
-                            ? 'AU'
-                            : payload.modelId === 'nz_v1'
-                              ? 'NZ'
-                              : payload.modelId === 'es_v1'
-                                ? 'ES'
-                                : payload.modelId === 'dk_v1'
-                                  ? 'DK'
-                                  : payload.modelId === 'se_v1'
-                                    ? 'SE'
-                                    : payload.modelId === 'no_v1'
-                                      ? 'NO'
-                                      : payload.modelId === 'fi_v1'
-                                        ? 'FI'
-                                        : payload.modelId === 'be_v1'
-                                          ? 'BE'
-                                          : payload.modelId === 'it_v1'
-                                            ? 'IT'
-                                            : payload.modelId === 'lu_v1'
-                                              ? 'LU'
-                                              : payload.modelId === 'ie_v1'
-                                                ? 'IE'
-                                                : payload.modelId === 'mt_v1'
-                                                  ? 'MT'
-                                                  : payload.modelId === 'is_v1'
-                                                    ? 'IS'
-                                                    : payload.modelId === 'hr_v1'
-                                                      ? 'HR'
-                                                      : payload.modelId === 'ba_v1'
-                                                        ? 'BA'
-                                                        : payload.modelId === 'rs_v1'
-                                                          ? 'RS'
-                                                          : payload.modelId === 'me_v1'
-                                                            ? 'ME'
-                                                            : payload.modelId === 'si_v1'
-                                                              ? 'SI'
-                                                              : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY;
-      const country: GrossNetCountry =
-        countryRaw === 'DE'
-          ? 'DE'
-          : countryRaw === 'CH'
-            ? 'CH'
-            : countryRaw === 'LI'
-              ? 'LI'
-              : countryRaw === 'FR'
-                ? 'FR'
-                : countryRaw === 'NL'
-                  ? 'NL'
-                  : countryRaw === 'UK' || countryRaw === 'GB'
-                    ? 'UK'
-                    : countryRaw === 'US'
-                      ? 'US'
-                      : countryRaw === 'CA'
-                        ? 'CA'
-                        : countryRaw === 'AU'
-                          ? 'AU'
-                          : countryRaw === 'NZ'
-                            ? 'NZ'
-                            : countryRaw === 'ES'
-                              ? 'ES'
-                              : countryRaw === 'DK'
-                                ? 'DK'
-                                : countryRaw === 'SE'
-                                  ? 'SE'
-                                  : countryRaw === 'NO'
-                                    ? 'NO'
-                                    : countryRaw === 'FI'
-                                      ? 'FI'
-                                      : countryRaw === 'BE'
-                                        ? 'BE'
-                                        : countryRaw === 'IT'
-                                          ? 'IT'
-                                          : countryRaw === 'LU'
-                                            ? 'LU'
-                                            : countryRaw === 'IE'
-                                              ? 'IE'
-                                              : countryRaw === 'MT'
-                                                ? 'MT'
-                                                : countryRaw === 'IS'
-                                                  ? 'IS'
-                                                  : countryRaw === 'HR'
-                                                    ? 'HR'
-                                                    : countryRaw === 'BA'
-                                                      ? 'BA'
-                                                      : countryRaw === 'RS'
-                                                        ? 'RS'
-                                                        : countryRaw === 'ME'
-                                                          ? 'ME'
-                                                          : countryRaw === 'SI'
-                                                            ? 'SI'
-                                                            : 'AT';
-
-      const children = getAllV2Children(payload);
-      let childrenUnder18Count = 0;
-      let children18PlusCount = 0;
-      let isPrimaryCarerAnyChild = false;
-      for (const ch of children) {
-        if (!ch.parentIds.includes(parentId)) continue;
-        const share = ch.parentShares[parentId] ?? 0;
-        if (share >= 0.5) isPrimaryCarerAnyChild = true;
-        if (ch.birth) {
-          const info = deriveAgeInfoForYear(ch.birth, payload.year);
-          if (info && info.ageAtYearEnd >= 18) children18PlusCount += 1;
-          else childrenUnder18Count += 1;
-        } else if (ch.ageBracket === '19+') {
-          children18PlusCount += 1;
-        } else {
-          childrenUnder18Count += 1;
-        }
-      }
-
-      const totals = v2Result.parentTotals[parentId];
-      const isCashPayerAnyChild = Boolean(totals && totals.totalCashOutgoing > 0);
-
-      return {
+    (parentId: string): GrossNetScenarioContext =>
+      buildGrossNetContextForParent({
         slotId: activeSlotId,
         parentId,
-        country,
-        scenarioCountry:
-          payload.modelId === 'at_v1'
-            ? 'AT'
-            : payload.modelId === 'de_v1'
-              ? 'DE'
-              : payload.modelId === 'ch_v1'
-                ? 'CH'
-                : payload.modelId === 'li_v1'
-                  ? 'LI'
-                  : payload.modelId === 'lu_v1'
-                    ? 'LU'
-                    : payload.modelId === 'be_v1'
-                      ? 'BE'
-                      : payload.modelId === 'it_v1'
-                        ? 'IT'
-                        : payload.modelId === 'fr_v1'
-                          ? 'FR'
-                          : payload.modelId === 'nl_v1'
-                            ? 'NL'
-                            : payload.modelId === 'ie_v1'
-                              ? 'IE'
-                              : payload.modelId === 'mt_v1'
-                                ? 'MT'
-                                : payload.modelId === 'uk_v1'
-                                  ? 'GB'
-                                  : payload.modelId === 'us_v1'
-                                    ? 'US'
-                                : payload.modelId === 'ca_v1'
-                                  ? 'CA'
-                                  : payload.modelId === 'au_v1'
-                                    ? 'AU'
-                                    : payload.modelId === 'es_v1'
-                                      ? 'ES'
-                                      : payload.modelId === 'nz_v1'
-                                        ? 'NZ'
-                                        : payload.modelId === 'dk_v1'
-                                          ? 'DK'
-                                          : payload.modelId === 'se_v1'
-                                            ? 'SE'
-                                            : payload.modelId === 'no_v1'
-                                              ? 'NO'
-                                              : payload.modelId === 'fi_v1'
-                                                ? 'FI'
-                                                : payload.modelId === 'is_v1'
-                                                  ? 'IS'
-                                                  : payload.modelId === 'hr_v1'
-                                                    ? 'HR'
-                                                    : payload.modelId === 'ba_v1'
-                                                      ? 'BA'
-                                                      : payload.modelId === 'rs_v1'
-                                                        ? 'RS'
-                                                        : payload.modelId === 'me_v1'
-                                                          ? 'ME'
-                                                          : payload.modelId === 'si_v1'
-                                                            ? 'SI'
-                                                            : countryPeriods[0]?.[0] ?? payload.child.c ?? DEFAULT_COUNTRY,
-        year: payload.year,
-        currency: activeCurrency,
-        ...(normalizedLocalRegion ? { localRegion: normalizedLocalRegion } : {}),
-        childrenUnder18Count,
-        children18PlusCount,
-        isPrimaryCarerAnyChild,
-        isCashPayerAnyChild,
-      };
-    },
+        payload,
+        countryPeriods,
+        activeCurrency,
+        localRegion: normalizedLocalRegion,
+        parentTotals: v2Result.parentTotals,
+      }),
     [activeCurrency, activeSlotId, countryPeriods, normalizedLocalRegion, payload, v2Result.parentTotals],
   );
 
@@ -1053,73 +788,12 @@ export function App() {
     const prevModelId = payload.modelId;
     const prevIsNational = prevModelId !== 'generic_v1';
     const prevCurrency = activeCurrency;
+    const modelManifest = getManifestByModelId(modelId);
     const nextCurrency: CurrencyCode =
-      modelId === 'ch_v1' || modelId === 'li_v1'
-        ? 'CHF'
-        : modelId === 'uk_v1'
-          ? 'GBP'
-          : modelId === 'us_v1'
-            ? 'USD'
-            : modelId === 'ca_v1'
-              ? 'CAD'
-              : modelId === 'au_v1'
-                ? 'AUD'
-                : modelId === 'nz_v1'
-                  ? 'NZD'
-                  : modelId === 'dk_v1'
-                    ? 'DKK'
-                    : modelId === 'se_v1'
-                      ? 'SEK'
-                      : modelId === 'no_v1'
-                        ? 'NOK'
-                        : modelId === 'is_v1'
-                          ? 'ISK'
-                          : modelId === 'ba_v1'
-                            ? 'BAM'
-                            : modelId === 'rs_v1'
-                              ? 'RSD'
-                              : modelId === 'at_v1' ||
-                              modelId === 'de_v1' ||
-                              modelId === 'lu_v1' ||
-                              modelId === 'be_v1' ||
-                              modelId === 'it_v1' ||
-                              modelId === 'fr_v1' ||
-                              modelId === 'nl_v1' ||
-                              modelId === 'ie_v1' ||
-                              modelId === 'mt_v1' ||
-                              modelId === 'es_v1' ||
-                              modelId === 'fi_v1' ||
-                              modelId === 'hr_v1' ||
-                              modelId === 'me_v1' ||
-                              modelId === 'si_v1'
-                            ? 'EUR'
-                            : prevIsNational
-                              ? prevCurrency
-                              : countryPeriods[0]?.[0] === 'CH' || countryPeriods[0]?.[0] === 'LI'
-                                ? 'CHF'
-                                : countryPeriods[0]?.[0] === 'GB'
-                                  ? 'GBP'
-                                  : countryPeriods[0]?.[0] === 'US'
-                                    ? 'USD'
-                                    : countryPeriods[0]?.[0] === 'CA'
-                                      ? 'CAD'
-                                      : countryPeriods[0]?.[0] === 'AU'
-                                        ? 'AUD'
-                                        : countryPeriods[0]?.[0] === 'NZ'
-                                          ? 'NZD'
-                                          : countryPeriods[0]?.[0] === 'DK'
-                                            ? 'DKK'
-                                            : countryPeriods[0]?.[0] === 'SE'
-                                              ? 'SEK'
-                                              : countryPeriods[0]?.[0] === 'NO'
-                                                ? 'NOK'
-                                                : countryPeriods[0]?.[0] === 'IS'
-                                                  ? 'ISK'
-                                                  : countryPeriods[0]?.[0] === 'BA'
-                                                    ? 'BAM'
-                                                    : countryPeriods[0]?.[0] === 'RS'
-                                                      ? 'RSD'
-                                                      : 'EUR';
+      modelManifest?.currency ??
+      (prevIsNational
+        ? prevCurrency
+        : getManifestCurrencyForCountry(countryPeriods[0]?.[0]) ?? 'EUR');
     const hasNonZeroIncome = getAllV2Parents(payload).some((p) => p.netAnnual > 0);
 
     commitDraftChange((prev) => {
@@ -1137,62 +811,7 @@ export function App() {
         };
       }
 
-      const nextCountry =
-        modelId === 'at_v1'
-          ? 'AT'
-          : modelId === 'de_v1'
-            ? 'DE'
-            : modelId === 'ch_v1'
-              ? 'CH'
-              : modelId === 'li_v1'
-                ? 'LI'
-                : modelId === 'lu_v1'
-                  ? 'LU'
-                  : modelId === 'be_v1'
-                    ? 'BE'
-                    : modelId === 'it_v1'
-                      ? 'IT'
-                      : modelId === 'fr_v1'
-                        ? 'FR'
-                        : modelId === 'nl_v1'
-                          ? 'NL'
-                          : modelId === 'ie_v1'
-                            ? 'IE'
-                            : modelId === 'mt_v1'
-                              ? 'MT'
-                              : modelId === 'uk_v1'
-                                ? 'GB'
-                                : modelId === 'us_v1'
-                                  ? 'US'
-                                  : modelId === 'ca_v1'
-                                    ? 'CA'
-                                    : modelId === 'au_v1'
-                                      ? 'AU'
-                                      : modelId === 'es_v1'
-                                        ? 'ES'
-                                        : modelId === 'nz_v1'
-                                          ? 'NZ'
-                                          : modelId === 'dk_v1'
-                                            ? 'DK'
-                                            : modelId === 'se_v1'
-                                              ? 'SE'
-                                              : modelId === 'no_v1'
-                                                ? 'NO'
-                                                : modelId === 'fi_v1'
-                                                  ? 'FI'
-                                                  : modelId === 'is_v1'
-                                                    ? 'IS'
-                                                    : modelId === 'hr_v1'
-                                                      ? 'HR'
-                                                      : modelId === 'ba_v1'
-                                                        ? 'BA'
-                                                        : modelId === 'rs_v1'
-                                                          ? 'RS'
-                                                          : modelId === 'me_v1'
-                                                            ? 'ME'
-                                                            : modelId === 'si_v1'
-                                                              ? 'SI'
-                                                              : prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
+      const nextCountry = modelManifest?.country ?? prev.countryPeriods[0]?.[0] ?? DEFAULT_COUNTRY;
       const nextPeriods: CountryPeriod[] =
         prev.countryPeriods.length >= 2
           ? [[nextCountry, prev.countryPeriods[0][1], prev.countryPeriods[0][2]], prev.countryPeriods[1]]
@@ -1967,191 +1586,38 @@ export function App() {
       <a href="#main-content" className="skip-link">
         {ui.skipToMainLabel}
       </a>
-      <header className="app-header">
-        <div className="brand-group">
-          <div className="brand-title-row">
-            <h1>{ui.appTitle}</h1>
-            <span className="badge badge-model">
-              {activeModelId} · {primaryCountry}
-            </span>
-            {normalizedLocalRegion && (
-              <span className="badge badge-local">
-                {ui.localRegionBadgePrefix}: {normalizedLocalRegion}
-              </span>
-            )}
-            {storageBackend && (
-              <span
-                className={`badge ${
-                  storageBackend === 'indexeddb' ? 'badge-local' : 'badge-memory'
-                }`}
-              >
-                {storageBackend === 'indexeddb'
-                  ? ui.storageBadgeIndexedDb
-                  : ui.storageBadgeMemory}
-              </span>
-            )}
-          </div>
-          <p className="brand-subtitle">{ui.appSubtitle}</p>
-        </div>
-
-        <div className="header-actions">
-          <select
-            className="model-select"
-            aria-label={ui.modelSelectLabel}
-            value={payload.modelId}
-            onChange={(e) => handleModelChange(e.target.value as RulesetModelId)}
-          >
-            <option value="generic_v1">{ui.modelGenericOption}</option>
-            {(() => {
-              const dachIds = new Set<RulesetModelId>(['at_v1', 'de_v1', 'ch_v1', 'li_v1']);
-              const globalIds = new Set<RulesetModelId>(['us_v1', 'ca_v1', 'au_v1', 'nz_v1']);
-              const allNational: Array<{ id: RulesetModelId; label: string }> = [
-                { id: 'at_v1', label: ui.modelAtV1Option },
-                { id: 'de_v1', label: ui.modelDeV1Option },
-                { id: 'ch_v1', label: ui.modelChV1Option },
-                { id: 'li_v1', label: ui.modelLiV1Option },
-                { id: 'be_v1', label: ui.modelBeV1Option },
-                { id: 'dk_v1', label: ui.modelDkV1Option },
-                { id: 'es_v1', label: ui.modelEsV1Option },
-                { id: 'fi_v1', label: ui.modelFiV1Option },
-                { id: 'fr_v1', label: ui.modelFrV1Option },
-                { id: 'hr_v1', label: ui.modelHrV1Option },
-                { id: 'ie_v1', label: ui.modelIeV1Option },
-                { id: 'is_v1', label: ui.modelIsV1Option },
-                { id: 'it_v1', label: ui.modelItV1Option },
-                { id: 'lu_v1', label: ui.modelLuV1Option },
-                { id: 'me_v1', label: ui.modelMeV1Option },
-                { id: 'mt_v1', label: ui.modelMtV1Option },
-                { id: 'nl_v1', label: ui.modelNlV1Option },
-                { id: 'no_v1', label: ui.modelNoV1Option },
-                { id: 'ba_v1', label: ui.modelBaV1Option },
-                { id: 'rs_v1', label: ui.modelRsV1Option },
-                { id: 'se_v1', label: ui.modelSeV1Option },
-                { id: 'si_v1', label: ui.modelSiV1Option },
-                { id: 'uk_v1', label: ui.modelUkV1Option },
-                { id: 'au_v1', label: ui.modelAuV1Option },
-                { id: 'ca_v1', label: ui.modelCaV1Option },
-                { id: 'nz_v1', label: ui.modelNzV1Option },
-                { id: 'us_v1', label: ui.modelUsV1Option },
-                ...NEW_EU_COUNTRY_MANIFESTS.map((m) => ({
-                  id: m.modelId,
-                  label: locale === 'de' ? m.modelLabelDe : m.modelLabelEn,
-                })),
-              ];
-              const rec =
-                detectedLocal.source !== 'fallback'
-                  ? allNational.find((opt) => opt.id === detectedLocal.modelId)
-                  : undefined;
-              const remaining = rec
-                ? allNational.filter((opt) => opt.id !== rec.id)
-                : allNational;
-              const dach = remaining.filter((opt) => dachIds.has(opt.id));
-              const global = remaining.filter((opt) => globalIds.has(opt.id));
-              const europe = remaining.filter(
-                (opt) => !dachIds.has(opt.id) && !globalIds.has(opt.id),
-              );
-              return (
-                <>
-                  {rec && (
-                    <optgroup label={ui.countryHintRecommendedGroup}>
-                      <option value={rec.id}>{rec.label}</option>
-                    </optgroup>
-                  )}
-                  {dach.length > 0 && (
-                    <optgroup label={ui.modelGroupDach}>
-                      {dach.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {europe.length > 0 && (
-                    <optgroup label={ui.modelGroupEurope}>
-                      {europe.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {global.length > 0 && (
-                    <optgroup label={ui.modelGroupGlobal}>
-                      {global.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </>
-              );
-            })()}
-          </select>
-          <select
-            className="model-select lang-select"
-            aria-label={ui.languageLabel}
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as Locale)}
-          >
-            {SUPPORTED_LOCALES.map((loc) => (
-              <option key={loc.code} value={loc.code}>
-                {loc.nativeLabel}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="btn btn-sm"
-            aria-label={`${ui.themeToggleLabel}: ${
-              effectiveTheme === 'dark' ? ui.themeDark : ui.themeLight
-            }`}
-            aria-pressed={effectiveTheme === 'dark'}
-            title={ui.themeToggleLabel}
-            onClick={() => setTheme((cur) => toggleThemePreference(cur))}
-          >
-            {effectiveTheme === 'dark' ? `☾ ${ui.themeDark}` : `☀ ${ui.themeLight}`}
-          </button>
-          <button type="button" className="btn btn-sm" onClick={handleReset}>
-            {ui.resetButton}
-          </button>
-        </div>
-      </header>
+      <AppHeader
+        ui={ui}
+        locale={locale}
+        activeModelId={activeModelId}
+        primaryCountry={primaryCountry}
+        normalizedLocalRegion={normalizedLocalRegion}
+        storageBackend={storageBackend}
+        detectedLocal={detectedLocal}
+        effectiveTheme={effectiveTheme}
+        onModelChange={handleModelChange}
+        onLocaleChange={(next) => setLocale(next)}
+        onToggleTheme={() => setTheme((cur) => toggleThemePreference(cur))}
+        onReset={handleReset}
+      />
 
       {payload.modelId === 'generic_v1' &&
         detectedLocal.source !== 'fallback' &&
         !countryHintDismissed &&
         !loadedFromHash && (
-          <div className="status-banner info country-hint-banner" role="status">
-            <span>
-              {ui.countryHintPrefix} <strong>{detectedLocal.country}</strong> (
-              {detectedLocal.currency})
-            </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => {
-                  setCountryHintDismissed(true);
-                  writeCountryHintDismissed(true);
-                  handleModelChange(detectedLocal.modelId);
-                }}
-              >
-                {ui.countryHintSwitchButton.replace('{model}', detectedLocal.modelId)}
-              </button>
-              <button
-                type="button"
-                className="banner-dismiss"
-                onClick={() => {
-                  setCountryHintDismissed(true);
-                  writeCountryHintDismissed(true);
-                }}
-                aria-label="Dismiss"
-              >
-                ×
-              </button>
-            </div>
-          </div>
+          <CountryHintBanner
+            detectedLocal={detectedLocal}
+            ui={ui}
+            onApply={() => {
+              setCountryHintDismissed(true);
+              writeCountryHintDismissed(true);
+              handleModelChange(detectedLocal.modelId);
+            }}
+            onDismiss={() => {
+              setCountryHintDismissed(true);
+              writeCountryHintDismissed(true);
+            }}
+          />
         )}
 
       {banner && (

@@ -1,3 +1,4 @@
+import { getManifestByModelId } from './countryRegistry';
 import type { CountryPeriod, IsoCountry } from './types';
 import { canonicalizeV2Payload } from './v2Migration';
 import type { RulesetModelId, V2ScenarioPayload } from './v2Types';
@@ -11,64 +12,7 @@ export const EXAMPLE_SCENARIOS: readonly ExampleScenarioId[] = [
 ];
 
 function countryForModel(modelId: RulesetModelId): IsoCountry {
-  switch (modelId) {
-    case 'de_v1':
-      return 'DE';
-    case 'ch_v1':
-      return 'CH';
-    case 'li_v1':
-      return 'LI';
-    case 'lu_v1':
-      return 'LU';
-    case 'be_v1':
-      return 'BE';
-    case 'it_v1':
-      return 'IT';
-    case 'fr_v1':
-      return 'FR';
-    case 'nl_v1':
-      return 'NL';
-    case 'ie_v1':
-      return 'IE';
-    case 'mt_v1':
-      return 'MT';
-    case 'uk_v1':
-      return 'GB';
-    case 'us_v1':
-      return 'US';
-    case 'ca_v1':
-      return 'CA';
-    case 'au_v1':
-      return 'AU';
-    case 'es_v1':
-      return 'ES';
-    case 'nz_v1':
-      return 'NZ';
-    case 'dk_v1':
-      return 'DK';
-    case 'se_v1':
-      return 'SE';
-    case 'no_v1':
-      return 'NO';
-    case 'fi_v1':
-      return 'FI';
-    case 'is_v1':
-      return 'IS';
-    case 'hr_v1':
-      return 'HR';
-    case 'ba_v1':
-      return 'BA';
-    case 'rs_v1':
-      return 'RS';
-    case 'me_v1':
-      return 'ME';
-    case 'si_v1':
-      return 'SI';
-    case 'at_v1':
-    case 'generic_v1':
-    default:
-      return 'AT';
-  }
+  return getManifestByModelId(modelId)?.country ?? 'AT';
 }
 
 /**
