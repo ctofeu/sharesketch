@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   computeCareShareFromRatio,
   computeRatioEdit,
@@ -54,6 +54,7 @@ export function CareShareControl({
   const [ratioA, setRatioA] = useState<string>(() => formatCalcNumber(pctA));
   const [ratioB, setRatioB] = useState<string>(() => formatCalcNumber(pctB));
   const [suppressField, setSuppressField] = useState<'a' | 'b' | null>(null);
+  const selectOnMouseUpRef = useRef<'a' | 'b' | null>(null);
 
   // Sync local ratio fields only when careShareA changes externally (e.g. Reset, JSON/hash import)
   useEffect(() => {
@@ -76,9 +77,10 @@ export function CareShareControl({
   };
 
   const handleRatioEdit = (field: 'a' | 'b', raw: string) => {
+    const normalizedRaw = raw.replace(/^0+(\d)/, '$1');
     const { nextA, nextB, nextSuppressField, share } = computeRatioEdit(
       field,
-      raw,
+      normalizedRaw,
       ratioA,
       ratioB,
       suppressField,
@@ -92,6 +94,9 @@ export function CareShareControl({
   };
 
   const handleRatioBlur = (field: 'a' | 'b') => {
+    if (selectOnMouseUpRef.current === field) {
+      selectOnMouseUpRef.current = null;
+    }
     if (suppressField === field) {
       setSuppressField(null);
     }
@@ -158,6 +163,18 @@ export function CareShareControl({
             type="text"
             inputMode="decimal"
             value={ratioA}
+            onFocus={(e) => {
+              if (e.currentTarget.value === '0') {
+                e.currentTarget.select();
+                selectOnMouseUpRef.current = 'a';
+              }
+            }}
+            onMouseUp={(e) => {
+              if (selectOnMouseUpRef.current === 'a') {
+                selectOnMouseUpRef.current = null;
+                e.preventDefault();
+              }
+            }}
             onChange={(e) => handleRatioEdit('a', e.target.value)}
             onBlur={() => handleRatioBlur('a')}
           />
@@ -172,6 +189,18 @@ export function CareShareControl({
             type="text"
             inputMode="decimal"
             value={ratioB}
+            onFocus={(e) => {
+              if (e.currentTarget.value === '0') {
+                e.currentTarget.select();
+                selectOnMouseUpRef.current = 'b';
+              }
+            }}
+            onMouseUp={(e) => {
+              if (selectOnMouseUpRef.current === 'b') {
+                selectOnMouseUpRef.current = null;
+                e.preventDefault();
+              }
+            }}
             onChange={(e) => handleRatioEdit('b', e.target.value)}
             onBlur={() => handleRatioBlur('b')}
           />

@@ -40,7 +40,8 @@ import { formatParentName } from '../i18n/entityLabels';
 import { formatCurrency, getIntlLocaleTag, type Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
 import { formatRuntimeRulesetWarning } from '../i18n/localeLoader';
-import { WheelNumberInput } from './WheelNumberInput';
+import { getGrossNetForeignHint } from '../i18n/grossNetForeignHint';
+import { WheelNumberInput, WheelOptionalNumberInput } from './WheelNumberInput';
 
 interface GrossNetModalProps {
   context: GrossNetScenarioContext;
@@ -547,6 +548,10 @@ export function GrossNetModal({
             </div>
           )}
 
+          <p className="hint-text" style={{ margin: '4px 0 0' }}>
+            {getGrossNetForeignHint(locale)}
+          </p>
+
           {showFxControl && (
             <div className="gn-fx-box">
               {activeFxCurrencies.map((cur) => {
@@ -559,13 +564,13 @@ export function GrossNetModal({
                       <label htmlFor={`gn-fx-rate-${cur}`}>1 {cur} =</label>
                       <WheelNumberInput
                         id={`gn-fx-rate-${cur}`}
-                        min={0.05}
+                        min={0.0001}
                         max={20}
-                        step={0.01}
+                        step={fxRates[cur] < 0.05 ? 0.0005 : 0.01}
                         decimals={4}
                         value={fxRates[cur]}
                         onValueChange={(next) => {
-                          const clamped = Math.min(20, Math.max(0.05, next));
+                          const clamped = Math.min(20, Math.max(0.0001, next));
                           setFxQuoteMap((prev) => ({ ...prev, [cur]: undefined }));
                           setFxErrorMap((prev) => ({ ...prev, [cur]: undefined }));
                           updateInput((prev) =>
@@ -824,23 +829,21 @@ export function GrossNetModal({
                 )}
                 <div className="field">
                   <label htmlFor="gn-at-custom-sv">{ui.grossNetAtCustomSvLabel}</label>
-                  <input
+                  <WheelOptionalNumberInput
                     id="gn-at-custom-sv"
-                    type="number"
                     min={0}
                     step={100}
                     placeholder="auto"
-                    value={at.customSvAnnual ?? ''}
-                    onChange={(e) => {
-                      const raw = e.target.value;
+                    value={at.customSvAnnual}
+                    onValueChange={(next) =>
                       updateInput((prev) => ({
                         ...prev,
                         at: {
                           ...at,
-                          customSvAnnual: raw === '' ? undefined : Math.max(0, Number(raw) || 0),
+                          customSvAnnual: next === undefined ? undefined : Math.max(0, next),
                         },
-                      }));
-                    }}
+                      }))
+                    }
                   />
                 </div>
               </div>
@@ -1014,25 +1017,24 @@ export function GrossNetModal({
                 </div>
                 <div className="field">
                   <label htmlFor="gn-ch-rate">{ui.grossNetChTaxRateOverrideLabel}</label>
-                  <input
+                  <WheelOptionalNumberInput
                     id="gn-ch-rate"
-                    type="number"
                     min={0}
                     max={60}
                     step={0.1}
+                    decimals={1}
                     placeholder={ui.grossNetChTaxRatePlaceholder}
-                    value={ch.effectiveTaxRatePct ?? ''}
-                    onChange={(e) => {
-                      const raw = e.target.value;
+                    value={ch.effectiveTaxRatePct}
+                    onValueChange={(next) =>
                       updateInput((prev) => ({
                         ...prev,
                         ch: {
                           ...ch,
                           effectiveTaxRatePct:
-                            raw === '' ? undefined : Math.min(60, Math.max(0, Number(raw) || 0)),
+                            next === undefined ? undefined : Math.min(60, Math.max(0, next)),
                         },
-                      }));
-                    }}
+                      }))
+                    }
                   />
                 </div>
                 <div className="field">
@@ -1068,23 +1070,21 @@ export function GrossNetModal({
                 </div>
                 <div className="field">
                   <label htmlFor="gn-ch-bvg">{ui.grossNetChCustomBvgLabel}</label>
-                  <input
+                  <WheelOptionalNumberInput
                     id="gn-ch-bvg"
-                    type="number"
                     min={0}
                     step={100}
                     placeholder="auto"
-                    value={ch.customBvgAnnual ?? ''}
-                    onChange={(e) => {
-                      const raw = e.target.value;
+                    value={ch.customBvgAnnual}
+                    onValueChange={(next) =>
                       updateInput((prev) => ({
                         ...prev,
                         ch: {
                           ...ch,
-                          customBvgAnnual: raw === '' ? undefined : Math.max(0, Number(raw) || 0),
+                          customBvgAnnual: next === undefined ? undefined : Math.max(0, next),
                         },
-                      }));
-                    }}
+                      }))
+                    }
                   />
                 </div>
               </div>

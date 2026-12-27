@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatCalcNumber } from '../domain/calculator';
 import { equalParentShares, normalizeParentRatioMap } from '../domain/v2Mutations';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
@@ -62,6 +62,7 @@ function MultiParentRatioField({
   onDraftChange,
   onWheel,
 }: RatioFieldProps) {
+  const selectOnMouseUpRef = useRef(false);
   const wheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
     onWheel(parentId, deltaSteps);
   });
@@ -75,7 +76,22 @@ function MultiParentRatioField({
         type="text"
         inputMode="decimal"
         value={draft}
-        onChange={(e) => onDraftChange(parentId, e.target.value)}
+        onFocus={(e) => {
+          if (e.currentTarget.value === '0') {
+            e.currentTarget.select();
+            selectOnMouseUpRef.current = true;
+          }
+        }}
+        onMouseUp={(e) => {
+          if (selectOnMouseUpRef.current) {
+            selectOnMouseUpRef.current = false;
+            e.preventDefault();
+          }
+        }}
+        onBlur={() => {
+          selectOnMouseUpRef.current = false;
+        }}
+        onChange={(e) => onDraftChange(parentId, e.target.value.replace(/^0+(\d)/, '$1'))}
       />
       {isRatioMode && (
         <span className="multi-care-pct-hint">

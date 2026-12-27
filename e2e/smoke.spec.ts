@@ -121,11 +121,23 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     const errors = trackErrors(page);
     await page.goto('/');
 
+    const parentANet = page.locator('#parent-a-net');
+    await parentANet.click();
+    await page.keyboard.type('1200');
+    await expect(parentANet).toHaveValue('1200');
+
     const parentACalcBtn = page.locator('.parent-card.parent-a .btn-inline-calc');
     await parentACalcBtn.click();
     await expect(page.locator('.gross-net-modal')).toBeVisible();
 
     const firstAmt = page.locator('.gross-net-modal input[id^="gn-amt-"]').first();
+    await firstAmt.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('1200');
+    await expect(firstAmt).toHaveValue('1200');
+    await firstAmt.fill('3500,5');
+    await firstAmt.blur();
+    await expect(firstAmt).toHaveValue('3500.5');
     await firstAmt.fill('3500');
     await firstAmt.blur();
 

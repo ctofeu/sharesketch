@@ -496,28 +496,6 @@ export function ScenarioForm({
     return base;
   };
 
-  const spousalManualWheelRef = useWheelStep<HTMLInputElement>((deltaSteps, event) => {
-    const next = applyWheelStep(spousalManualAnnual, deltaSteps, {
-      step: event.shiftKey ? 1000 : 100,
-      min: 0,
-      decimals: 0,
-    });
-    onUpdateSpousal(safeSpousalIndex, buildSpousalPatch({ mode: 'manual', manualAnnual: next }));
-  }, activeTabKind === 'spousal' && spousalEnabled && spousalMode === 'manual');
-
-  const spousalDiffWheelRef = useWheelStep<HTMLInputElement>((deltaSteps) => {
-    const next = applyWheelStep(spousalDiffPct, deltaSteps, {
-      step: 1,
-      min: 0,
-      max: 100,
-      decimals: 1,
-    });
-    onUpdateSpousal(
-      safeSpousalIndex,
-      buildSpousalPatch({ mode: 'income_diff_pct', diffPct: next }),
-    );
-  }, activeTabKind === 'spousal' && spousalEnabled && spousalMode === 'income_diff_pct');
-
   const isDirectToChild = activeChild.payoutMode === 'direct_to_child';
   const isStandardAB =
     activeChild.parentIds.length === 2 &&
@@ -691,14 +669,26 @@ export function ScenarioForm({
             ref={yearWheelRef}
             id="scenario-year"
             className="heading-year-input"
-            type="number"
-            min={1900}
-            max={2200}
-            step={1}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
             aria-label={ui.yearLabel}
             value={yearDraft}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                const nextYear = applyWheelStep(payload.year, e.key === 'ArrowUp' ? 1 : -1, {
+                  step: 1,
+                  min: 1900,
+                  max: 2200,
+                  decimals: 0,
+                });
+                onYearChange(nextYear);
+                setYearDraft(String(nextYear));
+              }
+            }}
             onChange={(e) => {
-              const raw = e.target.value;
+              const raw = e.target.value.replace(/\D/g, '').replace(/^0+(\d)/, '$1').slice(0, 4);
               setYearDraft(raw);
               if (raw.trim() === '') return;
               const num = Number(raw);
@@ -926,14 +916,32 @@ export function ScenarioForm({
                         <input
                           ref={birthYearWheelRef}
                           id="child-birth-year"
-                          type="number"
-                          min={1900}
-                          max={2200}
-                          step={1}
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="off"
                           placeholder={String(payload.year - 10)}
                           value={birthYearDraft}
+                          onKeyDown={(e) => {
+                            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              const baseYear = parsedBirth?.year ?? payload.year - 10;
+                              const nextYear = applyWheelStep(baseYear, e.key === 'ArrowUp' ? 1 : -1, {
+                                step: 1,
+                                min: 1900,
+                                max: 2200,
+                                decimals: 0,
+                              });
+                              const formatted = formatBirthDate({
+                                year: nextYear,
+                                month: parsedBirth?.month,
+                                day: parsedBirth?.day,
+                              });
+                              setBirthYearDraft(String(nextYear));
+                              if (formatted) onChildBirthChange(safeChildIndex, formatted);
+                            }
+                          }}
                           onChange={(e) => {
-                            const raw = e.target.value;
+                            const raw = e.target.value.replace(/\D/g, '').replace(/^0+(\d)/, '$1').slice(0, 4);
                             setBirthYearDraft(raw);
                             if (raw.trim() === '') {
                               onChildBirthChange(safeChildIndex, undefined);
@@ -1339,8 +1347,6 @@ export function ScenarioForm({
                 locale={locale}
                 ui={ui}
                 fmt={fmt}
-                spousalManualWheelRef={spousalManualWheelRef}
-                spousalDiffWheelRef={spousalDiffWheelRef}
                 collapseToggleLabel={collapseToggleLabel}
                 renderNetFieldHeader={renderNetFieldHeader}
                 buildSpousalPatch={buildSpousalPatch}

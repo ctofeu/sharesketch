@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import type {
   CurrencyCode,
   SpousalSketchCode,
@@ -67,8 +67,6 @@ interface SpousalTabPanelProps {
   locale: Locale;
   ui: UiCatalog;
   fmt: (amount: number) => string;
-  spousalManualWheelRef: Ref<HTMLInputElement>;
-  spousalDiffWheelRef: Ref<HTMLInputElement>;
   collapseToggleLabel: (collapsed: boolean, parentLabel: string) => string;
   renderNetFieldHeader: (inputId: string, parentId: string) => ReactNode;
   buildSpousalPatch: (patch: Partial<SpousalSupportInput>) => SpousalSupportInput;
@@ -101,8 +99,6 @@ export function SpousalTabPanel({
   locale,
   ui,
   fmt,
-  spousalManualWheelRef,
-  spousalDiffWheelRef,
   collapseToggleLabel,
   renderNetFieldHeader,
   buildSpousalPatch,
@@ -239,19 +235,18 @@ export function SpousalTabPanel({
             <label htmlFor="spousal-manual-amount">
               {ui.spousalManualAmountLabel} ({currency})
             </label>
-            <input
-              ref={spousalManualWheelRef}
+            <WheelNumberInput
               id="spousal-manual-amount"
-              type="number"
               min={0}
               step={100}
+              shiftStep={1000}
               value={spousalManualAnnual}
-              onChange={(e) =>
+              onValueChange={(next) =>
                 onUpdateSpousal(
                   safeSpousalIndex,
                   buildSpousalPatch({
                     mode: 'manual',
-                    manualAnnual: Math.max(0, Number(e.target.value) || 0),
+                    manualAnnual: next,
                   }),
                 )
               }
@@ -293,20 +288,19 @@ export function SpousalTabPanel({
       ) : (
         <div className="field">
           <label htmlFor="spousal-diff-pct">{ui.spousalDiffPctLabel}</label>
-          <input
-            ref={spousalDiffWheelRef}
+          <WheelNumberInput
             id="spousal-diff-pct"
-            type="number"
             min={0}
             max={100}
             step={0.5}
+            decimals={1}
             value={spousalDiffPct}
-            onChange={(e) =>
+            onValueChange={(next) =>
               onUpdateSpousal(
                 safeSpousalIndex,
                 buildSpousalPatch({
                   mode: 'income_diff_pct',
-                  diffPct: Math.min(100, Math.max(0, Number(e.target.value) || 0)),
+                  diffPct: next,
                 }),
               )
             }
