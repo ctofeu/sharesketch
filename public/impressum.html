@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Impressum – ShareSketch</title>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #e2e8f0;
+        --link: #1d4ed8;
+        --badge-bg: #eff6ff;
+        --badge-fg: #1e40af;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f172a;
+          --card: #1e293b;
+          --text: #f1f5f9;
+          --muted: #cbd5e1;
+          --border: #334155;
+          --link: #93c5fd;
+          --badge-bg: #1e3a8a;
+          --badge-fg: #dbeafe;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px 48px;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 28px 24px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.5rem;
+      }
+      h2 {
+        margin: 24px 0 8px;
+        font-size: 1.1rem;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .subtitle {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .address {
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        font-style: normal;
+        margin: 12px 0 20px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        background: var(--badge-bg);
+        color: var(--badge-fg);
+        margin-bottom: 12px;
+      }
+      .note {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      a {
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--border);
+        margin: 24px 0;
+      }
+      .nav-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 24px;
+        font-size: 0.95rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="badge">noindex · nofollow · noarchive</span>
+      <h1>Impressum</h1>
+      <p class="subtitle">Offenlegung gemäß § 5 ECG und § 25 MedienG (Österreich)</p>
+
+      <address class="address">
+        <strong>Christof Spanring</strong><br />
+        Untere Augartenstrasse 34/5-6<br />
+        1020 Wien, Österreich<br />
+        E-Mail: <a href="mailto:code@ctof.eu">code@ctof.eu</a>
+      </address>
+
+      <h2>Charakter der Anwendung</h2>
+      <p class="note">
+        ShareSketch ist ein privates, nicht-kommerzielles Open-Source-Werkzeug zur
+        unverbindlichen Szenario- und Orientierungsskizze. Es stellt keine Rechts-,
+        Steuer- oder Finanzberatung dar. Sämtliche Eingaben und Berechnungen bleiben
+        lokal im Browser (Client-Only, keine Cookies, kein Tracking, kein Server-Speicher).
+      </p>
+      <p class="note">
+        Das Hosting der statischen Dateien erfolgt über GitHub Pages (GitHub, Inc.).
+        Technische Server-Logdaten (z. B. IP-Adresse, Zeitstempel) können im Rahmen des
+        üblichen Hosting-Betriebs anfallen.
+      </p>
+
+      <hr />
+
+      <h2>Imprint / Legal Notice (English)</h2>
+      <p class="note">
+        Responsible operator under Austrian law (§ 5 ECG / § 25 MedienG):
+        <strong>Christof Spanring</strong>, Untere Augartenstrasse 34/5-6, 1020 Vienna, Austria —
+        <a href="mailto:code@ctof.eu">code@ctof.eu</a>.
+      </p>
+      <p class="note">
+        ShareSketch is a non-commercial open-source client-side orientation calculator.
+        No legal, tax, or financial advice is provided. Calculations remain locally in your browser.
+      </p>
+
+      <nav class="nav-links" aria-label="Links">
+        <a href="./">&larr; Zurück zu ShareSketch</a>
+        <a href="https://github.com/ctofeu/sharesketch" target="_blank" rel="noopener noreferrer">
+          Quellcode (GitHub) &nearr;
+        </a>
+        <a href="https://github.com/ctofeu/sharesketch/issues" target="_blank" rel="noopener noreferrer">
+          Fehler melden / Issues &nearr;
+        </a>
+      </nav>
+    </main>
+  </body>
+</html>

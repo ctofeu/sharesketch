@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { getJurisdictionNotice } from '../i18n/coreLegalCatalog';
+import { getImprintLinkLabel } from '../i18n/imprintLabel';
 import { getLegalCatalog } from '../i18n/localeLoader';
 import type { Locale } from '../i18n/locale';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -83,6 +84,25 @@ export function PrivacyLegalModal({
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="legal-meta-links">
+          <a
+            href="./impressum.html"
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="legal-ext-link"
+          >
+            {getImprintLinkLabel(locale)} ↗
+          </a>
+          <a
+            href="https://github.com/ctofeu/sharesketch/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="legal-ext-link"
+          >
+            GitHub Issues ↗
+          </a>
         </div>
 
         <div className="modal-actions" style={{ justifyContent: 'space-between' }}>

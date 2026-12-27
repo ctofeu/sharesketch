@@ -28,6 +28,7 @@ const PromptLibraryModal = lazy(() =>
 const QrModal = lazy(() =>
   import('./components/QrModal').then((m) => ({ default: m.QrModal })),
 );
+import { getImprintLinkLabel } from './i18n/imprintLabel';
 import { computeNextAgeTransitions } from './domain/ageTransitions';
 import { NEW_EU_COUNTRY_MANIFESTS } from './domain/countryRegistry';
 import { buildExampleScenario, type ExampleScenarioId } from './domain/exampleScenarios';
@@ -2348,6 +2349,15 @@ export function App() {
         >
           {ui.btnPrivacyLegal}
         </button>
+        <span aria-hidden="true">·</span>
+        <a
+          href="./impressum.html"
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className="footer-link-btn"
+        >
+          {getImprintLinkLabel(locale)}
+        </a>
       </footer>
 
       <Suspense fallback={null}>

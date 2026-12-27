@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sharesketch-static-v3';
-const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'sharesketch-static-v4';
+const PRECACHE_URLS = ['./', './index.html', './impressum.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -34,14 +34,19 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    const navKey = url.pathname.endsWith('/impressum.html')
+      ? './impressum.html'
+      : './index.html';
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          void caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          if (response.ok) {
+            const copy = response.clone();
+            void caches.open(CACHE_NAME).then((cache) => cache.put(navKey, copy));
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html')),
+        .catch(() => caches.match(navKey)),
     );
     return;
   }
