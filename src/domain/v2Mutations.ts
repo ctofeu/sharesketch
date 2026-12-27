@@ -38,7 +38,7 @@ export function normalizeParentRatioMap(
   ratios: Readonly<Record<string, number>>,
 ): Record<string, number> | null {
   const entries = Object.entries(ratios).sort(([a], [b]) => compareNatural(a, b));
-  if (entries.length < 2) return null;
+  if (entries.length < 1) return null;
 
   let sum = 0;
   for (const [, raw] of entries) {
@@ -95,6 +95,10 @@ export function addParentToChildShares(
   newParentId: string,
 ): Record<string, number> {
   if (newParentId in currentShares) return sortObjectKeys(currentShares);
+  const existingKeys = Object.keys(currentShares);
+  if (existingKeys.length === 1) {
+    return equalParentShares([...existingKeys, newParentId]);
+  }
   return sortObjectKeys({
     ...currentShares,
     [newParentId]: 0,
@@ -102,8 +106,8 @@ export function addParentToChildShares(
 }
 
 /**
- * Removes a parent from a child's share map (requires >= 2 remaining)
- * and renormalizes the remaining shares proportionally (or equal split if all remaining are 0).
+ * Removes a parent from a child's share map (requires >= 1 remaining).
+ * A single remaining parent becomes `{ [id]: 1 }` (obligation-only child).
  */
 export function removeParentFromChildShares(
   currentShares: Readonly<Record<string, number>>,
@@ -114,7 +118,10 @@ export function removeParentFromChildShares(
     if (k !== removedId) remaining[k] = v;
   }
   const remainingIds = Object.keys(remaining);
-  if (remainingIds.length < 2) return null;
+  if (remainingIds.length < 1) return null;
+  if (remainingIds.length === 1) {
+    return { [remainingIds[0]]: 1 };
+  }
 
   return normalizeParentRatioMap(remaining) ?? equalParentShares(remainingIds);
 }
@@ -314,12 +321,6 @@ export function removeParentAndRenumber(
       pct: p.pct,
       ...(p.employmentStatus !== undefined ? { employmentStatus: p.employmentStatus } : {}),
       ...(p.livingCostAnnual !== undefined ? { livingCostAnnual: p.livingCostAnnual } : {}),
-      ...(p.otherChildObligations !== undefined
-        ? { otherChildObligations: p.otherChildObligations }
-        : {}),
-      ...(p.otherChildObligations10Plus !== undefined
-        ? { otherChildObligations10Plus: p.otherChildObligations10Plus }
-        : {}),
     };
   });
 
@@ -334,15 +335,11 @@ export function removeParentAndRenumber(
 
     let finalShares: Record<string, number>;
     const mappedIds = Object.keys(mappedShares);
-    if (mappedIds.length < 2) {
-      // Ensure at least 2 valid participating parents remain
+    if (mappedIds.length === 1) {
+      finalShares = { [mappedIds[0]]: 1 };
+    } else if (mappedIds.length === 0) {
       const fallbackIds = renumberedParents.slice(0, 2).map((p) => p.id);
-      if (mappedIds.length === 1) {
-        const other = fallbackIds.find((id) => id !== mappedIds[0]) ?? fallbackIds[0];
-        finalShares = equalParentShares([mappedIds[0], other]);
-      } else {
-        finalShares = equalParentShares(fallbackIds);
-      }
+      finalShares = equalParentShares(fallbackIds);
     } else {
       finalShares = normalizeParentRatioMap(mappedShares) ?? equalParentShares(mappedIds);
     }
@@ -442,12 +439,6 @@ export function removeParentAndRenumber(
         ...(renumberedParents[0].livingCostAnnual !== undefined
           ? { livingCostAnnual: renumberedParents[0].livingCostAnnual }
           : {}),
-        ...(renumberedParents[0].otherChildObligations !== undefined
-          ? { otherChildObligations: renumberedParents[0].otherChildObligations }
-          : {}),
-        ...(renumberedParents[0].otherChildObligations10Plus !== undefined
-          ? { otherChildObligations10Plus: renumberedParents[0].otherChildObligations10Plus }
-          : {}),
       },
       b: {
         netAnnual: renumberedParents[1].netAnnual,
@@ -457,12 +448,6 @@ export function removeParentAndRenumber(
           : {}),
         ...(renumberedParents[1].livingCostAnnual !== undefined
           ? { livingCostAnnual: renumberedParents[1].livingCostAnnual }
-          : {}),
-        ...(renumberedParents[1].otherChildObligations !== undefined
-          ? { otherChildObligations: renumberedParents[1].otherChildObligations }
-          : {}),
-        ...(renumberedParents[1].otherChildObligations10Plus !== undefined
-          ? { otherChildObligations10Plus: renumberedParents[1].otherChildObligations10Plus }
           : {}),
       },
     },

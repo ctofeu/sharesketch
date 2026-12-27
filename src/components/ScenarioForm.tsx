@@ -32,6 +32,7 @@ import {
   type V2ScenarioPayload,
 } from '../domain/v2Types';
 import { applyWheelStep, useWheelStep } from '../hooks/useWheelStep';
+import { getDeclutterLabels } from '../i18n/declutterLabels';
 import {
   compareNaturalId,
   formatChildName,
@@ -61,12 +62,7 @@ interface ScenarioFormProps {
   onParentNetChange: (parentId: string, value: number) => void;
   onParentExtraChange: (
     parentId: string,
-    patch: Partial<
-      Pick<
-        V2ParentInput,
-        'employmentStatus' | 'livingCostAnnual' | 'otherChildObligations' | 'otherChildObligations10Plus'
-      >
-    >,
+    patch: Partial<Pick<V2ParentInput, 'employmentStatus' | 'livingCostAnnual'>>,
   ) => void;
   onChildExtraChange: (
     childIndex: number,
@@ -194,7 +190,9 @@ export function ScenarioForm({
   const safeSpousalIndex =
     allSpousals.length > 0 ? Math.min(activeSpousalIndex, allSpousals.length - 1) : 0;
   const activeChild = allChildren[safeChildIndex];
-  const activeChildResult = result.childSupport.perChild[safeChildIndex];
+  const activeChildResult = result.childSupport.perChild.find((c) => c.childId === activeChild.id);
+  const isSingleParentChild = activeChild.parentIds.length === 1;
+  const declutter = getDeclutterLabels(locale);
   const isNationalModel = payload.modelId !== 'generic_v1';
   const usesOtherChildObligations =
     payload.modelId === 'at_v1' ||
@@ -330,59 +328,13 @@ export function ScenarioForm({
             />
           </div>
         )}
-        {usesOtherChildObligations && (
-          <>
+        {usesOtherChildObligations &&
+          (hasMultipleChildren || hasExtraParents || spousalEnabled) && (
             <div className="parent-card-preview">
               <span>{ui.autoObligationsLabel}</span>
               <strong>{formatAutoObligations(pid)}</strong>
             </div>
-            {payload.modelId === 'at_v1' || payload.modelId === 'li_v1' ? (
-              <div className="field-row-2">
-                <div className="field">
-                  <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel} (&lt; 10)</label>
-                  <WheelNumberInput
-                    id={`${pid}-other-obl`}
-                    min={0}
-                    max={20}
-                    step={1}
-                    value={parentData.otherChildObligations ?? 0}
-                    onValueChange={(next) =>
-                      onParentExtraChange(pid, { otherChildObligations: Math.round(next) })
-                    }
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor={`${pid}-other-obl-10p`}>{ui.otherChildObligationsLabel} (10+)</label>
-                  <WheelNumberInput
-                    id={`${pid}-other-obl-10p`}
-                    min={0}
-                    max={20}
-                    step={1}
-                    value={parentData.otherChildObligations10Plus ?? 0}
-                    onValueChange={(next) =>
-                      onParentExtraChange(pid, { otherChildObligations10Plus: Math.round(next) })
-                    }
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="field">
-                <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel}</label>
-                <WheelNumberInput
-                  id={`${pid}-other-obl`}
-                  min={0}
-                  max={20}
-                  step={1}
-                  value={parentData.otherChildObligations ?? 0}
-                  onValueChange={(next) =>
-                    onParentExtraChange(pid, { otherChildObligations: Math.round(next) })
-                  }
-                />
-              </div>
-            )}
-            <span className="hint-text">{ui.autoObligationsHint}</span>
-          </>
-        )}
+          )}
       </>
     );
   };
@@ -686,10 +638,13 @@ export function ScenarioForm({
     }
   };
 
+  const showParticipationControls = hasExtraParents || hasMultipleChildren;
   const parentAIncluded = activeChild.parentIds.includes('parent_a');
   const parentBIncluded = activeChild.parentIds.includes('parent_b');
-  const isParentACollapsed = hasExtraParents && !parentAIncluded && !expandedInactiveParents.parent_a;
-  const isParentBCollapsed = hasExtraParents && !parentBIncluded && !expandedInactiveParents.parent_b;
+  const isParentACollapsed =
+    showParticipationControls && !parentAIncluded && !expandedInactiveParents.parent_a;
+  const isParentBCollapsed =
+    showParticipationControls && !parentBIncluded && !expandedInactiveParents.parent_b;
   const collapseToggleLabel = (collapsed: boolean, name: string) =>
     `${name}: ${collapsed ? ui.expandLabel : ui.collapseLabel}`;
   const activeChildLabel = formatChildName(activeChild.id, locale);
@@ -1099,13 +1054,15 @@ export function ScenarioForm({
                   cardClass="parent-a"
                   netInputId="parent-a-net"
                   pctInputId="parent-a-pct"
-                  hasExtraParents={hasExtraParents}
+                  showParticipationCheckbox={showParticipationControls}
+                  canRemoveParent={hasExtraParents}
                   isIncluded={parentAIncluded}
                   isCollapsed={isParentACollapsed}
-                  disableUncheck={parentAIncluded && activeChild.parentIds.length <= 2}
+                  disableUncheck={parentAIncluded && activeChild.parentIds.length <= 1}
                   hasMultipleChildren={hasMultipleChildren}
                   activeChildLabel={activeChildLabel}
-                  isNationalModel={isNationalModel}
+                  hidePct={isNationalModel || isSingleParentChild}
+                  isSingleParentChild={isSingleParentChild}
                   incomeInputPeriod={incomeInputPeriod}
                   pctValue={activeChild.parentPcts.parent_a ?? payload.parents.a.pct}
                   contribution={activeChildResult?.parentBreakdown.parent_a?.contribution ?? 0}
@@ -1134,13 +1091,15 @@ export function ScenarioForm({
                   cardClass="parent-b"
                   netInputId="parent-b-net"
                   pctInputId="parent-b-pct"
-                  hasExtraParents={hasExtraParents}
+                  showParticipationCheckbox={showParticipationControls}
+                  canRemoveParent={hasExtraParents}
                   isIncluded={parentBIncluded}
                   isCollapsed={isParentBCollapsed}
-                  disableUncheck={parentBIncluded && activeChild.parentIds.length <= 2}
+                  disableUncheck={parentBIncluded && activeChild.parentIds.length <= 1}
                   hasMultipleChildren={hasMultipleChildren}
                   activeChildLabel={activeChildLabel}
-                  isNationalModel={isNationalModel}
+                  hidePct={isNationalModel || isSingleParentChild}
+                  isSingleParentChild={isSingleParentChild}
                   incomeInputPeriod={incomeInputPeriod}
                   pctValue={activeChild.parentPcts.parent_b ?? payload.parents.b.pct}
                   contribution={activeChildResult?.parentBreakdown.parent_b?.contribution ?? 0}
@@ -1174,13 +1133,15 @@ export function ScenarioForm({
                       cardClass="parent-extra"
                       netInputId={`${ep.id}-net`}
                       pctInputId={`${ep.id}-pct`}
-                      hasExtraParents={true}
+                      showParticipationCheckbox={true}
+                      canRemoveParent={true}
                       isIncluded={isIncluded}
                       isCollapsed={isCollapsed}
-                      disableUncheck={isIncluded && activeChild.parentIds.length <= 2}
+                      disableUncheck={isIncluded && activeChild.parentIds.length <= 1}
                       hasMultipleChildren={hasMultipleChildren}
                       activeChildLabel={activeChildLabel}
-                      isNationalModel={isNationalModel}
+                      hidePct={isNationalModel || isSingleParentChild}
+                      isSingleParentChild={isSingleParentChild}
                       incomeInputPeriod={incomeInputPeriod}
                       pctValue={activeChild.parentPcts[ep.id] ?? ep.pct}
                       contribution={activeChildResult?.parentBreakdown[ep.id]?.contribution ?? 0}
@@ -1206,6 +1167,15 @@ export function ScenarioForm({
                 })}
               </div>
 
+      {isSingleParentChild ? (
+        <div className="direct-child-notice" role="note">
+          {declutter.singleParentObligationNotice.replace(
+            '{parent}',
+            formatParentName(activeChild.parentIds[0], locale),
+          )}
+        </div>
+      ) : (
+        <>
       <label className="checkbox-label">
         <input
           type="checkbox"
@@ -1358,6 +1328,8 @@ export function ScenarioForm({
           )}
         </div>
       </details>
+        </>
+      )}
             </>
           ) : (
             <>

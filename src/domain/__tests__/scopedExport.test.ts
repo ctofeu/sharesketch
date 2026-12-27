@@ -4,8 +4,7 @@ import {
   encodeShareV2Url,
   exportScenarioV2Json,
 } from '../../codec/v2ShareCodec';
-import { calculateAtV1 } from '../rulesets/atRuleset';
-import { calculateLiV1 } from '../rulesets/liRuleset';
+import { calculateScenarioWithAdapter } from '../rulesetAdapter';
 import {
   buildScopedExportPayload,
   decodeExportScopeKey,
@@ -167,72 +166,78 @@ describe('scopedExport', () => {
     expect(childScoped.payload.v).toBe(2);
   });
 
-  it('preserves excluded child counts anonymously as otherChildObligations in AT/DE/LI, not CH/generic', () => {
+  it('emits anonymized 1-parent obligation children (coarse ageBracket, no birth) in AT/DE/LI, not CH/generic', () => {
     const atRes = buildScopedExportPayload(buildPatchworkScenario('at_v1'), {
       kind: 'child',
       childId: 'child_2',
     });
     expect(atRes.summary.addedExternalChildObligations).toBe(true);
-    // In 2026, excluded child_1 (born 2016-03) is 10 -> otherChildObligations10Plus
+    // Excluded child_1 (born 2016-03, age 10 in 2026) becomes anonymized 1-parent obligation child_2
+    expect(atRes.payload.children).toHaveLength(1);
+    expect(atRes.payload.children?.[0]).toEqual({
+      id: 'child_2',
+      ageBracket: '10-18',
+      careShareA: 1,
+      pctA: 0,
+      pctB: 0,
+      parentShares: { parent_a: 1 },
+    });
+    expect(atRes.payload.children?.[0].birth).toBeUndefined();
     expect(atRes.payload.parents.a.otherChildObligations).toBeUndefined();
-    expect(atRes.payload.parents.a.otherChildObligations10Plus).toBe(1);
-    // former parent_c (now parent_b) did NOT participate in child_1 -> undefined
-    expect(atRes.payload.parents.b.otherChildObligations).toBeUndefined();
-    expect(atRes.payload.parents.b.otherChildObligations10Plus).toBeUndefined();
+    expect(atRes.payload.parents.a.otherChildObligations10Plus).toBeUndefined();
 
     const deRes = buildScopedExportPayload(buildPatchworkScenario('de_v1'), {
       kind: 'child',
       childId: 'child_2',
     });
     expect(deRes.summary.addedExternalChildObligations).toBe(true);
-    expect(deRes.payload.parents.a.otherChildObligations).toBe(1);
-    expect(deRes.payload.parents.a.otherChildObligations10Plus).toBeUndefined();
-
-    const liScenario = buildPatchworkScenario('li_v1');
-    liScenario.parents.a.otherChildObligations10Plus = 20;
-    const liRes = buildScopedExportPayload(liScenario, { kind: 'child', childId: 'child_2' });
-    expect(liRes.payload.parents.a.otherChildObligations10Plus).toBe(20); // clamped at 20
-    expect(liRes.summary.addedExternalChildObligations).toBe(false);
+    expect(deRes.payload.children).toHaveLength(1);
+    expect(deRes.payload.children?.[0].parentShares).toEqual({ parent_a: 1 });
+    expect(deRes.payload.children?.[0].birth).toBeUndefined();
 
     const chRes = buildScopedExportPayload(buildPatchworkScenario('ch_v1'), {
       kind: 'child',
       childId: 'child_2',
     });
     expect(chRes.summary.addedExternalChildObligations).toBe(false);
-    expect(chRes.payload.parents.a.otherChildObligations).toBeUndefined();
-    expect(chRes.payload.parents.a.otherChildObligations10Plus).toBeUndefined();
+    expect(chRes.payload.children).toBeUndefined();
   });
 
   it('preserves exact cent-for-cent AT and LI child support when excluding a new partner and children', () => {
-    for (const [modelId, calc] of [
-      ['at_v1', calculateAtV1],
-      ['li_v1', calculateLiV1],
-    ] as const) {
+    for (const modelId of ['at_v1', 'li_v1'] as const) {
       const full = buildPatchworkScenario(modelId);
       // Remove spousal claims so we isolate competing child obligations (-1% <10 vs -2% 10+)
       delete full.spousal;
       delete full.extraSpousals;
-      const fullResult = calc(full);
+      const fullResult = calculateScenarioWithAdapter(full);
       const fullChild1 = fullResult.childSupport.perChild.find((c) => c.childId === 'child_1')!;
       const fullChild2 = fullResult.childSupport.perChild.find((c) => c.childId === 'child_2')!;
 
-      // Export child_1 (excludes parent_c + salary + child_2 age 6)
+      // Export child_1 (excludes parent_c + salary 42000 + child_2 birth 2020-05)
       const scoped1 = buildScopedExportPayload(full, { kind: 'child', childId: 'child_1' });
-      expect(scoped1.payload.parents.a.otherChildObligations).toBe(1);
-      expect(scoped1.payload.parents.a.otherChildObligations10Plus).toBeUndefined();
+      expect(scoped1.payload.children?.[0]).toMatchObject({
+        ageBracket: '3-9',
+        parentShares: { parent_a: 1 },
+      });
       expect(JSON.stringify(scoped1.payload)).not.toContain('42000');
-      const res1 = calc(scoped1.payload);
+      expect(JSON.stringify(scoped1.payload)).not.toContain('2020-05');
+      expect(validateV2ScenarioPayload(scoped1.payload).ok).toBe(true);
+      const res1 = calculateScenarioWithAdapter(scoped1.payload);
       expect(res1.childSupport.perChild[0].parentBreakdown.parent_a.contribution).toBeCloseTo(
         fullChild1.parentBreakdown.parent_a.contribution,
         2,
       );
 
-      // Export child_2 (excludes parent_b + salary + child_1 age 10)
+      // Export child_2 (excludes parent_b + salary 77777 + child_1 birth 2016-03)
       const scoped2 = buildScopedExportPayload(full, { kind: 'child', childId: 'child_2' });
-      expect(scoped2.payload.parents.a.otherChildObligations).toBeUndefined();
-      expect(scoped2.payload.parents.a.otherChildObligations10Plus).toBe(1);
+      expect(scoped2.payload.children?.[0]).toMatchObject({
+        ageBracket: '10-18',
+        parentShares: { parent_a: 1 },
+      });
       expect(JSON.stringify(scoped2.payload)).not.toContain('77777');
-      const res2 = calc(scoped2.payload);
+      expect(JSON.stringify(scoped2.payload)).not.toContain('2016-03');
+      expect(validateV2ScenarioPayload(scoped2.payload).ok).toBe(true);
+      const res2 = calculateScenarioWithAdapter(scoped2.payload);
       expect(res2.childSupport.perChild[0].parentBreakdown.parent_a.contribution).toBeCloseTo(
         fullChild2.parentBreakdown.parent_a.contribution,
         2,

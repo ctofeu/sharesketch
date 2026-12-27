@@ -316,8 +316,8 @@ export function validatePartialImportPayload(
                 sum += v;
               }
             }
-            if (ok && (Object.keys(ps).length < 2 || sum < 0.999 || sum > 1.001)) {
-              issues.push({ path: `${path}.parentShares`, code: 'invalid_share_sum', message: `${path}.parentShares must have >= 2 parents summing to 1.` });
+            if (ok && (Object.keys(ps).length < 1 || sum < 0.999 || sum > 1.001)) {
+              issues.push({ path: `${path}.parentShares`, code: 'invalid_share_sum', message: `${path}.parentShares must have >= 1 parent summing to 1.` });
             } else if (ok) {
               patch.parentShares = ps;
             }

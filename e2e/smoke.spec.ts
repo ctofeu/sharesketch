@@ -147,6 +147,8 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     await page.locator('.gross-net-apply-actions button.btn-primary').click();
     await expect(page.locator('.gross-net-modal')).toBeHidden();
 
+    await expect(page.locator('#parent-a-net')).not.toHaveValue('1200');
+    await expect(page.locator('#parent-a-net')).not.toHaveValue('0');
     const appliedNet = Number(await page.locator('#parent-a-net').inputValue());
     expect(appliedNet).toBeGreaterThan(0);
     await expect(parentACalcBtn).toHaveClass(/has-saved/);
@@ -278,6 +280,12 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     await spousalInput.blur();
 
     await expect(page.locator('.result-panel, .results-column, main')).toContainText(/2[.,\s]?400/);
+
+    // Verify Variante 1B: switching child_2 to 1 parent shows obligation-only notice cleanly
+    await page.locator('.tab-strip button[role="tab"]', { hasText: /Kind 2|Child 2/i }).first().click();
+    await page.locator('.parent-card.parent-extra input[type="checkbox"]').uncheck();
+    await expect(page.locator('#care-share-slider')).toHaveCount(0);
+    await expect(page.locator('.direct-child-notice')).toBeVisible();
 
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
@@ -466,9 +474,10 @@ test.describe('ShareSketch browser E2E smoke tests', () => {
     await emptyHint.locator('button').first().click();
 
     const parentANet = page.locator('#parent-a-net');
+    await expect(emptyHint).toBeHidden();
+    await expect(parentANet).not.toHaveValue('0');
     const savedNet = await parentANet.inputValue();
     expect(Number(savedNet)).toBeGreaterThan(0);
-    await expect(emptyHint).toBeHidden();
 
     // Reset shows Undo action in status banner; clicking Undo restores the draft
     await page.locator('header button', { hasText: /Zurücksetzen|Reset/i }).click();

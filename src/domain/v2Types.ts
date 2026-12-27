@@ -113,15 +113,16 @@ export type CurrencyCode =
 export type EmploymentStatus = 'employed' | 'not_employed';
 export type BenefitRecipient = ParentPartyId | 'split' | 'child';
 
-export const MAX_CHILDREN = 8;
+export const MAX_CHILDREN = 12;
 export const MAX_PARENTS = 6;
 export const MAX_SPOUSALS = 6;
 
 export interface V2ParentInput extends ParentInput {
   employmentStatus?: EmploymentStatus;
   livingCostAnnual?: number;
+  /** @internal Populated by singleParentChildren.ts for ruleset evaluation; never serialized on wire. */
   otherChildObligations?: number;
-  /** External competing child obligations aged 10+ (AT/LI: -2% deduction each). */
+  /** @internal Populated by singleParentChildren.ts for AT/LI (-2% deduction each); never serialized on wire. */
   otherChildObligations10Plus?: number;
 }
 
@@ -131,8 +132,9 @@ export interface V2ExtraParent {
   pct: number; // default child percentage (0..100)
   employmentStatus?: EmploymentStatus;
   livingCostAnnual?: number;
+  /** @internal Populated by singleParentChildren.ts for ruleset evaluation; never serialized on wire. */
   otherChildObligations?: number;
-  /** External competing child obligations aged 10+ (AT/LI: -2% deduction each). */
+  /** @internal Populated by singleParentChildren.ts for AT/LI (-2% deduction each); never serialized on wire. */
   otherChildObligations10Plus?: number;
 }
 
@@ -310,11 +312,13 @@ function resolveChildParents(
   let parentIds: string[];
   const parentShares: Record<string, number> = {};
 
-  if (entry.parentShares && Object.keys(entry.parentShares).length >= 2) {
+  if (entry.parentShares && Object.keys(entry.parentShares).length >= 1) {
     parentIds = Object.keys(entry.parentShares)
       .filter((id) => parentMap.has(id))
       .sort(compareNatural);
-    if (parentIds.length >= 2) {
+    if (parentIds.length === 1) {
+      parentShares[parentIds[0]] = 1;
+    } else if (parentIds.length >= 2) {
       for (const id of parentIds) {
         parentShares[id] = entry.parentShares[id];
       }
@@ -550,6 +554,8 @@ export interface V2ChildCalculation {
   childId: string;
   ageBracket?: AgeBracket;
   payoutMode: ChildPayoutMode;
+  /** True for 1-parent obligation-only children (counted in competing obligations, no own transfer). */
+  obligationOnly?: true;
   pctA: number;
   pctB: number;
   contributionA: number;

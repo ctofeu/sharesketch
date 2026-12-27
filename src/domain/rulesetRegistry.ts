@@ -1,6 +1,7 @@
 import { getManifestCurrencyForCountry } from './countryRegistry';
 import type { ChildBenefitsSummary } from './childBenefits';
 import { isValidRegionCode } from './countryPeriods';
+import { calculateWithSingleParentSupport } from './singleParentChildren';
 import type {
   RulesetContext,
   RulesetWarning,
@@ -89,7 +90,7 @@ export function calculateWithLoadedAdapter(
   context?: RulesetContext,
 ): V2RulesetCalculationResult {
   const adapter = loadedAdapters.get(payload.modelId) ?? genericV2Wrapper;
-  return adapter.calculate(payload, context);
+  return calculateWithSingleParentSupport(payload, context, (p, ctx) => adapter.calculate(p, ctx));
 }
 
 async function importNationalAdapter(modelId: RulesetModelId): Promise<V2RulesetAdapter> {

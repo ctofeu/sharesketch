@@ -880,12 +880,7 @@ export function App() {
 
   const handleParentExtraChange = (
     parentId: string,
-    patch: Partial<
-      Pick<
-        V2ParentInput,
-        'employmentStatus' | 'livingCostAnnual' | 'otherChildObligations' | 'otherChildObligations10Plus'
-      >
-    >,
+    patch: Partial<Pick<V2ParentInput, 'employmentStatus' | 'livingCostAnnual'>>,
   ) => {
     commitDraftChange(
       (prev) => {
@@ -900,23 +895,6 @@ export function App() {
               next.livingCostAnnual = patch.livingCostAnnual;
             } else {
               delete next.livingCostAnnual;
-            }
-          }
-          if ('otherChildObligations' in patch) {
-            if (patch.otherChildObligations !== undefined && patch.otherChildObligations > 0) {
-              next.otherChildObligations = Math.round(patch.otherChildObligations);
-            } else {
-              delete next.otherChildObligations;
-            }
-          }
-          if ('otherChildObligations10Plus' in patch) {
-            if (
-              patch.otherChildObligations10Plus !== undefined &&
-              patch.otherChildObligations10Plus > 0
-            ) {
-              next.otherChildObligations10Plus = Math.round(patch.otherChildObligations10Plus);
-            } else {
-              delete next.otherChildObligations10Plus;
             }
           }
           return next as T;

@@ -55,6 +55,7 @@ export function computeSpecialNeedsSummary(
   let totalAnnual = 0;
 
   for (const child of allChildren) {
+    if (child.parentIds.length < 2) continue;
     const amount = child.specialNeedsAnnual ?? 0;
     if (!Number.isFinite(amount) || amount <= 0) continue;
 

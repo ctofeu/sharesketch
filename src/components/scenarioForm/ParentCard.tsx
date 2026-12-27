@@ -15,13 +15,15 @@ interface ParentCardProps {
   cardClass: 'parent-a' | 'parent-b' | 'parent-extra';
   netInputId: string;
   pctInputId: string;
-  hasExtraParents: boolean;
+  showParticipationCheckbox: boolean;
+  canRemoveParent: boolean;
   isIncluded: boolean;
   isCollapsed: boolean;
   disableUncheck: boolean;
   hasMultipleChildren: boolean;
   activeChildLabel: string;
-  isNationalModel: boolean;
+  hidePct: boolean;
+  isSingleParentChild: boolean;
   incomeInputPeriod: 'annual' | 'monthly';
   pctValue: number;
   contribution: number;
@@ -53,13 +55,15 @@ export function ParentCard({
   cardClass,
   netInputId,
   pctInputId,
-  hasExtraParents,
+  showParticipationCheckbox,
+  canRemoveParent,
   isIncluded,
   isCollapsed,
   disableUncheck,
   hasMultipleChildren,
   activeChildLabel,
-  isNationalModel,
+  hidePct,
+  isSingleParentChild,
   incomeInputPeriod,
   pctValue,
   contribution,
@@ -83,11 +87,11 @@ export function ParentCard({
 
   return (
     <div
-      className={`parent-card ${cardClass} ${hasExtraParents && !isIncluded ? 'inactive-parent' : ''} ${isCollapsed ? 'collapsed-parent' : ''}`}
+      className={`parent-card ${cardClass} ${showParticipationCheckbox && !isIncluded ? 'inactive-parent' : ''} ${isCollapsed ? 'collapsed-parent' : ''}`}
     >
       <div className="parent-card-title-row">
         <label className="parent-card-heading-label">
-          {hasExtraParents && (
+          {showParticipationCheckbox && (
             <input
               type="checkbox"
               checked={isIncluded}
@@ -98,9 +102,9 @@ export function ParentCard({
           )}
           <h3 className="parent-card-title">{parentLabel}</h3>
         </label>
-        {hasExtraParents && (
+        {(showParticipationCheckbox && !isIncluded) || canRemoveParent ? (
           <div className="parent-card-actions">
-            {!isIncluded && (
+            {showParticipationCheckbox && !isIncluded && (
               <button
                 type="button"
                 className="btn btn-sm"
@@ -112,17 +116,19 @@ export function ParentCard({
                 {isCollapsed ? '▸' : '▾'}
               </button>
             )}
-            <button
-              type="button"
-              className="btn btn-sm"
-              aria-label={`${ui.btnRemoveParent} ${parentLabel}`}
-              title={ui.btnRemoveParent}
-              onClick={() => onRemoveParent(parentId)}
-            >
-              ×
-            </button>
+            {canRemoveParent && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                aria-label={`${ui.btnRemoveParent} ${parentLabel}`}
+                title={ui.btnRemoveParent}
+                onClick={() => onRemoveParent(parentId)}
+              >
+                ×
+              </button>
+            )}
           </div>
-        )}
+        ) : null}
       </div>
 
       {isCollapsed ? (
@@ -159,7 +165,7 @@ export function ParentCard({
             />
             {renderIncomePeriodHint(parent.netAnnual)}
           </div>
-          {!isNationalModel && (
+          {!hidePct && (
             <div className="field">
               <label htmlFor={pctInputId}>
                 {hasMultipleChildren ? `${ui.pctLabel} (${activeChildLabel})` : ui.pctLabel}
@@ -177,14 +183,16 @@ export function ParentCard({
             </div>
           )}
           {renderNationalParentFields(parentId, parent)}
-          <div className="parent-card-preview">
-            <span>
-              {hasMultipleChildren
-                ? `${ui.contributionPreview} (${activeChildLabel})`
-                : ui.contributionPreview}
-            </span>
-            <strong>{fmt(contribution)}</strong>
-          </div>
+          {!isSingleParentChild && (
+            <div className="parent-card-preview">
+              <span>
+                {hasMultipleChildren
+                  ? `${ui.contributionPreview} (${activeChildLabel})`
+                  : ui.contributionPreview}
+              </span>
+              <strong>{fmt(contribution)}</strong>
+            </div>
+          )}
           {hasMultipleChildren && (
             <div className="parent-card-preview">
               <span>{ui.cashSummaryAllChildren}</span>

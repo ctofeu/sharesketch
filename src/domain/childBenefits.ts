@@ -323,7 +323,7 @@ export function computeChildBenefitsSummary(
   const currency: CurrencyCode = baseResult.currency;
   const allParents = getAllV2Parents(payload);
   const parentMap = new Map(allParents.map((p) => [p.id, p]));
-  const allChildren = getAllV2Children(payload);
+  const allChildren = getAllV2Children(payload).filter((c) => c.parentIds.length >= 2);
 
   const items: ChildBenefitItem[] = [];
   const payoutTotalsByParty: Record<string, number> = {};

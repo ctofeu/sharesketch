@@ -1,6 +1,7 @@
 import { getManifestCurrencyForCountry } from './countryRegistry';
 import { isValidRegionCode } from './countryPeriods';
 import { registerV2RulesetAdapters } from './rulesetRegistry';
+import { calculateWithSingleParentSupport } from './singleParentChildren';
 import { atV1Adapter } from './rulesets/atRuleset';
 import { auV1Adapter } from './rulesets/auRuleset';
 import { beV1Adapter } from './rulesets/beRuleset';
@@ -192,7 +193,7 @@ export function calculateScenarioWithAdapter(
   context?: RulesetContext,
 ): V2RulesetCalculationResult {
   const adapter = getV2RulesetAdapter(payload.modelId) ?? genericV2Wrapper;
-  return adapter.calculate(payload, context);
+  return calculateWithSingleParentSupport(payload, context, (p, ctx) => adapter.calculate(p, ctx));
 }
 
 registerV2RulesetAdapters(V2_RULESET_ADAPTERS);

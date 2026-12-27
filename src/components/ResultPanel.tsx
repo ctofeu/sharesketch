@@ -207,8 +207,14 @@ export function ResultPanel({
   const hasMultipleChildren = sortedPerChild.length > 1;
   const parentIds = Object.keys(parentTotals).sort(compareNaturalId);
   const hasExtraParents = parentIds.length > 2;
-  const betweenChildren = sortedPerChild.filter((c) => c.payoutMode === 'between_parents');
-  const directChildren = sortedPerChild.filter((c) => c.payoutMode === 'direct_to_child');
+  const betweenChildren = sortedPerChild.filter(
+    (c) => !c.obligationOnly && c.payoutMode === 'between_parents',
+  );
+  const directChildren = sortedPerChild.filter(
+    (c) => !c.obligationOnly && c.payoutMode === 'direct_to_child',
+  );
+  const allObligationOnly =
+    sortedPerChild.length > 0 && sortedPerChild.every((c) => c.obligationOnly);
   const extraInterParentTransfers = [...childSupport.interParentTransfers]
     .filter(
       (t) =>
@@ -281,6 +287,18 @@ export function ResultPanel({
               {ui.examplePatchwork}
             </button>
           </div>
+        </div>
+      )}
+
+      {allObligationOnly && (
+        <div className="direct-child-notice" role="note">
+          {declutter.singleParentObligationNotice.replace(
+            '{parent}',
+            formatParentName(
+              Object.keys(sortedPerChild[0].parentBreakdown)[0] ?? 'parent_a',
+              locale,
+            ),
+          )}
         </div>
       )}
 
@@ -569,23 +587,27 @@ export function ResultPanel({
                     <td>
                       <strong>{cLabel}</strong>
                       {c.ageBracket ? ` (${c.ageBracket})` : ''} ·{' '}
-                      {c.payoutMode === 'direct_to_child'
-                        ? `→ ${cLabel}`
-                        : pIds
-                            .map((pid) => `${formatParentName(pid, locale)} ${formatPercent((c.parentBreakdown[pid]?.careShare ?? 0) * 100, locale)}%`)
-                            .join(' / ')}
+                      {c.obligationOnly
+                        ? formatParentName(pIds[0] ?? 'parent_a', locale)
+                        : c.payoutMode === 'direct_to_child'
+                          ? `→ ${cLabel}`
+                          : pIds
+                              .map((pid) => `${formatParentName(pid, locale)} ${formatPercent((c.parentBreakdown[pid]?.careShare ?? 0) * 100, locale)}%`)
+                              .join(' / ')}
                     </td>
                     <td>
-                      {c.payoutMode === 'direct_to_child'
-                        ? fmt(c.totalDemand)
-                        : c.transfers.length === 0
-                          ? fmt(0)
-                          : c.transfers
-                              .map(
-                                (t) =>
-                                  `${t.from.replace('parent_', '').toUpperCase()}→${t.to.replace('parent_', '').toUpperCase()} ${fmt(t.annualAmount)}`,
-                              )
-                              .join(', ')}
+                      {c.obligationOnly
+                        ? declutter.singleParentObligationShort
+                        : c.payoutMode === 'direct_to_child'
+                          ? fmt(c.totalDemand)
+                          : c.transfers.length === 0
+                            ? fmt(0)
+                            : c.transfers
+                                .map(
+                                  (t) =>
+                                    `${t.from.replace('parent_', '').toUpperCase()}→${t.to.replace('parent_', '').toUpperCase()} ${fmt(t.annualAmount)}`,
+                                )
+                                .join(', ')}
                     </td>
                   </tr>
                 );

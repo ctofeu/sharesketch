@@ -16,6 +16,7 @@ import {
   getChildSingularWord,
 } from '../i18n/entityLabels';
 import { getJurisdictionNotice, resolveJurisdictionKey } from '../i18n/coreLegalCatalog';
+import { getDeclutterLabels } from '../i18n/declutterLabels';
 import { formatCurrency, formatPercent, getIntlLocaleTag, type Locale } from '../i18n/locale';
 import { formatRuntimeRulesetWarning, getLegalCatalog } from '../i18n/localeLoader';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -184,6 +185,7 @@ export function PrintSummarySheet({
   qrTooLong,
 }: PrintSummarySheetProps) {
   const legal = getLegalCatalog(locale);
+  const declutter = getDeclutterLabels(locale);
   const jurisdictionKey =
     payload.modelId === 'generic_v1' ? 'generic' : resolveJurisdictionKey(primaryCountry);
   const jurisdiction = getJurisdictionNotice(legal, jurisdictionKey);
@@ -278,15 +280,17 @@ export function PrintSummarySheet({
               {allChildren.map((ch) => {
                 const ageText = ch.birth ?? ch.ageBracket ?? '–';
                 const careText =
-                  ch.payoutMode === 'direct_to_child'
-                    ? ui.directToChildSummary.replace('child_1', formatChildName(ch.id, locale))
-                    : ch.parentIds
-                        .map((pid) => {
-                          const shortLetter = pid.replace('parent_', '').toUpperCase();
-                          const pct = formatPercent((ch.parentShares[pid] ?? 0) * 100, locale);
-                          return `${shortLetter} ${pct} %`;
-                        })
-                        .join(' · ');
+                  ch.parentIds.length === 1
+                    ? `${formatParentName(ch.parentIds[0], locale)} (${declutter.singleParentObligationShort})`
+                    : ch.payoutMode === 'direct_to_child'
+                      ? ui.directToChildSummary.replace('child_1', formatChildName(ch.id, locale))
+                      : ch.parentIds
+                          .map((pid) => {
+                            const shortLetter = pid.replace('parent_', '').toUpperCase();
+                            const pct = formatPercent((ch.parentShares[pid] ?? 0) * 100, locale);
+                            return `${shortLetter} ${pct} %`;
+                          })
+                          .join(' · ');
                 return (
                   <tr key={ch.id}>
                     <td>{formatChildName(ch.id, locale)}</td>

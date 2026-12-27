@@ -31,12 +31,20 @@ export function computeNextAgeTransitions(
   const out: NextAgeTransition[] = [];
   for (const child of getAllV2Children(payload)) {
     if (!child.birth) continue;
+    const isSingleParent = child.parentIds.length === 1;
+    const activeThresholds = isSingleParent
+      ? payload.modelId === 'at_v1' || payload.modelId === 'li_v1'
+        ? [10]
+        : []
+      : thresholds;
+    if (activeThresholds.length === 0) continue;
+
     const parsed = parseBirthDate(child.birth);
     const derived = deriveAgeInfoForYear(child.birth, payload.year);
     if (!parsed || !derived) continue;
 
     const currentAge = derived.ageAtYearStart;
-    const nextAge = thresholds.find((t) => t > currentAge);
+    const nextAge = activeThresholds.find((t) => t > currentAge);
     if (nextAge === undefined) continue;
 
     const transitionYear = parsed.year + nextAge;
