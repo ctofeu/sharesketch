@@ -386,8 +386,22 @@ describe('V2 validation & share codec', () => {
         benefitRecipient: 'parent_b',
       },
       parents: {
-        a: { netAnnual: 84000, pct: 0, employmentStatus: 'employed', livingCostAnnual: 21600, otherChildObligations: 1 },
-        b: { netAnnual: 48000, pct: 0, employmentStatus: 'not_employed', livingCostAnnual: 19200, otherChildObligations: 0 },
+        a: {
+          netAnnual: 84000,
+          pct: 0,
+          employmentStatus: 'employed',
+          livingCostAnnual: 21600,
+          otherChildObligations: 1,
+          otherChildObligations10Plus: 2,
+        },
+        b: {
+          netAnnual: 48000,
+          pct: 0,
+          employmentStatus: 'not_employed',
+          livingCostAnnual: 19200,
+          otherChildObligations: 0,
+          otherChildObligations10Plus: 0,
+        },
       },
     };
     const res = validateV2ScenarioPayload(chPayload);
@@ -395,9 +409,20 @@ describe('V2 validation & share codec', () => {
     if (!res.ok) return;
     expect(res.payload.currency).toBeUndefined();
     expect(res.payload.parents.a.employmentStatus).toBeUndefined();
+    expect(res.payload.parents.a.otherChildObligations10Plus).toBe(2);
     expect(res.payload.parents.b.employmentStatus).toBe('not_employed');
     expect(res.payload.parents.b.otherChildObligations).toBeUndefined();
+    expect(res.payload.parents.b.otherChildObligations10Plus).toBeUndefined();
     expect(res.payload.child.childcareCostAnnual).toBe(6000);
+    expect(
+      validateV2ScenarioPayload({
+        ...chPayload,
+        parents: {
+          ...chPayload.parents,
+          a: { netAnnual: 10000, pct: 0, otherChildObligations10Plus: 21 },
+        },
+      }).ok,
+    ).toBe(false);
 
     // Valid GBP/USD currencies, invalid currency / employment / benefitRecipient
     expect(validateV2ScenarioPayload({ ...chPayload, currency: 'USD' }).ok).toBe(true);

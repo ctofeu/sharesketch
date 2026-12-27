@@ -317,6 +317,9 @@ export function removeParentAndRenumber(
       ...(p.otherChildObligations !== undefined
         ? { otherChildObligations: p.otherChildObligations }
         : {}),
+      ...(p.otherChildObligations10Plus !== undefined
+        ? { otherChildObligations10Plus: p.otherChildObligations10Plus }
+        : {}),
     };
   });
 
@@ -442,6 +445,9 @@ export function removeParentAndRenumber(
         ...(renumberedParents[0].otherChildObligations !== undefined
           ? { otherChildObligations: renumberedParents[0].otherChildObligations }
           : {}),
+        ...(renumberedParents[0].otherChildObligations10Plus !== undefined
+          ? { otherChildObligations10Plus: renumberedParents[0].otherChildObligations10Plus }
+          : {}),
       },
       b: {
         netAnnual: renumberedParents[1].netAnnual,
@@ -454,6 +460,9 @@ export function removeParentAndRenumber(
           : {}),
         ...(renumberedParents[1].otherChildObligations !== undefined
           ? { otherChildObligations: renumberedParents[1].otherChildObligations }
+          : {}),
+        ...(renumberedParents[1].otherChildObligations10Plus !== undefined
+          ? { otherChildObligations10Plus: renumberedParents[1].otherChildObligations10Plus }
           : {}),
       },
     },

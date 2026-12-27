@@ -115,8 +115,10 @@ export function calculateAtV1(
       deduction += siblingAge < 10 ? 1 : 2;
     }
     const parent = parentMap.get(parentId);
-    const externalCount = parent?.otherChildObligations ?? 0;
-    if (externalCount > 0) deduction += externalCount * 1;
+    const externalUnder10 = parent?.otherChildObligations ?? 0;
+    const external10Plus = parent?.otherChildObligations10Plus ?? 0;
+    if (externalUnder10 > 0) deduction += externalUnder10 * 1;
+    if (external10Plus > 0) deduction += external10Plus * 2;
 
     for (const sp of allSpousals) {
       if (!sp.spouseIds.includes(parentId)) continue;

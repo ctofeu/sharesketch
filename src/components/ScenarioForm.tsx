@@ -61,7 +61,12 @@ interface ScenarioFormProps {
   onParentNetChange: (parentId: string, value: number) => void;
   onParentExtraChange: (
     parentId: string,
-    patch: Partial<Pick<V2ParentInput, 'employmentStatus' | 'livingCostAnnual' | 'otherChildObligations'>>,
+    patch: Partial<
+      Pick<
+        V2ParentInput,
+        'employmentStatus' | 'livingCostAnnual' | 'otherChildObligations' | 'otherChildObligations10Plus'
+      >
+    >,
   ) => void;
   onChildExtraChange: (
     childIndex: number,
@@ -331,20 +336,51 @@ export function ScenarioForm({
               <span>{ui.autoObligationsLabel}</span>
               <strong>{formatAutoObligations(pid)}</strong>
             </div>
-            <div className="field">
-              <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel}</label>
-              <WheelNumberInput
-                id={`${pid}-other-obl`}
-                min={0}
-                max={20}
-                step={1}
-                value={parentData.otherChildObligations ?? 0}
-                onValueChange={(next) =>
-                  onParentExtraChange(pid, { otherChildObligations: Math.round(next) })
-                }
-              />
-              <span className="hint-text">{ui.autoObligationsHint}</span>
-            </div>
+            {payload.modelId === 'at_v1' || payload.modelId === 'li_v1' ? (
+              <div className="field-row-2">
+                <div className="field">
+                  <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel} (&lt; 10)</label>
+                  <WheelNumberInput
+                    id={`${pid}-other-obl`}
+                    min={0}
+                    max={20}
+                    step={1}
+                    value={parentData.otherChildObligations ?? 0}
+                    onValueChange={(next) =>
+                      onParentExtraChange(pid, { otherChildObligations: Math.round(next) })
+                    }
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`${pid}-other-obl-10p`}>{ui.otherChildObligationsLabel} (10+)</label>
+                  <WheelNumberInput
+                    id={`${pid}-other-obl-10p`}
+                    min={0}
+                    max={20}
+                    step={1}
+                    value={parentData.otherChildObligations10Plus ?? 0}
+                    onValueChange={(next) =>
+                      onParentExtraChange(pid, { otherChildObligations10Plus: Math.round(next) })
+                    }
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="field">
+                <label htmlFor={`${pid}-other-obl`}>{ui.otherChildObligationsLabel}</label>
+                <WheelNumberInput
+                  id={`${pid}-other-obl`}
+                  min={0}
+                  max={20}
+                  step={1}
+                  value={parentData.otherChildObligations ?? 0}
+                  onValueChange={(next) =>
+                    onParentExtraChange(pid, { otherChildObligations: Math.round(next) })
+                  }
+                />
+              </div>
+            )}
+            <span className="hint-text">{ui.autoObligationsHint}</span>
           </>
         )}
       </>

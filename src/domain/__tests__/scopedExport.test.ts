@@ -4,6 +4,8 @@ import {
   encodeShareV2Url,
   exportScenarioV2Json,
 } from '../../codec/v2ShareCodec';
+import { calculateAtV1 } from '../rulesets/atRuleset';
+import { calculateLiV1 } from '../rulesets/liRuleset';
 import {
   buildScopedExportPayload,
   decodeExportScopeKey,
@@ -171,10 +173,12 @@ describe('scopedExport', () => {
       childId: 'child_2',
     });
     expect(atRes.summary.addedExternalChildObligations).toBe(true);
-    // parent_a also participated in excluded child_1 -> +1
-    expect(atRes.payload.parents.a.otherChildObligations).toBe(1);
+    // In 2026, excluded child_1 (born 2016-03) is 10 -> otherChildObligations10Plus
+    expect(atRes.payload.parents.a.otherChildObligations).toBeUndefined();
+    expect(atRes.payload.parents.a.otherChildObligations10Plus).toBe(1);
     // former parent_c (now parent_b) did NOT participate in child_1 -> undefined
     expect(atRes.payload.parents.b.otherChildObligations).toBeUndefined();
+    expect(atRes.payload.parents.b.otherChildObligations10Plus).toBeUndefined();
 
     const deRes = buildScopedExportPayload(buildPatchworkScenario('de_v1'), {
       kind: 'child',
@@ -182,11 +186,12 @@ describe('scopedExport', () => {
     });
     expect(deRes.summary.addedExternalChildObligations).toBe(true);
     expect(deRes.payload.parents.a.otherChildObligations).toBe(1);
+    expect(deRes.payload.parents.a.otherChildObligations10Plus).toBeUndefined();
 
     const liScenario = buildPatchworkScenario('li_v1');
-    liScenario.parents.a.otherChildObligations = 20;
+    liScenario.parents.a.otherChildObligations10Plus = 20;
     const liRes = buildScopedExportPayload(liScenario, { kind: 'child', childId: 'child_2' });
-    expect(liRes.payload.parents.a.otherChildObligations).toBe(20); // clamped at 20
+    expect(liRes.payload.parents.a.otherChildObligations10Plus).toBe(20); // clamped at 20
     expect(liRes.summary.addedExternalChildObligations).toBe(false);
 
     const chRes = buildScopedExportPayload(buildPatchworkScenario('ch_v1'), {
@@ -195,5 +200,43 @@ describe('scopedExport', () => {
     });
     expect(chRes.summary.addedExternalChildObligations).toBe(false);
     expect(chRes.payload.parents.a.otherChildObligations).toBeUndefined();
+    expect(chRes.payload.parents.a.otherChildObligations10Plus).toBeUndefined();
+  });
+
+  it('preserves exact cent-for-cent AT and LI child support when excluding a new partner and children', () => {
+    for (const [modelId, calc] of [
+      ['at_v1', calculateAtV1],
+      ['li_v1', calculateLiV1],
+    ] as const) {
+      const full = buildPatchworkScenario(modelId);
+      // Remove spousal claims so we isolate competing child obligations (-1% <10 vs -2% 10+)
+      delete full.spousal;
+      delete full.extraSpousals;
+      const fullResult = calc(full);
+      const fullChild1 = fullResult.childSupport.perChild.find((c) => c.childId === 'child_1')!;
+      const fullChild2 = fullResult.childSupport.perChild.find((c) => c.childId === 'child_2')!;
+
+      // Export child_1 (excludes parent_c + salary + child_2 age 6)
+      const scoped1 = buildScopedExportPayload(full, { kind: 'child', childId: 'child_1' });
+      expect(scoped1.payload.parents.a.otherChildObligations).toBe(1);
+      expect(scoped1.payload.parents.a.otherChildObligations10Plus).toBeUndefined();
+      expect(JSON.stringify(scoped1.payload)).not.toContain('42000');
+      const res1 = calc(scoped1.payload);
+      expect(res1.childSupport.perChild[0].parentBreakdown.parent_a.contribution).toBeCloseTo(
+        fullChild1.parentBreakdown.parent_a.contribution,
+        2,
+      );
+
+      // Export child_2 (excludes parent_b + salary + child_1 age 10)
+      const scoped2 = buildScopedExportPayload(full, { kind: 'child', childId: 'child_2' });
+      expect(scoped2.payload.parents.a.otherChildObligations).toBeUndefined();
+      expect(scoped2.payload.parents.a.otherChildObligations10Plus).toBe(1);
+      expect(JSON.stringify(scoped2.payload)).not.toContain('77777');
+      const res2 = calc(scoped2.payload);
+      expect(res2.childSupport.perChild[0].parentBreakdown.parent_a.contribution).toBeCloseTo(
+        fullChild2.parentBreakdown.parent_a.contribution,
+        2,
+      );
+    }
   });
 });

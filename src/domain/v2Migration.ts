@@ -85,6 +85,7 @@ const PARENT_ALLOWED_KEYS = new Set([
   'employmentStatus',
   'livingCostAnnual',
   'otherChildObligations',
+  'otherChildObligations10Plus',
 ]);
 const EXTRA_PARENT_ALLOWED_KEYS = new Set([
   'id',
@@ -93,6 +94,7 @@ const EXTRA_PARENT_ALLOWED_KEYS = new Set([
   'employmentStatus',
   'livingCostAnnual',
   'otherChildObligations',
+  'otherChildObligations10Plus',
 ]);
 const CURRENCIES = new Set<CurrencyCode>([
   'EUR',
@@ -230,6 +232,7 @@ function canonicalizeParentExtras(p: {
   employmentStatus?: EmploymentStatus;
   livingCostAnnual?: number;
   otherChildObligations?: number;
+  otherChildObligations10Plus?: number;
 }): Partial<V2ParentInput> {
   const out: Partial<V2ParentInput> = {};
   if (p.employmentStatus === 'not_employed') out.employmentStatus = 'not_employed';
@@ -238,6 +241,9 @@ function canonicalizeParentExtras(p: {
   }
   if (p.otherChildObligations !== undefined && p.otherChildObligations > 0) {
     out.otherChildObligations = Math.round(p.otherChildObligations);
+  }
+  if (p.otherChildObligations10Plus !== undefined && p.otherChildObligations10Plus > 0) {
+    out.otherChildObligations10Plus = Math.round(p.otherChildObligations10Plus);
   }
   return out;
 }
@@ -404,6 +410,22 @@ function validateParentExtras(
       });
     } else {
       extras.otherChildObligations = normalizeZero(input.otherChildObligations);
+    }
+  }
+  if (input.otherChildObligations10Plus !== undefined) {
+    if (
+      !isFiniteNumber(input.otherChildObligations10Plus) ||
+      !Number.isInteger(input.otherChildObligations10Plus) ||
+      input.otherChildObligations10Plus < 0 ||
+      input.otherChildObligations10Plus > 20
+    ) {
+      issues.push({
+        path: `${path}.otherChildObligations10Plus`,
+        code: 'invalid_number',
+        message: `${path}.otherChildObligations10Plus must be an integer between 0 and 20.`,
+      });
+    } else {
+      extras.otherChildObligations10Plus = normalizeZero(input.otherChildObligations10Plus);
     }
   }
   return extras;

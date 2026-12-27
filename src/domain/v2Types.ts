@@ -121,6 +121,8 @@ export interface V2ParentInput extends ParentInput {
   employmentStatus?: EmploymentStatus;
   livingCostAnnual?: number;
   otherChildObligations?: number;
+  /** External competing child obligations aged 10+ (AT/LI: -2% deduction each). */
+  otherChildObligations10Plus?: number;
 }
 
 export interface V2ExtraParent {
@@ -130,6 +132,8 @@ export interface V2ExtraParent {
   employmentStatus?: EmploymentStatus;
   livingCostAnnual?: number;
   otherChildObligations?: number;
+  /** External competing child obligations aged 10+ (AT/LI: -2% deduction each). */
+  otherChildObligations10Plus?: number;
 }
 
 export interface SpousalSupportInput {
@@ -263,6 +267,9 @@ export function getAllV2Parents(payload: V2ScenarioPayload): V2ExtraParent[] {
       ...(payload.parents.a.otherChildObligations !== undefined
         ? { otherChildObligations: payload.parents.a.otherChildObligations }
         : {}),
+      ...(payload.parents.a.otherChildObligations10Plus !== undefined
+        ? { otherChildObligations10Plus: payload.parents.a.otherChildObligations10Plus }
+        : {}),
     },
     {
       id: 'parent_b',
@@ -276,6 +283,9 @@ export function getAllV2Parents(payload: V2ScenarioPayload): V2ExtraParent[] {
         : {}),
       ...(payload.parents.b.otherChildObligations !== undefined
         ? { otherChildObligations: payload.parents.b.otherChildObligations }
+        : {}),
+      ...(payload.parents.b.otherChildObligations10Plus !== undefined
+        ? { otherChildObligations10Plus: payload.parents.b.otherChildObligations10Plus }
         : {}),
     },
     ...(payload.extraParents ?? []).map((p) => ({ ...p })),

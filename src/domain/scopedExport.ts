@@ -1,3 +1,4 @@
+import { parseBirthDate } from './birthDate';
 import { canonicalizeV2Payload } from './v2Migration';
 import {
   getAllV2Children,
@@ -57,6 +58,20 @@ function modelUsesOtherChildObligations(modelId: V2ScenarioPayload['modelId']): 
     modelId === 'nz_v1' ||
     modelId === 'hr_v1'
   );
+}
+
+function modelSplitsOtherChildByAge(modelId: V2ScenarioPayload['modelId']): boolean {
+  return modelId === 'at_v1' || modelId === 'li_v1';
+}
+
+function isChildAtLeastTen(child: NormalizedV2Child, referenceYear: number): boolean {
+  if (child.birth) {
+    const parsed = parseBirthDate(child.birth);
+    if (parsed) {
+      return Math.max(0, referenceYear - parsed.year) >= 10;
+    }
+  }
+  return child.ageBracket === '10-18' || child.ageBracket === '19+';
 }
 
 export function encodeExportScopeKey(scope: ExportScope): string {
@@ -177,14 +192,22 @@ function remapRecipient(
 
 function buildParentInput(
   src: V2ExtraParent,
-  extraExcludedChildren: number,
+  extraExcludedUnder10: number,
+  extraExcluded10Plus: number,
   usesOtherObligations: boolean,
+  splitsByAge: boolean,
 ): { input: V2ParentInput; addedObligation: boolean } {
   const baseOther = src.otherChildObligations ?? 0;
+  const baseOther10Plus = src.otherChildObligations10Plus ?? 0;
   const totalOther = usesOtherObligations
-    ? Math.min(20, baseOther + extraExcludedChildren)
+    ? Math.min(20, baseOther + (splitsByAge ? extraExcludedUnder10 : extraExcludedUnder10 + extraExcluded10Plus))
     : baseOther;
-  const addedObligation = usesOtherObligations && totalOther > baseOther;
+  const totalOther10Plus =
+    usesOtherObligations && splitsByAge
+      ? Math.min(20, baseOther10Plus + extraExcluded10Plus)
+      : baseOther10Plus;
+  const addedObligation =
+    usesOtherObligations && (totalOther > baseOther || totalOther10Plus > baseOther10Plus);
 
   const input: V2ParentInput = {
     netAnnual: src.netAnnual,
@@ -192,6 +215,7 @@ function buildParentInput(
     ...(src.employmentStatus !== undefined ? { employmentStatus: src.employmentStatus } : {}),
     ...(src.livingCostAnnual !== undefined ? { livingCostAnnual: src.livingCostAnnual } : {}),
     ...(totalOther > 0 ? { otherChildObligations: totalOther } : {}),
+    ...(totalOther10Plus > 0 ? { otherChildObligations10Plus: totalOther10Plus } : {}),
   };
   return { input, addedObligation };
 }
@@ -257,6 +281,7 @@ export function buildScopedExportPayload(
 
   const parentMap = new Map(allParents.map((p) => [p.id, p]));
   const usesOtherObligations = modelUsesOtherChildObligations(payload.modelId);
+  const splitsByAge = modelSplitsOtherChildByAge(payload.modelId);
   let addedExternalChildObligations = false;
 
   const remappedChildren: V2ChildEntry[] = sel.keptChildren.map((child, idx) => {
@@ -345,11 +370,19 @@ export function buildScopedExportPayload(
   const buildParentForIndex = (idx: number, overridePct?: number): V2ParentInput => {
     const oldId = sel.keptParentIds[idx];
     const src = parentMap.get(oldId)!;
-    const excludedCountForParent = excludedChildren.filter((c) => c.parentIds.includes(oldId)).length;
+    const excludedForParent = excludedChildren.filter((c) => c.parentIds.includes(oldId));
+    let extraUnder10 = 0;
+    let extra10Plus = 0;
+    for (const c of excludedForParent) {
+      if (isChildAtLeastTen(c, payload.year)) extra10Plus += 1;
+      else extraUnder10 += 1;
+    }
     const built = buildParentInput(
       overridePct !== undefined ? { ...src, pct: overridePct } : src,
-      excludedCountForParent,
+      extraUnder10,
+      extra10Plus,
       usesOtherObligations,
+      splitsByAge,
     );
     if (built.addedObligation) addedExternalChildObligations = true;
     return built.input;

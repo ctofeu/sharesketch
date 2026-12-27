@@ -36,6 +36,7 @@ function computeParentAnnualLi(
   segments: readonly { tier: keyof typeof LI_BASE_PCT; age: number; weight: number }[],
   competingChildAges: readonly number[],
   extraCompetingChildren: number,
+  extraCompeting10Plus: number,
   spouseDeductionPct: number,
   table: LiYearTable,
 ): { annualAmount: number; effectivePct: number; cappedByLuxus: boolean } {
@@ -52,6 +53,7 @@ function computeParentAnnualLi(
     deduction += otherAge < 10 ? 1 : 2;
   }
   deduction += Math.max(0, extraCompetingChildren) * 1;
+  deduction += Math.max(0, extraCompeting10Plus) * 2;
 
   const effectivePct = Math.max(10, Math.round((rawPct - deduction) * 100) / 100);
   const uncapped = normZero(Math.max(0, parentNetAnnual) * (effectivePct / 100));
@@ -175,6 +177,7 @@ export function calculateLiV1(
       ageInfo.segments,
       competingFirst,
       parentFirst.otherChildObligations ?? 0,
+      parentFirst.otherChildObligations10Plus ?? 0,
       spouseDeductionForParent(pFirst),
       table,
     );
@@ -183,6 +186,7 @@ export function calculateLiV1(
       ageInfo.segments,
       competingSecond,
       parentSecond.otherChildObligations ?? 0,
+      parentSecond.otherChildObligations10Plus ?? 0,
       spouseDeductionForParent(pSecond),
       table,
     );
