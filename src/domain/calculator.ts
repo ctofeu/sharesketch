@@ -1,4 +1,3 @@
-import type { V1ScenarioPayload } from './types';
 import { getAllV2Children, type V2ScenarioPayload } from './v2Types';
 
 export type CalcEvalResult =
@@ -216,7 +215,7 @@ export function evaluateExpression(input: string): CalcEvalResult {
  * When `monthly` is true, wraps the annual expression with `(...) / 12`.
  */
 export function buildScenarioExpression(
-  payload: V1ScenarioPayload | V2ScenarioPayload,
+  payload: V2ScenarioPayload,
   options: { monthly?: boolean } = {},
 ): string {
   const netA = formatCalcNumber(payload.parents.a.netAnnual);

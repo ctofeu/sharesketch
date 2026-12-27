@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { encodeShareUrl, MAX_SHARE_URL_LENGTH } from '../../codec/shareCodec';
 import {
   decodeShareV2Hash,
   encodeShareV2Hash,
   encodeShareV2Url,
   exportScenarioV2Json,
   importScenarioV2Json,
+  MAX_SHARE_URL_LENGTH,
 } from '../../codec/v2ShareCodec';
-import { createDefaultScenario, type CountryPeriod } from '../types';
+import type { CountryPeriod } from '../types';
 import { calculateScenarioV2 } from '../v2Engine';
-import { migrateV1ToV2, toV1IfCompatible, validateV2ScenarioPayload } from '../v2Migration';
+import { validateV2ScenarioPayload } from '../v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
 
 const BASE_URL = 'https://example.github.io/sharesketch/';
 
-describe('V2 migration, validation & share codec', () => {
-  it('migrates V1 payload cleanly and omits default payoutMode and disabled spousal', () => {
-    const v1 = createDefaultScenario();
-    const v2 = migrateV1ToV2(v1);
+describe('V2 validation & share codec', () => {
+  it('omits default payoutMode and disabled spousal in canonical V2 JSON', () => {
+    const v2 = createDefaultV2Scenario();
 
     expect(v2.v).toBe(2);
     expect(v2.modelId).toBe('generic_v1');
@@ -36,20 +35,16 @@ describe('V2 migration, validation & share codec', () => {
     expect(parsed.region).toBeUndefined();
   });
 
-  it('upgrades valid V1 share hash transparently via decodeShareV2Hash', () => {
-    const v1 = createDefaultScenario();
-    const v1Url = encodeShareUrl(v1, BASE_URL);
-    expect(v1Url.ok).toBe(true);
-    if (!v1Url.ok) return;
-
-    const decoded = decodeShareV2Hash(v1Url.url);
-    expect(decoded.ok).toBe(true);
-    if (!decoded.ok) return;
-
-    expect(decoded.migratedFromV1).toBe(true);
-    expect(decoded.payload.v).toBe(2);
-    expect(decoded.payload.year).toBe(v1.year);
-    expect(decoded.payload.child.careShareA).toBe(v1.child.careShareA);
+  it('rejects V1 share payloads strictly in V2 decoder', () => {
+    const v1Payload = {
+      v: 1,
+      modelId: 'generic_v1',
+      year: 2026,
+      child: { id: 'child_1', careShareA: 0.5 },
+      parents: { a: { netAnnual: 0, pct: 0 }, b: { netAnnual: 0, pct: 0 } },
+    };
+    const res = importScenarioV2Json(JSON.stringify(v1Payload));
+    expect(res.ok).toBe(false);
   });
 
   it('roundtrips V2 direct_to_child + spousal payload and calculation via #s=z....', () => {
@@ -79,7 +74,6 @@ describe('V2 migration, validation & share codec', () => {
     expect(decoded.ok).toBe(true);
     if (!decoded.ok) return;
 
-    expect(decoded.migratedFromV1).toBeUndefined();
     expect(decoded.payload).toEqual(payload);
     expect(calculateScenarioV2(decoded.payload)).toEqual(calculateScenarioV2(payload));
   });
@@ -423,36 +417,12 @@ describe('V2 migration, validation & share codec', () => {
     ).toBe(false);
   });
 
-  it('toV1IfCompatible converts plain generic_v1 and rejects V2-only benefit/pool fields', () => {
+  it('canonicalizes specialNeedsAnnual and omits when 0', () => {
     const plain = createDefaultV2Scenario();
-    const v1 = toV1IfCompatible(plain);
-    expect(v1).not.toBeNull();
-    expect(v1?.v).toBe(1);
-    expect(v1?.modelId).toBe('generic_v1');
-
-    expect(
-      toV1IfCompatible({
-        ...plain,
-        childBenefitsPoolMode: true,
-      }),
-    ).toBeNull();
-
-    expect(
-      toV1IfCompatible({
-        ...plain,
-        child: {
-          ...plain.child,
-          taxCreditRecipient: 'parent_a',
-        },
-      }),
-    ).toBeNull();
-
-    // specialNeedsAnnual forces V2 and omits when 0
     const withSn: V2ScenarioPayload = {
       ...plain,
       child: { ...plain.child, specialNeedsAnnual: 1800 },
     };
-    expect(toV1IfCompatible(withSn)).toBeNull();
     const snValid = validateV2ScenarioPayload(withSn);
     expect(snValid.ok).toBe(true);
     if (snValid.ok) expect(snValid.payload.child.specialNeedsAnnual).toBe(1800);

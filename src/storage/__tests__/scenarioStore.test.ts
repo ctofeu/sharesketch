@@ -1,7 +1,8 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { importScenarioJson } from '../../codec/shareCodec';
-import { createDefaultScenario, DEFAULT_SCENARIO_ID, type LocalScenarioRecord } from '../../domain/types';
+import { importScenarioV2Json } from '../../codec/v2ShareCodec';
+import { DEFAULT_SCENARIO_ID, type LocalScenarioRecord } from '../../domain/types';
+import { createDefaultV2Scenario } from '../../domain/v2Types';
 import {
   createNextSlotId,
   createScenarioStore,
@@ -14,7 +15,7 @@ function makeRecord(overrides?: Partial<LocalScenarioRecord>): LocalScenarioReco
   return {
     id: DEFAULT_SCENARIO_ID,
     updatedAt: 1700000000000,
-    payload: createDefaultScenario(),
+    payload: { ...createDefaultV2Scenario(), year: 2026 },
     localMeta: {
       region: ' at-9 ',
       countryPeriods: [
@@ -45,7 +46,7 @@ describe('scenarioStore', () => {
     expect('lang' in (loaded?.payload ?? {})).toBe(false);
 
     // Overwrite
-    const updatedPayload = { ...createDefaultScenario(), year: 2027 };
+    const updatedPayload = { ...createDefaultV2Scenario(), year: 2027 };
     await store.save(makeRecord({ payload: updatedPayload }));
     expect((await store.load())?.payload.year).toBe(2027);
 
@@ -106,8 +107,8 @@ describe('scenarioStore', () => {
       });
       const backupJson = exportStoreBackupJson(record);
 
-      // Must NOT pass strict V1 share JSON import
-      expect(importScenarioJson(backupJson).ok).toBe(false);
+      // Must NOT pass strict V2 share JSON import
+      expect(importScenarioV2Json(backupJson).ok).toBe(false);
 
       const imported = importStoreBackupJson(backupJson);
       expect(imported.ok).toBe(true);

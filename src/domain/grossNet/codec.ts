@@ -1,5 +1,5 @@
 import { stripJsonCodeFences } from '../partialImport';
-import type { ValidationIssue } from '../validation';
+import type { ValidationIssue } from '../types';
 import {
   ALL_GROSS_NET_COUNTRIES,
   MAX_GROSS_NET_POSITIONS,

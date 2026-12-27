@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { buildScenarioExpression, evaluateExpression } from '../domain/calculator';
-import type { V1ScenarioPayload } from '../domain/types';
 import type { V2ScenarioPayload } from '../domain/v2Types';
 import type { UiCatalog } from '../i18n/uiCatalog';
 
 interface SpartanCalculatorProps {
-  payload: V1ScenarioPayload | V2ScenarioPayload;
+  payload: V2ScenarioPayload;
   showMonthly: boolean;
   ui: UiCatalog;
 }
@@ -14,8 +13,7 @@ export function SpartanCalculator({ payload, showMonthly, ui }: SpartanCalculato
   const [text, setText] = useState('');
   const [showFormula, setShowFormula] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const supportsFormula =
-    payload.v !== 2 || payload.modelId === 'generic_v1';
+  const supportsFormula = payload.modelId === 'generic_v1';
 
   const scenarioFormula = useMemo(
     () => buildScenarioExpression(payload, { monthly: showMonthly }),

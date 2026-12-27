@@ -1,28 +1,35 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { decodeShareHash, encodeShareUrl, exportScenarioJson } from '../../codec/shareCodec';
-import { createScenarioStore } from '../../storage/scenarioStore';
-import { calculateGenericV1 } from '../engine';
 import {
-  genericV1Adapter,
-  getRulesetAdapter,
-  listRulesetAdapters,
+  decodeShareV2Hash,
+  encodeShareV2Url,
+  exportScenarioV2Json,
+} from '../../codec/v2ShareCodec';
+import { createScenarioStore } from '../../storage/scenarioStore';
+import {
+  getV2RulesetAdapter,
+  listV2RulesetAdapters,
 } from '../rulesetAdapter';
-import { createDefaultScenario, DEFAULT_SCENARIO_ID } from '../types';
+import { DEFAULT_SCENARIO_ID } from '../types';
+import { calculateScenarioV2 } from '../v2Engine';
+import { createDefaultV2Scenario } from '../v2Types';
 
-describe('RulesetAdapter contract & registration', () => {
-  it('keeps generic_v1 adapter intact and identical to calculateGenericV1', () => {
-    const payload = createDefaultScenario();
-    const adapter = getRulesetAdapter('generic_v1');
+describe('V2RulesetAdapter contract & registration', () => {
+  it('keeps generic_v1 adapter intact and matches calculateScenarioV2', () => {
+    const payload = createDefaultV2Scenario();
+    const adapter = getV2RulesetAdapter('generic_v1');
 
-    expect(adapter).toBe(genericV1Adapter);
+    expect(adapter).toBeDefined();
     expect(adapter?.supportedCountries).toBe('*');
-    expect(adapter?.calculate(payload)).toEqual(calculateGenericV1(payload));
+    const calc = adapter!.calculate(payload);
+    const direct = calculateScenarioV2(payload);
+    expect(calc.childSupport).toEqual(direct.childSupport);
+    expect(calc.spousalSupport).toEqual(direct.spousalSupport);
     expect(adapter?.warnings(payload).map((w) => w.code)).toContain('generic_non_binding');
   });
 
   it('registers all 40 adapters (generic_v1 + 39 national models) and rejects unknown ids', () => {
-    expect(listRulesetAdapters().map((a) => a.modelId)).toEqual([
+    expect(listV2RulesetAdapters().map((a) => a.modelId)).toEqual([
       'generic_v1',
       'at_v1',
       'de_v1',
@@ -64,8 +71,8 @@ describe('RulesetAdapter contract & registration', () => {
       'lv_v1',
       'lt_v1',
     ]);
-    expect(getRulesetAdapter('at_stub')).toBeUndefined();
-    expect(getRulesetAdapter('unknown_model')).toBeUndefined();
+    expect(getV2RulesetAdapter('at_stub')).toBeUndefined();
+    expect(getV2RulesetAdapter('unknown_model')).toBeUndefined();
   });
 
   it('keeps optional region (AT-9, DE-BY, CH-ZH) strictly local and excluded from exports', async () => {
@@ -73,7 +80,7 @@ describe('RulesetAdapter contract & registration', () => {
     const baseUrl = 'https://example.github.io/sharesketch/';
 
     for (const region of ['AT-9', 'DE-BY', 'CH-ZH']) {
-      const payload = createDefaultScenario();
+      const payload = createDefaultV2Scenario();
       await store.save({
         id: DEFAULT_SCENARIO_ID,
         updatedAt: Date.now(),
@@ -86,18 +93,18 @@ describe('RulesetAdapter contract & registration', () => {
 
       const loaded = await store.load(DEFAULT_SCENARIO_ID);
       expect(loaded?.localMeta.region).toBe(region);
-      expect(loaded?.payload.v).toBe(1);
-      if (!loaded || loaded.payload.v !== 1) continue;
+      expect(loaded?.payload.v).toBe(2);
+      if (!loaded) continue;
 
-      const json = exportScenarioJson(loaded.payload);
+      const json = exportScenarioV2Json(loaded.payload);
       expect(json).not.toContain(region);
       expect(json).not.toContain('"region"');
       expect(json).not.toContain('"lang"');
 
-      const urlRes = encodeShareUrl(loaded.payload, baseUrl);
+      const urlRes = encodeShareV2Url(loaded.payload, baseUrl);
       expect(urlRes.ok).toBe(true);
       if (urlRes.ok) {
-        const decoded = decodeShareHash(urlRes.url);
+        const decoded = decodeShareV2Hash(urlRes.url);
         expect(decoded.ok).toBe(true);
         if (decoded.ok) {
           expect('region' in decoded.payload).toBe(false);

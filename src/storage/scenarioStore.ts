@@ -1,8 +1,7 @@
 import { normalizeCountryPeriods, normalizeRegionCode } from '../domain/countryPeriods';
-import { DEFAULT_SCENARIO_ID, type CountryPeriod, type LocalScenarioRecord, type V1ScenarioPayload } from '../domain/types';
+import { DEFAULT_SCENARIO_ID, type CountryPeriod, type LocalScenarioRecord } from '../domain/types';
 import { validateV2ScenarioPayload } from '../domain/v2Migration';
 import type { V2ScenarioPayload } from '../domain/v2Types';
-import { validateV1ScenarioPayload } from '../domain/validation';
 
 export const DB_NAME = 'sharesketch_v1';
 export const DB_VERSION = 2;
@@ -84,10 +83,7 @@ export function sanitizeLocalRecord(record: LocalScenarioRecord): LocalScenarioR
     ? record.id
     : DEFAULT_SCENARIO_ID;
 
-  const validated =
-    record.payload && typeof record.payload === 'object' && record.payload.v === 2
-      ? validateV2ScenarioPayload(record.payload)
-      : validateV1ScenarioPayload(record.payload);
+  const validated = validateV2ScenarioPayload(record.payload);
   if (!validated.ok) {
     throw new Error(`Invalid scenario payload for storage: ${validated.issues.map((i) => i.message).join('; ')}`);
   }
@@ -114,68 +110,54 @@ export function sanitizeLocalRecord(record: LocalScenarioRecord): LocalScenarioR
   };
 }
 
-function clonePayload(payload: V1ScenarioPayload | V2ScenarioPayload): V1ScenarioPayload | V2ScenarioPayload {
+function clonePayload(payload: V2ScenarioPayload): V2ScenarioPayload {
   const cp = payload.child.cp
     ? payload.child.cp.map((p) => [...p] as CountryPeriod)
     : undefined;
-
-  if (payload.v === 2) {
-    return {
-      ...payload,
-      child: {
-        ...payload.child,
-        ...(payload.child.parentShares ? { parentShares: { ...payload.child.parentShares } } : {}),
-        ...(payload.child.parentPcts ? { parentPcts: { ...payload.child.parentPcts } } : {}),
-        ...(cp ? { cp } : {}),
-      },
-      ...(payload.children
-        ? {
-            children: payload.children.map((entry) => ({
-              ...entry,
-              ...(entry.parentShares ? { parentShares: { ...entry.parentShares } } : {}),
-              ...(entry.parentPcts ? { parentPcts: { ...entry.parentPcts } } : {}),
-              ...(entry.cp ? { cp: entry.cp.map((p) => [...p] as CountryPeriod) } : {}),
-            })),
-          }
-        : {}),
-      parents: {
-        a: { ...payload.parents.a },
-        b: { ...payload.parents.b },
-      },
-      ...(payload.extraParents
-        ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
-        : {}),
-      ...(payload.spousal
-        ? {
-            spousal: {
-              ...payload.spousal,
-              ...(payload.spousal.parentIds
-                ? { parentIds: [...payload.spousal.parentIds] as [string, string] }
-                : {}),
-            },
-          }
-        : {}),
-      ...(payload.extraSpousals
-        ? {
-            extraSpousals: payload.extraSpousals.map((s) => ({
-              ...s,
-              ...(s.parentIds ? { parentIds: [...s.parentIds] as [string, string] } : {}),
-            })),
-          }
-        : {}),
-    };
-  }
 
   return {
     ...payload,
     child: {
       ...payload.child,
+      ...(payload.child.parentShares ? { parentShares: { ...payload.child.parentShares } } : {}),
+      ...(payload.child.parentPcts ? { parentPcts: { ...payload.child.parentPcts } } : {}),
       ...(cp ? { cp } : {}),
     },
+    ...(payload.children
+      ? {
+          children: payload.children.map((entry) => ({
+            ...entry,
+            ...(entry.parentShares ? { parentShares: { ...entry.parentShares } } : {}),
+            ...(entry.parentPcts ? { parentPcts: { ...entry.parentPcts } } : {}),
+            ...(entry.cp ? { cp: entry.cp.map((p) => [...p] as CountryPeriod) } : {}),
+          })),
+        }
+      : {}),
     parents: {
       a: { ...payload.parents.a },
       b: { ...payload.parents.b },
     },
+    ...(payload.extraParents
+      ? { extraParents: payload.extraParents.map((p) => ({ ...p })) }
+      : {}),
+    ...(payload.spousal
+      ? {
+          spousal: {
+            ...payload.spousal,
+            ...(payload.spousal.parentIds
+              ? { parentIds: [...payload.spousal.parentIds] as [string, string] }
+              : {}),
+          },
+        }
+      : {}),
+    ...(payload.extraSpousals
+      ? {
+          extraSpousals: payload.extraSpousals.map((s) => ({
+            ...s,
+            ...(s.parentIds ? { parentIds: [...s.parentIds] as [string, string] } : {}),
+          })),
+        }
+      : {}),
   };
 }
 

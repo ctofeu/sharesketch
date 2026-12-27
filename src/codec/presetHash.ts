@@ -1,6 +1,5 @@
 import { getManifestByModelId, getManifestHashAliases } from '../domain/countryRegistry';
 import { DEFAULT_SCENARIO_ID, type IsoCountry, type LocalScenarioRecord } from '../domain/types';
-import { migrateV1ToV2 } from '../domain/v2Migration';
 import {
   createDefaultV2Scenario,
   getAllV2Children,
@@ -148,17 +147,9 @@ export function parsePresetHash(rawHash: string): ParsedPresetHash | null {
   return loc ? { ...modelInfo, locale: loc, forceNew: true } : null;
 }
 
-function asV2(record: LocalScenarioRecord): V2ScenarioPayload {
-  return record.payload.v === 1 ? migrateV1ToV2(record.payload) : record.payload;
-}
-
-/**
- * Strict blank-draft check: returns true only when a draft contains zero user data
- * so it can be safely repurposed without overwriting meaningful input.
- */
 export function isBlankDraft(record: LocalScenarioRecord): boolean {
   if (record.localMeta.label?.trim() || record.localMeta.region?.trim()) return false;
-  const p = asV2(record);
+  const p = record.payload;
   if ((p.extraParents ?? []).length > 0) return false;
   if (getAllV2Parents(p).some((parent) => parent.netAnnual !== 0 || parent.pct !== 0)) {
     return false;
@@ -220,7 +211,7 @@ export function resolvePresetHashAction(
     preset.currency ?? (targetModelId === 'generic_v1' ? fallback.currency : 'EUR');
 
   const matchesTarget = (rec: LocalScenarioRecord): boolean => {
-    const p = asV2(rec);
+    const p = rec.payload;
     if (p.modelId !== targetModelId) return false;
     if (targetModelId === 'generic_v1' && preset.country) {
       const recCountry = rec.localMeta.countryPeriods[0]?.[0] ?? p.child.c;

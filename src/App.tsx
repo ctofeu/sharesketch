@@ -4,7 +4,6 @@ import {
   resolvePresetHashAction,
   type ParsedPresetHash,
 } from './codec/presetHash';
-import { encodeShareUrl, exportScenarioJson } from './codec/shareCodec';
 import { decodeShareV2Hash, encodeShareV2Url, exportScenarioV2Json } from './codec/v2ShareCodec';
 import { PrintSummarySheet } from './components/PrintSummarySheet';
 import { ResultPanel } from './components/ResultPanel';
@@ -61,9 +60,7 @@ import {
   type AgeBracket,
   type CountryPeriod,
   type LocalScenarioRecord,
-  type V1ScenarioPayload,
 } from './domain/types';
-import { migrateV1ToV2, toV1IfCompatible } from './domain/v2Migration';
 import {
   carryOverNationalToGeneric,
   removeChildAndRenumber,
@@ -196,13 +193,12 @@ function buildLocalRecord(
   localRegion: string,
   localLabel: string,
 ): LocalScenarioRecord {
-  const v1Compat = toV1IfCompatible(payload);
   const region = normalizeRegionCode(localRegion);
   const label = sanitizeSlotLabel(localLabel);
   return {
     id,
     updatedAt: Date.now(),
-    payload: v1Compat ?? payload,
+    payload,
     localMeta: {
       countryPeriods: normalizeCountryPeriods(countryPeriods),
       ...(label ? { label } : {}),
@@ -461,13 +457,12 @@ export function App() {
   );
 
   const applyRecordToEditor = useCallback((record: LocalScenarioRecord, seedHistory: boolean) => {
-    const upgraded = record.payload.v === 1 ? migrateV1ToV2(record.payload) : record.payload;
     const nextDraft: DraftSnapshot = {
-      payload: upgraded,
+      payload: record.payload,
       countryPeriods:
         record.localMeta.countryPeriods.length > 0
           ? record.localMeta.countryPeriods
-          : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
+          : expandCountryFromPayload(record.payload, DEFAULT_COUNTRY),
       localRegion: record.localMeta.region ?? '',
       localLabel: record.localMeta.label ?? '',
     };
@@ -480,10 +475,7 @@ export function App() {
 
   const applyImportedPayload = useCallback(
     (nextPayload: V2ScenarioPayload) => {
-      const expanded = expandCountryFromPayload(
-        nextPayload as unknown as V1ScenarioPayload,
-        DEFAULT_COUNTRY,
-      );
+      const expanded = expandCountryFromPayload(nextPayload, DEFAULT_COUNTRY);
       const compacted = withCompactedCountryV2(nextPayload, expanded);
       commitDraftChange((prev) => ({
         ...prev,
@@ -570,10 +562,7 @@ export function App() {
       if (hash && hash.includes('s=')) {
         const decoded = decodeShareV2Hash(hash);
         if (decoded.ok) {
-          const expanded = expandCountryFromPayload(
-            decoded.payload as unknown as V1ScenarioPayload,
-            DEFAULT_COUNTRY,
-          );
+          const expanded = expandCountryFromPayload(decoded.payload, DEFAULT_COUNTRY);
           const compacted = withCompactedCountryV2(decoded.payload, expanded);
           const targetRecord = buildLocalRecord(DEFAULT_SCENARIO_ID, compacted, expanded, '', '');
           applyRecordToEditor(targetRecord, true);
@@ -1805,10 +1794,7 @@ export function App() {
   };
 
   const handleExportJson = () => {
-    const v1Compat = toV1IfCompatible(exportPayload);
-    const json = v1Compat
-      ? exportScenarioJson(v1Compat, true)
-      : exportScenarioV2Json(exportPayload, true);
+    const json = exportScenarioV2Json(exportPayload, true);
     const scopeSuffix =
       effectiveExportScope.kind === 'child'
         ? `-${effectiveExportScope.childId}`
@@ -1829,10 +1815,7 @@ export function App() {
 
   const handleCopyUrl = async () => {
     const base = getBaseUrlWithoutHash();
-    const v1Compat = toV1IfCompatible(exportPayload);
-    const encoded = v1Compat
-      ? encodeShareUrl(v1Compat, base)
-      : encodeShareV2Url(exportPayload, base);
+    const encoded = encodeShareV2Url(exportPayload, base);
     if (!encoded.ok) {
       setBanner({ tone: 'warn', text: ui.statusUrlTooLong });
       return;
@@ -1856,10 +1839,7 @@ export function App() {
   const handleNativeShare = async () => {
     if (!canNativeShare) return;
     const base = getBaseUrlWithoutHash();
-    const v1Compat = toV1IfCompatible(exportPayload);
-    const encoded = v1Compat
-      ? encodeShareUrl(v1Compat, base)
-      : encodeShareV2Url(exportPayload, base);
+    const encoded = encodeShareV2Url(exportPayload, base);
     if (!encoded.ok) {
       setBanner({ tone: 'warn', text: ui.statusUrlTooLong });
       return;
@@ -1882,12 +1862,9 @@ export function App() {
 
   const handlePrint = async () => {
     const baseUrl = getBaseUrlWithoutHash();
-    const v1Compat = toV1IfCompatible(exportPayload);
     try {
-      const { generateShareQrSvg, generateShareV2QrSvg } = await import('./codec/qrExport');
-      const res = v1Compat
-        ? await generateShareQrSvg(v1Compat, baseUrl)
-        : await generateShareV2QrSvg(exportPayload, baseUrl);
+      const { generateShareV2QrSvg } = await import('./codec/qrExport');
+      const res = await generateShareV2QrSvg(exportPayload, baseUrl);
       if (res.ok) {
         setPrintQr({
           dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(res.svg)}`,
@@ -1973,13 +1950,12 @@ export function App() {
       return;
     }
     const { record } = imported;
-    const upgraded = record.payload.v === 1 ? migrateV1ToV2(record.payload) : record.payload;
     commitDraftChange(() => ({
-      payload: upgraded,
+      payload: record.payload,
       countryPeriods:
         record.localMeta.countryPeriods.length > 0
           ? record.localMeta.countryPeriods
-          : expandCountryFromPayload(upgraded as unknown as V1ScenarioPayload, DEFAULT_COUNTRY),
+          : expandCountryFromPayload(record.payload, DEFAULT_COUNTRY),
       localRegion: record.localMeta.region ?? '',
       localLabel: record.localMeta.label ?? '',
     }));

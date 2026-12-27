@@ -26,6 +26,6 @@ export function getRulesetTableGitHubUrl(modelId: string): string {
   const rel =
     RULESET_TABLE_FILES[modelId] ??
     getManifestByModelId(modelId)?.tableFile ??
-    'src/domain/engine.ts';
+    'src/domain/v2Engine.ts';
   return `${GITHUB_BLOB_BASE}${rel}`;
 }

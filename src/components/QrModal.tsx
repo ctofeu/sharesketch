@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { generateShareQrSvg, generateShareV2QrSvg, type QrExportResult } from '../codec/qrExport';
-import { toV1IfCompatible } from '../domain/v2Migration';
+import { generateShareV2QrSvg, type QrExportResult } from '../codec/qrExport';
 import type { V2ScenarioPayload } from '../domain/v2Types';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { UiCatalog } from '../i18n/uiCatalog';
@@ -29,11 +28,7 @@ export function QrModal({
 
   useEffect(() => {
     let active = true;
-    const v1Compatible = toV1IfCompatible(payload);
-    const promise = v1Compatible
-      ? generateShareQrSvg(v1Compatible, baseUrl)
-      : generateShareV2QrSvg(payload, baseUrl);
-    promise
+    generateShareV2QrSvg(payload, baseUrl)
       .then((res) => {
         if (active) setQrResult(res);
       })

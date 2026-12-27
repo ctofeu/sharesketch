@@ -1,5 +1,5 @@
 import { deflateSync, inflateSync } from 'fflate';
-import type { ValidationIssue } from '../domain/validation';
+import type { ValidationIssue } from '../domain/types';
 import {
   stripV2CountryPeriodsForBudget,
   validateAndUpgradeScenarioPayload,
@@ -7,19 +7,68 @@ import {
   type V2ValidationResult,
 } from '../domain/v2Migration';
 import type { V2ScenarioPayload } from '../domain/v2Types';
-import {
-  CODEC_PREFIX,
-  fromBase64Url,
-  MAX_DECOMPRESSED_BYTES,
-  MAX_SHARE_URL_LENGTH,
-  SHARE_PARAM,
-  toBase64Url,
-  type DecodeShareHashErrorCode,
-  type EncodeShareUrlResult,
-} from './shareCodec';
 
+export const MAX_SHARE_URL_LENGTH = 2500;
+export const MAX_DECOMPRESSED_BYTES = 65536;
+export const SHARE_PARAM = 's';
+export const CODEC_PREFIX = 'z.';
+
+const BASE64URL_RE = /^[A-Za-z0-9_-]+$/;
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder('utf-8', { fatal: true });
+
+export function toBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function fromBase64Url(input: string): Uint8Array {
+  if (!input || !BASE64URL_RE.test(input)) {
+    throw new Error('Invalid base64url characters.');
+  }
+  const rem = input.length % 4;
+  if (rem === 1) {
+    throw new Error('Invalid base64url length.');
+  }
+  const padded = input.replace(/-/g, '+').replace(/_/g, '/') + (rem === 0 ? '' : '='.repeat(4 - rem));
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+export type EncodeShareUrlResult =
+  | {
+      ok: true;
+      url: string;
+      hash: string;
+      length: number;
+      maxLength: number;
+      compactedCp: boolean;
+    }
+  | {
+      ok: false;
+      reason: 'too_long';
+      length: number;
+      maxLength: number;
+      fallbackToJson: true;
+    };
+
+export type DecodeShareHashErrorCode =
+  | 'missing_param'
+  | 'unsupported_prefix'
+  | 'invalid_base64url'
+  | 'inflate_failed'
+  | 'decompressed_too_large'
+  | 'invalid_utf8'
+  | 'invalid_payload';
 
 /**
  * Exports a strictly validated, canonical V2 JSON string
@@ -34,8 +83,7 @@ export function exportScenarioV2Json(payload: V2ScenarioPayload, pretty = true):
 }
 
 /**
- * Parses and validates raw JSON as V2, transparently migrating valid V1 payloads to V2.
- * Never throws on malformed input.
+ * Parses and strictly validates raw JSON as V2 without throwing.
  */
 export function importScenarioV2Json(raw: string): V2ValidationResult {
   if (typeof raw !== 'string' || raw.trim().length === 0) {
@@ -125,7 +173,7 @@ export function encodeShareV2Url(
 }
 
 export type DecodeShareV2HashResult =
-  | { ok: true; payload: V2ScenarioPayload; migratedFromV1?: boolean }
+  | { ok: true; payload: V2ScenarioPayload }
   | { ok: false; code: DecodeShareHashErrorCode; message: string; issues?: ValidationIssue[] };
 
 function extractShareToken(hashOrUrl: string): string | null {
@@ -140,8 +188,7 @@ function extractShareToken(hashOrUrl: string): string | null {
 }
 
 /**
- * Decodes `#s=z.<base64url(deflate-raw(json))>` as V2, transparently upgrading valid V1 hashes.
- * Never throws on malformed input.
+ * Decodes `#s=z.<base64url(deflate-raw(json))>` strictly as V2 without throwing.
  */
 export function decodeShareV2Hash(hashOrUrl: string): DecodeShareV2HashResult {
   const token = extractShareToken(hashOrUrl);
@@ -196,6 +243,5 @@ export function decodeShareV2Hash(hashOrUrl: string): DecodeShareV2HashResult {
   return {
     ok: true,
     payload: validated.payload,
-    ...(validated.migratedFromV1 ? { migratedFromV1: true } : {}),
   };
 }

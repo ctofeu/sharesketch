@@ -1,19 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { calculateGenericV1 } from '../engine';
-import { createDefaultScenario, type V1ScenarioPayload } from '../types';
 import { calculateScenarioV2 } from '../v2Engine';
-import { migrateV1ToV2 } from '../v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
 
 describe('calculateScenarioV2', () => {
-  it('uses neutral balanced defaults and matches generic_v1 identically on non-zero inputs', () => {
-    const defaultV1 = createDefaultScenario();
+  it('uses neutral balanced defaults and computes exact generic_v1 math on non-zero inputs', () => {
     const defaultV2 = createDefaultV2Scenario();
-    expect(defaultV1.child.careShareA).toBe(0.5);
-    expect(defaultV1.parents).toEqual({
-      a: { netAnnual: 0, pct: 0 },
-      b: { netAnnual: 0, pct: 0 },
-    });
     expect(defaultV2.child.careShareA).toBe(0.5);
     expect(defaultV2.parents).toEqual({
       a: { netAnnual: 0, pct: 0 },
@@ -24,8 +15,8 @@ describe('calculateScenarioV2', () => {
     expect(defaultResult.childSupport.totalDemand).toBe(0);
     expect(defaultResult.transfers).toEqual([]);
 
-    const v1: V1ScenarioPayload = {
-      v: 1,
+    const scenario: V2ScenarioPayload = {
+      v: 2,
       modelId: 'generic_v1',
       year: 2026,
       child: { id: 'child_1', careShareA: 0.57 },
@@ -34,24 +25,18 @@ describe('calculateScenarioV2', () => {
         b: { netAnnual: 36000, pct: 20 },
       },
     };
-    const v1Result = calculateGenericV1(v1);
-    const v2Result = calculateScenarioV2(migrateV1ToV2(v1));
+    const v2Result = calculateScenarioV2(scenario);
 
     expect(v2Result.payoutMode).toBe('between_parents');
-    expect(v2Result.childSupport.contributionA).toBe(v1Result.contributionA);
-    expect(v2Result.childSupport.contributionB).toBe(v1Result.contributionB);
-    expect(v2Result.childSupport.totalDemand).toBe(v1Result.totalDemand);
-    expect(v2Result.childSupport.deltaA).toBe(v1Result.deltaA);
-    expect(v2Result.childSupport.direction).toBe(v1Result.direction);
-    expect(v2Result.childSupport.transfers).toEqual([
-      {
-        from: v1Result.direction === 'a_to_b' ? 'parent_a' : 'parent_b',
-        to: v1Result.direction === 'a_to_b' ? 'parent_b' : 'parent_a',
-        category: 'child',
-        annualAmount: v1Result.annualTransfer,
-        monthlyAmount: v1Result.monthlyTransfer,
-      },
-    ]);
+    expect(v2Result.childSupport.contributionA).toBe(9600);
+    expect(v2Result.childSupport.contributionB).toBe(7200);
+    expect(v2Result.childSupport.totalDemand).toBe(16800);
+    expect(v2Result.childSupport.deltaA).toBeCloseTo(24, 6);
+    expect(v2Result.childSupport.direction).toBe('a_to_b');
+    expect(v2Result.childSupport.transfers).toHaveLength(1);
+    expect(v2Result.childSupport.transfers[0].from).toBe('parent_a');
+    expect(v2Result.childSupport.transfers[0].to).toBe('parent_b');
+    expect(v2Result.childSupport.transfers[0].annualAmount).toBeCloseTo(24, 6);
     expect(v2Result.spousalSupport.enabled).toBe(false);
     expect(v2Result.spousalSupport.transfer).toBeNull();
     expect(v2Result.parentNetSummary).toBeNull();

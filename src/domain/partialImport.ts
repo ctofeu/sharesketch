@@ -14,7 +14,7 @@ import {
   type V2ExtraParent,
   type V2ScenarioPayload,
 } from './v2Types';
-import type { ValidationIssue } from './validation';
+import type { ValidationIssue } from './types';
 
 export interface PartialParentPatch {
   netAnnual?: number;
@@ -654,6 +654,5 @@ export function importScenarioOrPartialJson(rawJson: string): PartialOrFullImpor
     ok: true,
     kind: 'full',
     payload: fullRes.payload,
-    ...(fullRes.migratedFromV1 ? { migratedFromV1: true } : {}),
   };
 }

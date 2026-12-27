@@ -7,9 +7,8 @@ import {
   type AgeBracket,
   type CountryPeriod,
   type IsoCountry,
-  type V1ScenarioPayload,
+  type ValidationIssue,
 } from './types';
-import { validateV1ScenarioPayload, type ValidationIssue } from './validation';
 import {
   KNOWN_RULESET_MODEL_IDS,
   MAX_CHILDREN,
@@ -29,7 +28,7 @@ import {
 } from './v2Types';
 
 export type V2ValidationResult =
-  | { ok: true; payload: V2ScenarioPayload; migratedFromV1?: boolean }
+  | { ok: true; payload: V2ScenarioPayload }
   | { ok: false; issues: ValidationIssue[] };
 
 const ROOT_ALLOWED_KEYS = new Set([
@@ -354,36 +353,6 @@ function canonicalizeSpousalEntry(entry: SpousalSupportInput): SpousalSupportInp
     ...(normalizedPair ? { parentIds: normalizedPair } : {}),
     diffPct: normalizeZero(entry.diffPct ?? 0),
   };
-}
-
-/**
- * Pure forward migration from validated V1 payload to compact V2 payload.
- */
-export function migrateV1ToV2(v1: V1ScenarioPayload): V2ScenarioPayload {
-  const validated = validateV1ScenarioPayload(v1);
-  if (!validated.ok) {
-    throw new Error(`Cannot migrate invalid V1 payload: ${validated.issues.map((i) => i.message).join('; ')}`);
-  }
-
-  const src = validated.payload;
-  const child: V2ScenarioPayload['child'] = {
-    id: src.child.id,
-    careShareA: src.child.careShareA,
-  };
-  if (src.child.ageBracket !== undefined) child.ageBracket = src.child.ageBracket;
-  if (src.child.c !== undefined) child.c = src.child.c;
-  if (src.child.cp !== undefined) child.cp = src.child.cp;
-
-  return canonicalizeV2Payload({
-    v: 2,
-    modelId: src.modelId,
-    year: src.year,
-    child,
-    parents: {
-      a: { ...src.parents.a },
-      b: { ...src.parents.b },
-    },
-  });
 }
 
 function validateParentExtras(
@@ -1313,7 +1282,7 @@ export function validateV2ScenarioPayload(input: unknown): V2ValidationResult {
 }
 
 /**
- * Accepts either a valid V1 payload (upgrading it via `migrateV1ToV2`) or a valid V2 payload.
+ * Strictly validates a V2 payload, rejecting private Gross-to-Net exports and non-v2 payloads.
  */
 export function validateAndUpgradeScenarioPayload(input: unknown): V2ValidationResult {
   if (!isPlainObject(input)) {
@@ -1336,19 +1305,13 @@ export function validateAndUpgradeScenarioPayload(input: unknown): V2ValidationR
     };
   }
 
-  if (input.v === 1) {
-    const v1 = validateV1ScenarioPayload(input);
-    if (!v1.ok) return v1;
-    return { ok: true, payload: migrateV1ToV2(v1.payload), migratedFromV1: true };
-  }
-
   if (input.v === 2) {
     return validateV2ScenarioPayload(input);
   }
 
   return {
     ok: false,
-    issues: [{ path: 'v', code: 'invalid_version', message: 'Payload version "v" must be 1 or 2.' }],
+    issues: [{ path: 'v', code: 'invalid_version', message: 'Payload version "v" must be 2.' }],
   };
 }
 
@@ -1420,53 +1383,4 @@ export function stripV2CountryPeriodsForBudget(
       ? { extraSpousals: payload.extraSpousals.map((s) => ({ ...s })) }
       : {}),
   });
-}
-
-/**
- * Returns a strict V1 payload when a V2 payload uses only V1-compatible features,
- * or `null` when V2 encoding is required (for URL sharing, QR codes, JSON export, or local storage).
- */
-export function toV1IfCompatible(payload: V2ScenarioPayload): V1ScenarioPayload | null {
-  if (
-    payload.modelId !== 'generic_v1' ||
-    payload.currency !== undefined ||
-    payload.childBenefitsPoolMode === true ||
-    payload.child.birth !== undefined ||
-    payload.child.payoutMode === 'direct_to_child' ||
-    payload.child.parentShares !== undefined ||
-    payload.child.ownIncomeAnnual !== undefined ||
-    payload.child.childcareCostAnnual !== undefined ||
-    payload.child.specialNeedsAnnual !== undefined ||
-    payload.child.benefitRecipient !== undefined ||
-    payload.child.taxCreditRecipient !== undefined ||
-    payload.parents.a.employmentStatus !== undefined ||
-    payload.parents.a.livingCostAnnual !== undefined ||
-    payload.parents.a.otherChildObligations !== undefined ||
-    payload.parents.b.employmentStatus !== undefined ||
-    payload.parents.b.livingCostAnnual !== undefined ||
-    payload.parents.b.otherChildObligations !== undefined ||
-    (payload.children?.length ?? 0) > 0 ||
-    (payload.extraParents?.length ?? 0) > 0 ||
-    payload.spousal?.enabled ||
-    (payload.extraSpousals?.length ?? 0) > 0
-  ) {
-    return null;
-  }
-  const child: V1ScenarioPayload['child'] = {
-    id: payload.child.id,
-    careShareA: payload.child.careShareA,
-  };
-  if (payload.child.ageBracket !== undefined) child.ageBracket = payload.child.ageBracket;
-  if (payload.child.c !== undefined) child.c = payload.child.c;
-  if (payload.child.cp !== undefined) child.cp = payload.child.cp;
-  return {
-    v: 1,
-    modelId: 'generic_v1',
-    year: payload.year,
-    child,
-    parents: {
-      a: { ...payload.parents.a },
-      b: { ...payload.parents.b },
-    },
-  };
 }

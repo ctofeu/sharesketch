@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { exportScenarioJson } from '../../codec/shareCodec';
+import { exportScenarioV2Json } from '../../codec/v2ShareCodec';
 import type { RulesetWarning } from '../../domain/rulesetAdapter';
-import { createDefaultScenario } from '../../domain/types';
+import { createDefaultV2Scenario } from '../../domain/v2Types';
 import {
   compareNaturalId,
   formatChildName,
@@ -88,7 +88,7 @@ describe('i18n catalogs & locale separation', () => {
     expect(detectInitialLocale({ stored: null, navigatorLanguages: ['sl-SI'] })).toBe('sl');
     expect(detectInitialLocale({ stored: null, navigatorLanguages: ['ja-JP'] })).toBe('de');
 
-    const json = exportScenarioJson(createDefaultScenario());
+    const json = exportScenarioV2Json(createDefaultV2Scenario());
     expect(json).not.toContain('"lang"');
   });
 

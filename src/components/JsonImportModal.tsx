@@ -4,7 +4,7 @@ import {
   type V2PartialImportPayload,
 } from '../domain/partialImport';
 import type { V2ScenarioPayload } from '../domain/v2Types';
-import type { ValidationIssue } from '../domain/validation';
+import type { ValidationIssue } from '../domain/types';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { UiCatalog } from '../i18n/uiCatalog';
 

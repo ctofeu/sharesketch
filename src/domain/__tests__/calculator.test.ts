@@ -7,8 +7,8 @@ import {
   stepRatioPreservingSum,
 } from '../calculator';
 import { applyWheelStep } from '../../hooks/useWheelStep';
-import { calculateGenericV1 } from '../engine';
-import type { V1ScenarioPayload } from '../types';
+import { calculateScenarioV2 } from '../v2Engine';
+import type { V2ScenarioPayload } from '../v2Types';
 
 function makeScenario(
   netA: number,
@@ -16,9 +16,9 @@ function makeScenario(
   netB: number,
   pctB: number,
   careShareA: number,
-): V1ScenarioPayload {
+): V2ScenarioPayload {
   return {
-    v: 1,
+    v: 2,
     modelId: 'generic_v1',
     year: 2026,
     child: { id: 'child_1', careShareA },
@@ -65,7 +65,7 @@ describe('buildScenarioExpression', () => {
     ];
 
     for (const scenario of scenarios) {
-      const expected = calculateGenericV1(scenario);
+      const expected = calculateScenarioV2(scenario).childSupport;
 
       const annualExpr = buildScenarioExpression(scenario);
       const annualEval = evaluateExpression(annualExpr);

@@ -16,7 +16,6 @@ import { importScenarioOrPartialJson } from '../domain/partialImport';
 import { calculateScenarioWithAdapter } from '../domain/rulesetAdapter';
 import { buildScopedExportPayload } from '../domain/scopedExport';
 import { DEFAULT_SCENARIO_ID } from '../domain/types';
-import { toV1IfCompatible } from '../domain/v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../domain/v2Types';
 import { LEGAL_CATALOG } from '../i18n/legalCatalog';
 import { SUPPORTED_LOCALES } from '../i18n/locale';
@@ -204,7 +203,7 @@ describe('ShareSketch E2E flow & SSR smoke tests', () => {
     ];
 
     for (const payload of scenarios) {
-      expect(toV1IfCompatible(payload)).toBeNull();
+      expect(payload.v).toBe(2);
 
       const encoded = encodeShareV2Url(payload, BASE_URL);
       expect(encoded.ok).toBe(true);

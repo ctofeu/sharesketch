@@ -1,5 +1,4 @@
-import { calculateGenericV1 } from './engine';
-import type { FlowDirection, V1ScenarioPayload } from './types';
+import type { FlowDirection } from './types';
 import {
   getAllV2Children,
   getAllV2Parents,
@@ -142,17 +141,36 @@ export function calculateScenarioV2(payload: V2ScenarioPayload): V2CalculationRe
     let childCareB = child.parentShares.parent_b ?? 0;
 
     if (isStandardAB) {
-      const v1Input: V1ScenarioPayload = {
-        v: 1,
-        modelId: 'generic_v1',
-        year: payload.year,
-        child: { id: child.id, careShareA: child.parentShares.parent_a ?? child.careShareA },
-        parents: {
-          a: { netAnnual: payload.parents.a.netAnnual, pct: child.parentPcts.parent_a ?? payload.parents.a.pct },
-          b: { netAnnual: payload.parents.b.netAnnual, pct: child.parentPcts.parent_b ?? payload.parents.b.pct },
-        },
+      const pctA = child.parentPcts.parent_a ?? payload.parents.a.pct;
+      const pctB = child.parentPcts.parent_b ?? payload.parents.b.pct;
+      const netA = payload.parents.a.netAnnual;
+      const netB = payload.parents.b.netAnnual;
+      const rawCareA = child.parentShares.parent_a ?? child.careShareA;
+      const careA = normalizeZero(rawCareA);
+      const careB = normalizeZero(1 - rawCareA);
+      const contributionA = normalizeZero(netA * (pctA / 100));
+      const contributionB = normalizeZero(netB * (pctB / 100));
+      const totalDemand = normalizeZero(contributionA + contributionB);
+      const expectedByCareA = normalizeZero(totalDemand * rawCareA);
+      const expectedByCareB = normalizeZero(totalDemand * careB);
+      const rawDeltaA = contributionA - expectedByCareA;
+      const deltaA = Math.abs(rawDeltaA) < BALANCED_EPSILON ? 0 : rawDeltaA;
+      const annualTransfer = Math.abs(deltaA);
+      const direction: FlowDirection =
+        deltaA === 0 ? 'balanced' : deltaA > 0 ? 'a_to_b' : 'b_to_a';
+      const v1 = {
+        contributionA,
+        contributionB,
+        totalDemand,
+        careShareA: careA,
+        careShareB: careB,
+        expectedByCareA,
+        expectedByCareB,
+        deltaA,
+        direction,
+        annualTransfer,
       };
-      const v1 = calculateGenericV1(v1Input);
+      const v1Input = { parents: { a: { pct: pctA }, b: { pct: pctB } } };
 
       childContribA = v1.contributionA;
       childContribB = v1.contributionB;

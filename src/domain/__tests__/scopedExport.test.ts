@@ -10,7 +10,7 @@ import {
   encodeExportScopeKey,
   listAvailableExportScopes,
 } from '../scopedExport';
-import { toV1IfCompatible, validateV2ScenarioPayload } from '../v2Migration';
+import { validateV2ScenarioPayload } from '../v2Migration';
 import { createDefaultV2Scenario, type V2ScenarioPayload } from '../v2Types';
 
 const BASE_URL = 'https://example.github.io/sharesketch/';
@@ -162,7 +162,7 @@ describe('scopedExport', () => {
       kind: 'child',
       childId: 'child_2',
     });
-    expect(toV1IfCompatible(childScoped.payload)).not.toBeNull();
+    expect(childScoped.payload.v).toBe(2);
   });
 
   it('preserves excluded child counts anonymously as otherChildObligations in AT/DE/LI, not CH/generic', () => {

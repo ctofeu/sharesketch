@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { type ExampleScenarioId } from '../domain/exampleScenarios';
 import { isV2RulesetLoaded, loadV2RulesetAdapter } from '../domain/rulesetRegistry';
 import { compareScenariosV2 } from '../domain/scenarioCompare';
-import type { LocalScenarioRecord, V1ScenarioPayload } from '../domain/types';
-import { migrateV1ToV2 } from '../domain/v2Migration';
+import type { LocalScenarioRecord } from '../domain/types';
 import type { CurrencyCode, V2ScenarioPayload } from '../domain/v2Types';
 import { compareNaturalId, formatParentName } from '../i18n/entityLabels';
 import { formatCurrency, type Locale } from '../i18n/locale';
@@ -28,8 +27,8 @@ interface ScenarioSlotsBarProps {
   onLoadExample: (id: ExampleScenarioId) => void;
 }
 
-function asV2Payload(payload: V1ScenarioPayload | V2ScenarioPayload): V2ScenarioPayload {
-  return payload.v === 1 ? migrateV1ToV2(payload) : payload;
+function asV2Payload(payload: V2ScenarioPayload): V2ScenarioPayload {
+  return payload;
 }
 
 function formatSignedCurrency(

@@ -6,7 +6,6 @@ import {
   validatePartialImportPayload,
 } from '../../partialImport';
 import { validateV2ScenarioPayload } from '../../v2Migration';
-import { validateV1ScenarioPayload } from '../../validation';
 import { exportPrivateGrossNetJson, importPrivateGrossNetJson } from '../codec';
 import { createDefaultGrossNetInput } from '../types';
 
@@ -154,12 +153,6 @@ describe('private Gross-to-Net codec, share rejection & storage (positions schem
     const input = createDefaultGrossNetInput(SAMPLE_CONTEXT);
     const raw = exportPrivateGrossNetJson(input, false);
     const obj = JSON.parse(raw) as unknown;
-
-    const v1Res = validateV1ScenarioPayload(obj);
-    expect(v1Res.ok).toBe(false);
-    if (!v1Res.ok) {
-      expect(v1Res.issues.some((i) => i.code === 'private_gross_net_payload')).toBe(true);
-    }
 
     const v2Res = validateV2ScenarioPayload(obj);
     expect(v2Res.ok).toBe(false);

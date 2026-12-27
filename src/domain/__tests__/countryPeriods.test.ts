@@ -6,9 +6,9 @@ import {
   isValidRegionCode,
   isValidYearMonth,
   normalizeCountryPeriods,
-  stripCountryPeriodsForBudget,
 } from '../countryPeriods';
-import { createDefaultScenario } from '../types';
+import { stripV2CountryPeriodsForBudget } from '../v2Migration';
+import { createDefaultV2Scenario } from '../v2Types';
 
 describe('countryPeriods normalization & compaction', () => {
   it('validates ISO-2, YYYY-MM, and local region codes', () => {
@@ -68,7 +68,7 @@ describe('countryPeriods normalization & compaction', () => {
   });
 
   it('roundtrips expandCountryFromPayload and strips cp for budget', () => {
-    const base = createDefaultScenario();
+    const base = createDefaultV2Scenario();
     expect(expandCountryFromPayload(base, 'AT')).toEqual([['AT']]);
 
     const withDe = { ...base, child: { ...base.child, c: 'DE' } };
@@ -89,7 +89,7 @@ describe('countryPeriods normalization & compaction', () => {
       ['AT', '2026-06', '2026-12'],
     ]);
 
-    const stripped = stripCountryPeriodsForBudget(withSwitch, 'AT');
+    const stripped = stripV2CountryPeriodsForBudget(withSwitch, 'AT');
     expect(stripped.child.cp).toBeUndefined();
     expect(stripped.child.c).toBe('DE');
   });

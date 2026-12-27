@@ -1,4 +1,5 @@
-import { DEFAULT_COUNTRY, type CountryPeriod, type IsoCountry, type V1ScenarioPayload, type YearMonth } from './types';
+import { DEFAULT_COUNTRY, type CountryPeriod, type IsoCountry, type YearMonth } from './types';
+import type { V2ScenarioPayload } from './v2Types';
 
 const ISO_COUNTRY_RE = /^[A-Z]{2}$/;
 const YEAR_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -175,7 +176,7 @@ export function compactCountryForPayload(
  * Expands country information from a share payload into normalized local CountryPeriod[].
  */
 export function expandCountryFromPayload(
-  payload: V1ScenarioPayload,
+  payload: V2ScenarioPayload,
   defaultCountry: IsoCountry = DEFAULT_COUNTRY,
 ): CountryPeriod[] {
   if (payload.child.cp && payload.child.cp.length > 0) {
@@ -186,35 +187,4 @@ export function expandCountryFromPayload(
     return [[payload.child.c]];
   }
   return [[defaultCountry.toUpperCase()]];
-}
-
-/**
- * Removes `cp` when shrinking a payload to fit URL/QR length budgets,
- * keeping `c` only when the first period's country differs from defaultCountry.
- */
-export function stripCountryPeriodsForBudget(
-  payload: V1ScenarioPayload,
-  defaultCountry: IsoCountry = DEFAULT_COUNTRY,
-): V1ScenarioPayload {
-  const firstCountry = payload.child.cp?.[0]?.[0] ?? payload.child.c;
-  const child: V1ScenarioPayload['child'] = {
-    id: payload.child.id,
-    careShareA: payload.child.careShareA,
-  };
-  if (payload.child.ageBracket !== undefined) {
-    child.ageBracket = payload.child.ageBracket;
-  }
-  if (firstCountry && isValidIsoCountry(firstCountry) && firstCountry !== defaultCountry.toUpperCase()) {
-    child.c = firstCountry;
-  }
-  return {
-    v: payload.v,
-    modelId: payload.modelId,
-    year: payload.year,
-    child,
-    parents: {
-      a: { netAnnual: payload.parents.a.netAnnual, pct: payload.parents.a.pct },
-      b: { netAnnual: payload.parents.b.netAnnual, pct: payload.parents.b.pct },
-    },
-  };
 }
